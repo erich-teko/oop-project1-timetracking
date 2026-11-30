@@ -9,6 +9,19 @@ TEKO OOP Projektarbeit 1 (JS)
 
 ```bash
 npm install
+```
+
+Vor dem ersten Start braucht das Backend eine eigene Datei `backend/.env` mit einem Geheimnis für die Anmeldung (NFR-05).  
+Fehlt es, bricht der Start mit der Meldung "JWT_SECRET fehlt" ab.  
+So richtest du sie einmalig ein:
+
+1. `backend/.env.example` nach `backend/.env` kopieren.
+2. Ein Geheimnis erzeugen: `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`
+3. Den Wert in `backend/.env` hinter `JWT_SECRET=` einfügen.
+
+Jede Person erzeugt ihr eigenes Geheimnis. Die Datei `.env` kommt nie in Git.
+
+```bash
 npm start
 ```
 
@@ -19,8 +32,10 @@ Ob das Backend läuft, zeigt <http://localhost:3000/api/health>.
 
 Für die Entwicklung startet `npm run dev` das Backend neu, sobald sich eine Datei ändert.
 
-Den Port ändert die Umgebungsvariable `PORT`.  
-Dafür `backend/.env.example` nach `backend/.env` kopieren und anpassen.
+Den Port ändert die Umgebungsvariable `PORT` in `backend/.env`.
+
+Benutzerkonten liegen vorerst nur im Speicher und gehen beim Neustart verloren.  
+Mit dem Prisma-Repository aus #58 werden sie dauerhaft gespeichert.
 
 ## Tests
 
@@ -59,7 +74,7 @@ Jeder Eintrag prüft Status und Antwort. So lässt sich das ganze Backend zusät
 3. Rechts oben die Umgebung `local` wählen. Ohne sie schlägt jede Anfrage fehl.
 4. Einen Eintrag senden oder die ganze Sammlung mit "Run" ausführen.
 
-Alle Variablen wie `baseUrl`, `token` und `userId` stehen nur in der Umgebung `local` (`bruno/environments/local.bru`).  
+Alle Variablen wie `baseUrl` und `userId` stehen nur in der Umgebung `local` (`bruno/environments/local.bru`).  
 Wie man sie benutzt und ändert, steht im [README der Sammlung](bruno/README.md#variablen).
 
 ## Visual Studio Code
@@ -115,6 +130,8 @@ Alle Befehle laufen im Hauptverzeichnis.
 | `backend/src/repositories` | Datenzugriff, der einzige Ort mit Prisma (NFR-12) |
 | `backend/src/app.js` | Composition Root: erzeugt und verbindet alle Objekte |
 | `backend/src/server.js` | Startet den Server |
+| `backend/data` | Sperrliste für Passwörter (FR-05) mit Quelle und Lizenz |
+
 
 Die Regeln zur Architektur stehen in [`AGENTS.md`](AGENTS.md), Kapitel 3.
 
@@ -131,6 +148,7 @@ Fehler kommen immer im selben JSON-Format zurück:
 | Fehler | HTTP-Status |
 |---|---|
 | `ValidationError`: ungültige Eingabe oder ungültiges JSON | 400 |
+| `AuthenticationError`: Anmeldung fehlgeschlagen oder nicht angemeldet | 401 |
 | Unbekannte Adresse | 404 |
 | `BusinessRuleError`: Verletzung einer Fachregel | 409 |
 | Unerwarteter Fehler, ohne technische Details (NFR-03) | 500 |
