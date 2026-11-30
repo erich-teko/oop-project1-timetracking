@@ -10,6 +10,7 @@ const MAX_PORT = 65535;
 export function loadConfig(env = process.env) {
   return {
     port: parsePort(env.PORT),
+    tokenSecret: parseTokenSecret(env.JWT_SECRET),
   };
 }
 
@@ -23,4 +24,11 @@ function parsePort(value) {
     throw new Error(`PORT muss eine ganze Zahl von ${MIN_PORT} bis ${MAX_PORT} sein, erhalten: "${value}".`);
   }
   return port;
+}
+
+function parseTokenSecret(value) {
+  if (value === undefined || value.trim() === '') {
+    throw new Error('JWT_SECRET fehlt. Bitte in backend/.env setzen, siehe .env.example.');
+  }
+  return value;
 }
