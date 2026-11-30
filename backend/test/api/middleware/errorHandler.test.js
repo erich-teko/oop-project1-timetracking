@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createErrorHandler } from '../../../src/api/middleware/errorHandler.js';
 import { ValidationError } from '../../../src/domain/errors/ValidationError.js';
 import { BusinessRuleError } from '../../../src/domain/errors/BusinessRuleError.js';
+import { AuthenticationError } from '../../../src/domain/errors/AuthenticationError.js';
 
 /** Nachbildung der Express-Antwort, die Status und Inhalt festhält. */
 function fakeResponse({ headersSent = false } = {}) {
@@ -42,6 +43,13 @@ describe('Fehler-Middleware', () => {
 
     expect(response.statusCode).toBe(409);
     expect(response.body).toEqual({ error: { message: 'Das Projekt ist abgeschlossen.' } });
+  });
+
+  it('AK-02.2: übersetzt einen AuthenticationError in HTTP 401 mit Meldung', () => {
+    const { response } = handle(new AuthenticationError('Benutzername oder Passwort falsch'));
+
+    expect(response.statusCode).toBe(401);
+    expect(response.body).toEqual({ error: { message: 'Benutzername oder Passwort falsch' } });
   });
 
   it('antwortet bei einem unerwarteten Fehler mit HTTP 500 ohne technische Details (NFR-03)', () => {
