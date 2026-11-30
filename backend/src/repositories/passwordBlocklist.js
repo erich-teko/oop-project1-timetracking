@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 
-const COMMENT_PREFIX = '#'
+const COMMENT_PREFIX = '#';
 
 /** Mitgelieferte Sperrlisten (FR-05). Quelle und Lizenz: backend/data/. */
 export const BLOCKLIST_FILES = [
@@ -15,18 +15,18 @@ export const BLOCKLIST_FILES = [
  * @returns {string[]}
  */
 export function loadPasswordBlocklist(files) {
-	const entries = []
+	const entries = [];
 
 	for (const file of files) {
-		const text = readFileSync(file, 'utf8')
+		const text = readFileSync(file, 'utf8');
 		for (const line of text.split(/\r?\n/)) {
-			const trimmed = line.trim()
+			const trimmed = line.trim();
 			if (trimmed === '' || trimmed.startsWith(COMMENT_PREFIX)) {
 				continue
 			}
-			entries.push(trimmed)
+			entries.push(trimmed);
 		}
 	}
 
-	return entries
+	return entries;
 }
