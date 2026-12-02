@@ -1,15 +1,21 @@
 import express from 'express';
+import packageJson from '../package.json' with { type: 'json' };
+import cookieParser from 'cookie-parser';
 import { SystemClock } from './domain/clock/SystemClock.js';
 import { createJsonBodyParser } from './api/middleware/jsonBodyParser.js';
-import { createDemoUserMiddleware } from './api/middleware/demoUser.js';
 import { notFoundHandler } from './api/middleware/notFoundHandler.js';
 import { createErrorHandler } from './api/middleware/errorHandler.js';
 import { createHealthRouter } from './api/routes/healthRouter.js';
 import { createInfoRouter } from './api/routes/infoRouter.js';
-import packageJson from '../package.json' with { type: 'json' };
-
-/** ID des Demo-Benutzers aus den Seed-Daten (#58). Entfällt mit dem Login aus #64. */
-const DEMO_USER_ID = 1;
+import { InMemoryUserRepository } from './repositories/InMemoryUserRepository.js';
+import { PasswordPolicy } from './domain/user/PasswordPolicy.js';
+import { LoginThrottle } from './domain/user/LoginThrottle.js';
+import { BcryptPasswordHasher } from './services/security/BcryptPasswordHasher.js';
+import { TokenService } from './services/security/TokenService.js';
+import { RegistrationService } from './services/RegistrationService.js';
+import { LoginService } from './services/LoginService.js';
+import { createAuthenticationMiddleware } from './api/middleware/authentication.js';
+import { createAuthRouter } from './api/routes/authRouter.js';
 
 /** Name des Backends auf der Infoseite. */
 const APP_NAME = 'Auftragszeiterfassung für Freelancer – Backend';
@@ -18,6 +24,11 @@ const APP_NAME = 'Auftragszeiterfassung für Freelancer – Backend';
 const ENDPOINTS = {
   info: '/api',
   health: '/api/health',
+  register: '/api/auth/register',
+  login: '/api/auth/login',
+  logout: '/api/auth/logout',
+  me: '/api/auth/me',
+  
 };
 
 /**
@@ -29,17 +40,45 @@ const ENDPOINTS = {
  * @param {object} [overrides]
  * @param {import('./domain/clock/Clock.js').Clock} [overrides.clock] Quelle der aktuellen Zeit
  * @param {{ error: Function }} [overrides.logger] Ziel für unerwartete Fehler
+ * @param {string} overrides.tokenSecret Geheimnis für die Sitzungs-Tokens (NFR-05)
+ * @param {string[]} overrides.passwordBlocklist gesperrte Passwörter (FR-05)
+ * @param {UserRepository} [overrides.userRepository] Ablage der Benutzer
+ * @param {PasswordHasher} [overrides.passwordHasher] Erzeugt und prüft Passwort-Hashes
  */
-export function createApp({ clock = new SystemClock(), logger = console } = {}) {
+export function createApp({
+  tokenSecret,
+  passwordBlocklist,
+  clock = new SystemClock(),
+  logger = console,
+  userRepository = new InMemoryUserRepository(), // bis zum Prisma-Repository (#58)
+  passwordHasher = new BcryptPasswordHasher(),
+} = {}) {
+  const tokenService = new TokenService({ secret: tokenSecret, clock });
+  const registrationService = new RegistrationService({
+    userRepository,
+    passwordHasher,
+    passwordPolicy: new PasswordPolicy({ blocklist: passwordBlocklist }),
+  });
+  const loginService = new LoginService({
+    userRepository,
+    passwordHasher,
+    loginThrottle: new LoginThrottle({ clock }),
+  });
+  const authenticate = createAuthenticationMiddleware({ tokenService });
+
   const app = express();
   app.disable('x-powered-by');
 
   app.use(createJsonBodyParser());
-  app.use('/api', createDemoUserMiddleware({ userId: DEMO_USER_ID }));
+  app.use(cookieParser());
 
   app.get('/', (req, res) => res.redirect(ENDPOINTS.info));
   app.use('/api/health', createHealthRouter({ clock }));
+  app.use('/api/auth', createAuthRouter({ registrationService, loginService, tokenService, authenticate }));
   app.use('/api', createInfoRouter({ name: APP_NAME, version: packageJson.version, endpoints: ENDPOINTS }));
+
+  // Geschützte Router immer mit authenticate einhängen (US-04, NFR-06),
+  // zum Beispiel app.use('/api/customers', authenticate, customerRouter).
 
   // Diese beiden stehen immer am Schluss, nach allen Routen.
   app.use(notFoundHandler);

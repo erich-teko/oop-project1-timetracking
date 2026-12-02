@@ -1,0 +1,38 @@
+meta {
+  name: AK-02.1 Anmelden
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "username": "{{username}}",
+    "password": "kaffeetasseblau"
+  }
+}
+
+script:post-response {
+  bru.setEnvVar("userId", res.body.id);
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("setzt das Sitzungs-Cookie mit HttpOnly und SameSite=Strict (NFR-05)", function () {
+    const cookie = res.getHeader("set-cookie").join(";");
+    expect(cookie).to.contain("HttpOnly");
+    expect(cookie).to.contain("SameSite=Strict");
+  });
+}
+
+docs {
+  Speichert die Benutzer-ID in der Umgebungsvariablen `userId`. Das Cookie speichert Bruno selbst.
+}

@@ -1,5 +1,6 @@
 import { ValidationError } from '../../domain/errors/ValidationError.js';
 import { BusinessRuleError } from '../../domain/errors/BusinessRuleError.js';
+import { AuthenticationError } from '../../domain/errors/AuthenticationError.js';
 
 /**
  * HTTP-Status je Fehlerklasse der Domäne.
@@ -8,6 +9,7 @@ import { BusinessRuleError } from '../../domain/errors/BusinessRuleError.js';
 const STATUS_BY_ERROR_TYPE = new Map([
   [ValidationError, 400],
   [BusinessRuleError, 409],
+  [AuthenticationError, 401],
 ]);
 
 const INTERNAL_SERVER_ERROR = 500;

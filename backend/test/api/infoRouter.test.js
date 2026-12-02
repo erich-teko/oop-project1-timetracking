@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createApp } from '../../src/app.js';
+import { createAppForTests } from '../support/createAppForTests.js';
 import { startServer } from '../support/startServer.js';
 import packageJson from '../../package.json' with { type: 'json' };
 
@@ -7,7 +7,7 @@ describe('Infoseite des Backends', () => {
   let server;
 
   beforeAll(async () => {
-    server = await startServer(createApp());
+    server = await startServer(createAppForTests());
   });
 
   afterAll(() => server.close());
@@ -22,6 +22,10 @@ describe('Infoseite des Backends', () => {
       endpoints: {
         info: '/api',
         health: '/api/health',
+        register: '/api/auth/register',
+        login: '/api/auth/login',
+        logout: '/api/auth/logout',
+        me: '/api/auth/me',
       },
     });
   });

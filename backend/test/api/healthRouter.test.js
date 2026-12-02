@@ -1,12 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createApp } from '../../src/app.js';
+import { createAppForTests } from '../support/createAppForTests.js';
 import { startServer } from '../support/startServer.js';
 
 describe('GET /api/health', () => {
   let server;
 
   beforeAll(async () => {
-    server = await startServer(createApp());
+    server = await startServer(createAppForTests());
   });
 
   afterAll(() => server.close());
