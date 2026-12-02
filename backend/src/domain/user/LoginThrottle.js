@@ -1,51 +1,72 @@
 const MILLISECONDS_PER_MINUTE = 60 * 1000;
-const MAX_FAILURES = 5;
-const FAILURE_WINDOW_MS = 15 * MILLISECONDS_PER_MINUTE;
+const MAX_ATTEMPTS = 5;
+const ATTEMPT_WINDOW_MS = 15 * MILLISECONDS_PER_MINUTE;
 const LOCK_DURATION_MS = 15 * MILLISECONDS_PER_MINUTE;
 
 /**
  * Sperrt die Anmeldung nach zu vielen Fehlversuchen (FR-06).
+ *
+ * Jeder Versuch zählt schon beim Beginn, bevor das Passwort geprüft ist.
+ * Eine erfolgreiche Anmeldung setzt den Zähler zurück, darum zählen am Ende nur Fehlversuche.
+ * So greift die Sperre auch bei gleichzeitigen Anfragen.
+ *
  * Die Zähler liegen im Speicher und gehen beim Neustart verloren (A-09).
  */
 export class LoginThrottle {
-	#clock;
-	#failures = new Map();
-	#lockedUntil = new Map();
+  #clock;
+  #attempts = new Map();
+  #lockedUntil = new Map();
 
-	constructor({ clock }) {
-		this.#clock = clock;
-	}
+  constructor({ clock }) {
+    this.#clock = clock;
+  }
 
-	isLocked(username) {
-		const lockEnd = this.#lockedUntil.get(username);
-		if (lockEnd === undefined) {
-			return false;
-		}
+  /**
+   * Prüft die Sperre und zählt den Versuch in einem Schritt.
+   * Dazwischen steht kein await. Darum kann keine gleichzeitige Anfrage dazwischenkommen.
+   * @param {string} username
+   * @returns {boolean} true, wenn der Versuch erlaubt ist, false bei einer Sperre
+   */
+  tryAttempt(username) {
+    if (this.isLocked(username)) {
+      return false;
+    }
 
-		return this.#clock.now().getTime() < lockEnd;
-	}
+    const now = this.#nowMs();
+    const recent = this.#recentAttempts(username, now);
+    recent.push(now);
+    this.#attempts.set(username, recent);
 
-	recordFailure(username) {
-		const now = this.#clock.now().getTime();
-		let recent;
-		if (this.#failures.get(username) === undefined) {
-			recent = [];
-		} else {
-			recent = this.#failures.get(username).filter(
-				(timestamp) => now - timestamp < FAILURE_WINDOW_MS,
-			);
-		}
+    if (recent.length >= MAX_ATTEMPTS) {
+      this.#lockedUntil.set(username, now + LOCK_DURATION_MS);
+    }
+    return true;
+  }
 
-		recent.push(now);
-		this.#failures.set(username, recent);
+  isLocked(username) {
+    const lockEnd = this.#lockedUntil.get(username);
+    if (lockEnd === undefined) {
+      return false;
+    }
 
-		if (recent.length >= MAX_FAILURES) {
-			this.#lockedUntil.set(username, now + LOCK_DURATION_MS);
-		}
-	}
+    return this.#nowMs() < lockEnd;
+  }
 
-	recordSuccess(username) {
-		this.#failures.delete(username);
-		this.#lockedUntil.delete(username);
-	}
+  recordSuccess(username) {
+    this.#attempts.delete(username);
+    this.#lockedUntil.delete(username);
+  }
+
+  #recentAttempts(username, now) {
+    const previous = this.#attempts.get(username);
+    if (previous === undefined) {
+      return [];
+    }
+
+    return previous.filter((timestamp) => now - timestamp < ATTEMPT_WINDOW_MS);
+  }
+
+  #nowMs() {
+    return this.#clock.now().getTime();
+  }
 }

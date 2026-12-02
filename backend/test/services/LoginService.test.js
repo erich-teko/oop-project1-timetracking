@@ -11,6 +11,7 @@ import { ValidationError } from '../../src/domain/errors/ValidationError.js';
 
 const WRONG_CREDENTIALS = 'Benutzername oder Passwort falsch';
 const LOCKED = 'Zu viele Fehlversuche. Bitte später erneut versuchen.';
+const PARALLEL_REQUESTS = 10;
 
 describe('LoginService', () => {
   let clock;
@@ -29,7 +30,7 @@ describe('LoginService', () => {
       new User({
         username: new Username('anna.muster'),
         passwordHash: 'hashed:kaffeetasseblau',
-      })
+      }),
     );
   });
 
@@ -42,6 +43,19 @@ describe('LoginService', () => {
 
   function loginError(credentials) {
     return service.login(credentials).catch((caught) => caught);
+  }
+
+  /** Startet alle Anmeldungen, bevor die erste abgeschlossen ist. */
+  function loginInParallel(credentials) {
+    const requests = [];
+    for (let request = 0; request < PARALLEL_REQUESTS; request += 1) {
+      requests.push(loginError(credentials));
+    }
+    return Promise.all(requests);
+  }
+
+  function countMessages(errors, message) {
+    return errors.filter((error) => error.message === message).length;
   }
 
   it('AK-02.1: meldet mit korrekten Daten an', async () => {
@@ -134,6 +148,22 @@ describe('LoginService', () => {
     clock.setTo('2026-12-01T10:05:00Z');
 
     const error = await loginError({ username: 'max.unbekannt', password: 'falschespasswort' });
+
+    expect(error).toBeInstanceOf(AuthenticationError);
+    expect(error.message).toBe(LOCKED);
+  });
+
+  it('FR-06: prüft bei gleichzeitigen Anfragen höchstens 5 Passwörter', async () => {
+    const errors = await loginInParallel({ username: 'anna.muster', password: 'falschespasswort' });
+
+    expect(countMessages(errors, WRONG_CREDENTIALS)).toBe(5);
+    expect(countMessages(errors, LOCKED)).toBe(PARALLEL_REQUESTS - 5);
+  });
+
+  it('FR-06: sperrt nach gleichzeitigen Fehlversuchen auch das korrekte Passwort', async () => {
+    await loginInParallel({ username: 'anna.muster', password: 'falschespasswort' });
+
+    const error = await loginError({ username: 'anna.muster', password: 'kaffeetasseblau' });
 
     expect(error).toBeInstanceOf(AuthenticationError);
     expect(error.message).toBe(LOCKED);
