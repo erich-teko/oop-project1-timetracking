@@ -160,10 +160,14 @@ describe('LoginService', () => {
     expect(countMessages(errors, LOCKED)).toBe(PARALLEL_REQUESTS - 5);
   });
 
-  it('FR-06: sperrt nach gleichzeitigen Fehlversuchen auch das korrekte Passwort', async () => {
-    await loginInParallel({ username: 'anna.muster', password: 'falschespasswort' });
+    it('FR-06: sperrt das korrekte Passwort, solange 5 Fehlversuche laufen', async () => {
+    const attacks = [];
+    for (let attack = 0; attack < 5; attack += 1) {
+      attacks.push(loginError({ username: 'anna.muster', password: 'falschespasswort' }));
+    }
 
     const error = await loginError({ username: 'anna.muster', password: 'kaffeetasseblau' });
+    await Promise.all(attacks);
 
     expect(error).toBeInstanceOf(AuthenticationError);
     expect(error.message).toBe(LOCKED);
