@@ -16,7 +16,8 @@
     "test": "npm test --workspaces --if-present",
     "coverage": "npm run coverage --workspaces --if-present",
     "lint": "eslint .",
-    "dev": "npm run dev --workspace backend"
+    "dev": "npm run dev --workspace backend",
+    "db:setup": "npm run db:setup --workspace backend"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
