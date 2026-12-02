@@ -4,7 +4,7 @@ import { RegistrationService } from '../../src/services/RegistrationService.js';
 import { InMemoryUserRepository } from '../../src/repositories/InMemoryUserRepository.js';
 import { PasswordPolicy } from '../../src/domain/user/PasswordPolicy.js';
 import { Username } from '../../src/domain/user/Username.js';
-import { BusinessRuleError } from '../../src/domain/errors/BusinessRuleError.js';
+import { UsernameAlreadyTakenError } from '../../src/domain/errors/UsernameAlreadyTakenError.js';
 import { ValidationError } from '../../src/domain/errors/ValidationError.js';
 
 describe('RegistrationService', () => {
@@ -50,7 +50,7 @@ describe('RegistrationService', () => {
       .register({ username: 'Anna.Muster', password: 'teekannegruen' })
       .catch((caught) => caught);
 
-    expect(error).toBeInstanceOf(BusinessRuleError);
+    expect(error).toBeInstanceOf(UsernameAlreadyTakenError);
     expect(error.message).toBe('Benutzername bereits vergeben');
   });
 
@@ -58,8 +58,8 @@ describe('RegistrationService', () => {
     await service.register({ username: 'anna.muster', password: 'kaffeetasseblau' });
 
     await expect(
-      service.register({ username: 'Anna.Muster', password: 'teekannegruen' })
-    ).rejects.toThrow(BusinessRuleError);
+      service.register({ username: 'Anna.Muster', password: 'teekannegruen' }),
+    ).rejects.toThrow(UsernameAlreadyTakenError);
 
     const found = await findAnna();
     expect(found.id).toBe(1);
@@ -77,7 +77,7 @@ describe('RegistrationService', () => {
 
   it('AK-01.5: legt bei einem gesperrten Passwort kein Konto an', async () => {
     await expect(
-      service.register({ username: 'anna.muster', password: 'passwort1234' })
+      service.register({ username: 'anna.muster', password: 'passwort1234' }),
     ).rejects.toThrow('Dieses Passwort ist zu häufig. Bitte ein anderes wählen.');
 
     expect(await findAnna()).toBeNull();
@@ -85,7 +85,7 @@ describe('RegistrationService', () => {
 
   it('AK-01.6: legt bei einem Passwort mit Benutzernamen kein Konto an', async () => {
     await expect(
-      service.register({ username: 'anna.muster', password: 'Anna.Muster-2026' })
+      service.register({ username: 'anna.muster', password: 'Anna.Muster-2026' }),
     ).rejects.toThrow('Das Passwort darf den Benutzernamen nicht enthalten.');
 
     expect(await findAnna()).toBeNull();
@@ -93,9 +93,26 @@ describe('RegistrationService', () => {
 
   it('AK-01.7: legt bei einem wiederholten Zeichen kein Konto an', async () => {
     await expect(
-      service.register({ username: 'anna.muster', password: 'aaaaaaaaaaaa' })
+      service.register({ username: 'anna.muster', password: 'aaaaaaaaaaaa' }),
     ).rejects.toThrow(ValidationError);
 
     expect(await findAnna()).toBeNull();
+  });
+
+  it('FR-02: legt bei gleichzeitiger Registrierung desselben Namens nur ein Konto an', async () => {
+    // Beide Anfragen passieren die Vorprüfung, bevor eine von ihnen gespeichert hat.
+    const results = await Promise.allSettled([
+      service.register({ username: 'anna.muster', password: 'kaffeetasseblau' }),
+      service.register({ username: 'Anna.Muster', password: 'teekannegruen' }),
+    ]);
+
+    const saved = results.filter((result) => result.status === 'fulfilled');
+    const rejected = results.filter((result) => result.status === 'rejected');
+    expect(saved).toHaveLength(1);
+    expect(rejected).toHaveLength(1);
+    expect(rejected[0].reason).toBeInstanceOf(UsernameAlreadyTakenError);
+
+    const found = await findAnna();
+    expect(found.id).toBe(saved[0].value.id);
   });
 });
