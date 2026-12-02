@@ -1,4 +1,5 @@
 # oop-project1-timetracking
+
 TEKO OOP Projektarbeit 1 (JS)
 
 ## Voraussetzungen
@@ -138,6 +139,10 @@ Fehler kommen immer im selben JSON-Format zurück:
 ## Dokumentation
 
 Die Projektdokumentation liegt im Ordner [`docs`](docs/README.md).
+
+## Frontend
+
+Die Anleitung zur Installation und zum Starten des Frontends steht in der [Frontend-README](frontend/README.md).
 
 ## KI-Vorgaben
 

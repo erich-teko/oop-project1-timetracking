@@ -29,8 +29,20 @@ jobs:
       - name: Abhängigkeiten installieren
         run: npm ci
 
+      - name: Frontend-Abhängigkeiten installieren
+        run: npm ci --prefix frontend
+
       - name: Lint (NFR-13)
         run: npm run lint
+
+      - name: Frontend-Lint
+        run: npm run lint --prefix frontend
+
+      - name: Frontend-Tests
+        run: npm test --prefix frontend
+
+      - name: Frontend-Build
+        run: npm run build --prefix frontend
 
       # Führt alle Tests aus und prüft die Abdeckung der Domäne (NFR-11).
       - name: Tests mit Abdeckung
