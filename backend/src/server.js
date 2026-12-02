@@ -1,13 +1,34 @@
 import { createApp } from './app.js';
 import { loadConfig } from './config.js';
+import { createPrismaClient } from './repositories/prisma/createPrismaClient.js';
+import { PrismaRepositories } from './repositories/prisma/PrismaRepositories.js';
 
+/** Signale, mit denen das System oder Ctrl+C den Server beendet. */
+const SHUTDOWN_SIGNALS = ['SIGINT', 'SIGTERM'];
+
+/**
+ * Startpunkt im Betrieb. Er wählt die Datenbank als Datenablage
+ * und übergibt sie der Composition Root in app.js.
+ */
 function startServer() {
   const config = loadConfig();
-  const app = createApp();
+  const repositories = new PrismaRepositories({ prisma: createPrismaClient({ databaseUrl: config.databaseUrl }) });
+  const app = createApp({ repositories });
 
-  app.listen(config.port, () => {
+  const server = app.listen(config.port, () => {
     console.log(`Backend läuft auf http://localhost:${config.port}`);
   });
+
+  closeOnShutdown(server, repositories);
+}
+
+/** Nimmt keine Anfragen mehr an und schliesst danach die Datenbank. */
+function closeOnShutdown(server, repositories) {
+  for (const signal of SHUTDOWN_SIGNALS) {
+    process.once(signal, () => {
+      server.close(() => repositories.close());
+    });
+  }
 }
 
 try {

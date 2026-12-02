@@ -1,5 +1,6 @@
 import express from 'express';
 import { SystemClock } from './domain/clock/SystemClock.js';
+import { InMemoryRepositories } from './repositories/InMemoryRepositories.js';
 import { createJsonBodyParser } from './api/middleware/jsonBodyParser.js';
 import { createDemoUserMiddleware } from './api/middleware/demoUser.js';
 import { notFoundHandler } from './api/middleware/notFoundHandler.js';
@@ -8,7 +9,7 @@ import { createHealthRouter } from './api/routes/healthRouter.js';
 import { createInfoRouter } from './api/routes/infoRouter.js';
 import packageJson from '../package.json' with { type: 'json' };
 
-/** ID des Demo-Benutzers aus den Seed-Daten (#58). Entfällt mit dem Login aus #64. */
+/** ID des Demo-Benutzers aus den Seed-Daten (prisma/seed/demoData.js). Entfällt mit dem Login aus #64. */
 const DEMO_USER_ID = 1;
 
 /** Name des Backends auf der Infoseite. */
@@ -26,11 +27,17 @@ const ENDPOINTS = {
  *
  * Tests ersetzen einzelne Abhängigkeiten, zum Beispiel die Clock durch eine feste Zeit.
  *
+ * Die Datenablage wählt der Aufrufer: server.js übergibt die Datenbank (PrismaRepositories).
+ * Ohne Angabe arbeitet die App im Speicher. So brauchen Tests keine Datenbank (NFR-11).
+ * Achtung: Im Speicher gehen alle Daten beim Beenden verloren. Darum gibt server.js die Datenbank immer mit.
+ * Services erhalten später nur ihr eigenes Repository, zum Beispiel `repositories.customers`.
+ *
  * @param {object} [overrides]
  * @param {import('./domain/clock/Clock.js').Clock} [overrides.clock] Quelle der aktuellen Zeit
  * @param {{ error: Function }} [overrides.logger] Ziel für unerwartete Fehler
+ * @param {import('./repositories/Repositories.js').Repositories} [overrides.repositories] Datenablage
  */
-export function createApp({ clock = new SystemClock(), logger = console } = {}) {
+export function createApp({ clock = new SystemClock(), logger = console, repositories = new InMemoryRepositories() } = {}) {
   const app = express();
   app.disable('x-powered-by');
 
@@ -38,7 +45,7 @@ export function createApp({ clock = new SystemClock(), logger = console } = {}) 
   app.use('/api', createDemoUserMiddleware({ userId: DEMO_USER_ID }));
 
   app.get('/', (req, res) => res.redirect(ENDPOINTS.info));
-  app.use('/api/health', createHealthRouter({ clock }));
+  app.use('/api/health', createHealthRouter({ clock, database: repositories }));
   app.use('/api', createInfoRouter({ name: APP_NAME, version: packageJson.version, endpoints: ENDPOINTS }));
 
   // Diese beiden stehen immer am Schluss, nach allen Routen.

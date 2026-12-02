@@ -13,6 +13,7 @@ get {
 assert {
   res.status: eq 200
   res.body.status: eq ok
+  res.body.database: eq ok
 }
 
 tests {
@@ -23,5 +24,6 @@ tests {
 }
 
 docs {
-  `GET /api/health` zeigt, ob das Backend läuft, und liefert die Zeit der Clock.
+  `GET /api/health` zeigt, ob das Backend läuft und die Datenbank erreicht, und liefert die Zeit der Clock.
+  Ist die Datenbank nicht erreichbar, lautet die Antwort HTTP 503 mit `database: unavailable`.
 }
