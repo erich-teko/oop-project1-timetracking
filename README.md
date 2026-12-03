@@ -10,18 +10,34 @@ TEKO OOP Projektarbeit 1 (JS)
 
 ```bash
 npm install
+cp backend/.env.example backend/.env
+npm run db:setup
 npm start
 ```
+
+`npm install` erzeugt auch den Prisma-Client.  
+`npm run db:setup` legt die SQLite-Datenbank `backend/prisma/dev.db` an und schreibt die Demo-Daten.  
+Der Befehl lässt sich jederzeit wiederholen, zum Beispiel nach einem `git pull` mit neuen Migrationen.  
+Danach gibt es den Demo-Benutzer `demo` mit dem Passwort aus `DEMO_USER_PASSWORD` in `backend/.env`.
 
 Das Backend läuft danach auf <http://localhost:3000>.  
 Diese Adresse leitet auf die Infoseite <http://localhost:3000/api> weiter.  
 Sie nennt Name, Version und die verfügbaren Adressen der API.  
-Ob das Backend läuft, zeigt <http://localhost:3000/api/health>.
+Ob Backend und Datenbank laufen, zeigt <http://localhost:3000/api/health>.  
+Ist die Datenbank nicht erreichbar, antwortet dieser Endpunkt mit HTTP 503.
 
 Für die Entwicklung startet `npm run dev` das Backend neu, sobald sich eine Datei ändert.
 
-Den Port ändert die Umgebungsvariable `PORT`.  
-Dafür `backend/.env.example` nach `backend/.env` kopieren und anpassen.
+Die Einstellungen stehen in `backend/.env`:
+
+| Variable | Standardwert | Bedeutung |
+|---|---|---|
+| `PORT` | `3000` | Port des Backends |
+| `DATABASE_URL` | `file:./prisma/dev.db` | SQLite-Datei, ein relativer Pfad gilt ab dem Ordner `backend` |
+| `DEMO_USER_PASSWORD` | keiner | Passwort des Demo-Benutzers, nur für den Seed |
+
+Die Datenbankdatei und `backend/.env` kommen nie ins Repository.  
+Wie die Datenablage aufgebaut ist und wie ein Feature sie erweitert, steht im [README der Repository-Schicht](backend/src/repositories/README.md).
 
 ## Tests
 
@@ -30,7 +46,8 @@ npm test
 npm run coverage
 ```
 
-`npm test` führt alle Tests aus. Sie brauchen keine Datenbank.  
+`npm test` führt alle Tests aus. Die Unit-Tests brauchen keine Datenbank.  
+Die Tests der Repositories legen selbst eine temporäre Datenbank an und löschen sie danach.  
 `npm run coverage` zeigt zusätzlich die Abdeckung pro Ordner, also auch für `src/domain`.  
 Liegt die Domänenschicht unter 70 % Zeilenabdeckung, schlägt der Befehl fehl (NFR-11).  
 Den ausführlichen Bericht öffnet `backend/coverage/index.html` im Browser.
@@ -114,8 +131,9 @@ Alle Befehle laufen im Hauptverzeichnis.
 | `backend/src/services` | Anwendungsfälle, laden und speichern über Repositories |
 | `backend/src/domain` | Domänenklassen mit den Fachregeln, ohne Express und Prisma |
 | `backend/src/repositories` | Datenzugriff, der einzige Ort mit Prisma (NFR-12) |
+| `backend/prisma` | Datenbankschema, Migrationen und Demo-Daten |
 | `backend/src/app.js` | Composition Root: erzeugt und verbindet alle Objekte |
-| `backend/src/server.js` | Startet den Server |
+| `backend/src/server.js` | Wählt die Datenbank als Datenablage und startet den Server |
 
 Die Regeln zur Architektur stehen in [`AGENTS.md`](AGENTS.md), Kapitel 3.
 
