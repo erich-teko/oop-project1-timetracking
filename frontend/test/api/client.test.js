@@ -28,7 +28,10 @@ describe("API-Client", () => {
     }));
     const { apiGet } = await getClient();
     await expect(apiGet("/health")).resolves.toEqual({ status: "ok" });
-    expect(fetch).toHaveBeenCalledWith("/api/health");
+    expect(fetch).toHaveBeenCalledWith("/api/health", {
+      method: "GET",
+      credentials: "same-origin",
+    });
   });
 
   it("übernimmt die verschachtelte Backend-Meldung", async () => {
@@ -39,6 +42,32 @@ describe("API-Client", () => {
     }));
     const { apiGet } = await getClient();
     await expect(apiGet("/customers")).rejects.toThrow("Der Name fehlt.");
+  });
+
+  it("gibt Status und Feld der Fehlerantwort weiter", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+      ok: false,
+      status: 400,
+      json: async () => ({ error: { message: "Der Name fehlt.", field: "name" } }),
+    }));
+    const { apiGet } = await getClient();
+    const { ApiError } = await import("../../src/api/ApiError.js");
+    const error = await apiGet("/customers").catch((caught) => caught);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error.status).toBe(400);
+    expect(error.field).toBe("name");
+  });
+
+  it("lässt das Feld weg, wenn die Fehlerantwort keines nennt", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+      ok: false,
+      status: 401,
+      json: async () => ({ error: { message: "Benutzername oder Passwort falsch" } }),
+    }));
+    const { apiGet } = await getClient();
+    const error = await apiGet("/auth/me").catch((caught) => caught);
+    expect(error.status).toBe(401);
+    expect(error.field).toBeUndefined();
   });
 
   it("zeigt bei einer ungültigen Fehlerantwort den HTTP-Status", async () => {
@@ -66,5 +95,41 @@ describe("API-Client", () => {
     }));
     const { apiGet } = await getClient();
     await expect(apiGet("/health")).rejects.toThrow("API-Antwort ist kein gültiges JSON.");
+  });
+
+  it("sendet bei POST den Inhalt als JSON", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+      ok: true,
+      status: 201,
+      json: async () => ({ id: 1, username: "anna.muster" }),
+    }));
+    const { apiPost } = await getClient();
+    await apiPost("/auth/register", { username: "anna.muster", password: "kaffeetasseblau" });
+    expect(fetch).toHaveBeenCalledWith("/api/auth/register", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: "anna.muster", password: "kaffeetasseblau" }),
+    });
+  });
+
+  it("sendet bei POST ohne Inhalt keinen Body", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, status: 204 }));
+    const { apiPost } = await getClient();
+    await apiPost("/auth/logout");
+    expect(fetch).toHaveBeenCalledWith("/api/auth/logout", {
+      method: "POST",
+      credentials: "same-origin",
+    });
+  });
+
+  it("liefert bei 204 null statt JSON zu lesen", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+      ok: true,
+      status: 204,
+      json: async () => { throw new SyntaxError("Kein Inhalt"); },
+    }));
+    const { apiPost } = await getClient();
+    await expect(apiPost("/auth/logout")).resolves.toBeNull();
   });
 });
