@@ -9,9 +9,17 @@
     "start": "node --env-file-if-exists=.env src/server.js",
     "test": "vitest run",
     "coverage": "vitest run --coverage",
-    "dev": "node --watch --env-file-if-exists=.env src/server.js"
+    "dev": "node --watch --env-file-if-exists=.env src/server.js",
+    "postinstall": "prisma generate",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate deploy",
+    "db:migrate:new": "prisma migrate dev",
+    "db:seed": "prisma db seed",
+    "db:setup": "npm run db:migrate && npm run db:seed"
   },
   "dependencies": {
+    "@prisma/adapter-better-sqlite3": "7.10.1",
+    "@prisma/client": "7.10.1",
     "bcryptjs": "3.0.3",
     "cookie-parser": "1.4.7",
     "express": "5.3.0",
@@ -19,6 +27,7 @@
   },
   "devDependencies": {
     "@vitest/coverage-v8": "5.1.1",
+    "prisma": "7.10.1",
     "vitest": "5.1.1"
   }
 }

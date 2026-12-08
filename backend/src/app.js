@@ -2,6 +2,7 @@ import express from 'express';
 import packageJson from '../package.json' with { type: 'json' };
 import cookieParser from 'cookie-parser';
 import { SystemClock } from './domain/clock/SystemClock.js';
+import { InMemoryRepositories } from './repositories/InMemoryRepositories.js';
 import { createJsonBodyParser } from './api/middleware/jsonBodyParser.js';
 import { notFoundHandler } from './api/middleware/notFoundHandler.js';
 import { createErrorHandler } from './api/middleware/errorHandler.js';
@@ -37,9 +38,15 @@ const ENDPOINTS = {
  *
  * Tests ersetzen einzelne Abhängigkeiten, zum Beispiel die Clock durch eine feste Zeit.
  *
+ * Die Datenablage wählt der Aufrufer: server.js übergibt die Datenbank (PrismaRepositories).
+ * Ohne Angabe arbeitet die App im Speicher. So brauchen Tests keine Datenbank (NFR-11).
+ * Achtung: Im Speicher gehen alle Daten beim Beenden verloren. Darum gibt server.js die Datenbank immer mit.
+ * Services erhalten später nur ihr eigenes Repository, zum Beispiel `repositories.customers`.
+ *
  * @param {object} [overrides]
  * @param {import('./domain/clock/Clock.js').Clock} [overrides.clock] Quelle der aktuellen Zeit
  * @param {{ error: Function }} [overrides.logger] Ziel für unerwartete Fehler
+ * @param {import('./repositories/Repositories.js').Repositories} [overrides.repositories] Datenablage
  * @param {string} overrides.tokenSecret Geheimnis für die Sitzungs-Tokens (NFR-05)
  * @param {string[]} overrides.passwordBlocklist gesperrte Passwörter (FR-05)
  * @param {UserRepository} [overrides.userRepository] Ablage der Benutzer
@@ -50,7 +57,8 @@ export function createApp({
   passwordBlocklist,
   clock = new SystemClock(),
   logger = console,
-  userRepository = new InMemoryUserRepository(), // bis zum Prisma-Repository (#58)
+  repositories = new InMemoryRepositories(),
+  userRepository = new InMemoryUserRepository(), // bis zum Prisma-Repository für Benutzer
   passwordHasher = new BcryptPasswordHasher(),
 } = {}) {
   const tokenService = new TokenService({ secret: tokenSecret, clock });
@@ -73,7 +81,7 @@ export function createApp({
   app.use(cookieParser());
 
   app.get('/', (req, res) => res.redirect(ENDPOINTS.info));
-  app.use('/api/health', createHealthRouter({ clock }));
+  app.use('/api/health', createHealthRouter({ clock, database: repositories }));
   app.use('/api/auth', createAuthRouter({ registrationService, loginService, tokenService, authenticate }));
   app.use('/api', createInfoRouter({ name: APP_NAME, version: packageJson.version, endpoints: ENDPOINTS }));
 

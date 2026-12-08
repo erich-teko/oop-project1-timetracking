@@ -1,7 +1,15 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createAppForTests } from '../support/createAppForTests.js';
+import { InMemoryRepositories } from '../../src/repositories/InMemoryRepositories.js';
 import { FixedClock } from '../support/FixedClock.js';
 import { startServer } from '../support/startServer.js';
+
+/** Datenablage, die nie erreichbar ist. Zeigt, dass createApp die übergebene verwendet. */
+class UnavailableRepositories extends InMemoryRepositories {
+  async isAvailable() {
+    return false;
+  }
+}
 
 describe('App', () => {
   let server;
@@ -33,7 +41,23 @@ describe('App', () => {
   it('verwendet die übergebene Clock statt der Systemzeit', async () => {
     const response = await fetch(`${server.baseUrl}/api/health`);
 
-    expect(await response.json()).toEqual({ status: 'ok', time: '2026-12-01T10:00:00.000Z' });
+    expect(await response.json()).toMatchObject({ status: 'ok', time: '2026-12-01T10:00:00.000Z' });
+  });
+
+  it('verwendet ohne Angabe die Datenablage im Speicher, damit Tests keine Datenbank brauchen', async () => {
+    const response = await fetch(`${server.baseUrl}/api/health`);
+
+    expect(await response.json()).toMatchObject({ database: 'ok' });
+  });
+
+  it('verwendet die übergebene Datenablage', async () => {
+    const repositories = new UnavailableRepositories();
+    const otherServer = await startServer(createAppForTests({ repositories }));
+
+    const response = await fetch(`${otherServer.baseUrl}/api/health`);
+    await otherServer.close();
+
+    expect(response.status).toBe(503);
   });
 
   it('antwortet auf ungültiges JSON mit HTTP 400 und einer deutschen Meldung', async () => {

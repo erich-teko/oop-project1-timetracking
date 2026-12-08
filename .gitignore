@@ -9,7 +9,12 @@ node_modules/
 # Datenbankdateien
 *.db
 *.db-journal
+*.db-wal
+*.db-shm
 *.sqlite
+
+# Von Prisma erzeugter Client, entsteht bei npm install neu
+backend/src/generated/
 
 # Testabdeckung und Builds
 coverage/

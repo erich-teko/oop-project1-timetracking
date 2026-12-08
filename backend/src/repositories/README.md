@@ -1,0 +1,189 @@
+# Repository-Schicht
+
+Hier liegt jeder Zugriff auf die Datenbank (NFR-12).  
+Services und Domäne kennen Prisma nicht. Sie arbeiten nur mit den abstrakten Repository-Klassen.  
+ESLint meldet einen Fehler, wenn Prisma ausserhalb dieser Schicht importiert wird.
+
+## Aufbau
+
+| Datei | Aufgabe |
+|---|---|
+| `Repositories.js` | Abstrakter Zugang zu allen Repositories einer Datenablage |
+| `InMemoryRepositories.js` | Datenablage im Speicher für Tests, ohne Datenbank |
+| `prisma/PrismaRepositories.js` | Datenablage in SQLite über Prisma |
+| `prisma/createPrismaClient.js` | Einzige Stelle, die einen `PrismaClient` erzeugt |
+| `prisma/prismaErrors.js` | Erkennt Prisma-Fehler, zum Beispiel einen verletzten Unique-Index |
+| `../../prisma/schema.prisma` | Datenbankschema |
+| `../../prisma/migrations` | Migrationen, kommen ins Repository |
+| `../../prisma/seed/demoData.js` | Demo-Daten für die lokale Entwicklung |
+
+## Datenbank austauschen
+
+`server.js` wählt die Datenablage und übergibt sie an `createApp()`:
+
+```js
+const repositories = new PrismaRepositories({ prisma: createPrismaClient({ databaseUrl }) });
+const app = createApp({ repositories });
+```
+
+Tests rufen `createApp()` ohne `repositories` auf und arbeiten im Speicher.  
+Eine andere Datenbank braucht nur eine neue Unterklasse von `Repositories`.  
+Services, Routen und Domäne bleiben unverändert.
+
+`Repositories` ist eine Abstrakte Fabrik: Jede Unterklasse erzeugt die Repositories ihrer Datenablage.  
+Das ist die einzige Ausnahme von der Regel "alle Objekte entstehen in app.js".  
+Ohne sie müsste `app.js` jedes Prisma-Repository kennen, und die Datenbank wäre nicht mehr an einer Stelle austauschbar.  
+Den Entscheid hält das Team in den Designentscheiden (L4) fest.
+
+Der Vertragstest `test/repositories/RepositoriesContract.test.js` prüft jede Umsetzung mit denselben Tests.  
+Eine neue Umsetzung kommt dort in die Liste `implementations`.
+
+## Muster für ein Feature-Issue
+
+Am Beispiel der Kunden. Die Namen sind Vorschläge.
+
+### 1. Schema und Migration
+
+Modell in `prisma/schema.prisma` ergänzen, gemäss `docs/L3-uml-entitaeten.drawio`.  
+Jede Tabelle mit Benutzerdaten hat eine Spalte `userId` (FR-01).  
+Danach die Migration erzeugen und einspielen:
+
+```bash
+npm run db:migrate:new --workspace backend -- --name create_customer
+```
+
+Die neue Datei unter `prisma/migrations` kommt mit ins Repository.  
+Eine bestehende Migration wird nie geändert, nur eine neue ergänzt.
+
+### 2. Schnittstelle
+
+`CustomerRepository.js` ist eine abstrakte Klasse, wie `Clock`.  
+Sie bietet nur die Methoden an, die die Services wirklich brauchen (Interface Segregation).  
+Jede Methode erhält die `userId`. So kann kein Benutzer fremde Daten lesen (FR-01, NFR-06).
+
+```js
+export class CustomerRepository {
+  constructor() {
+    if (new.target === CustomerRepository) {
+      throw new TypeError('CustomerRepository ist abstrakt. Bitte eine Unterklasse verwenden.');
+    }
+  }
+
+  /**
+   * @param {number} userId angemeldeter Benutzer
+   * @param {number} customerId gesuchter Kunde
+   * @returns {Promise<Customer | null>} null, wenn der Kunde fehlt oder einem anderen Benutzer gehört
+   */
+  async findById() {
+    throw new Error(`${this.constructor.name} muss findById() umsetzen.`);
+  }
+}
+```
+
+Die abstrakte Methode nennt ihre Parameter nur im JSDoc.  
+Sonst meldet ESLint unbenutzte Variablen (NFR-13).
+
+### 3. Mapper
+
+`prisma/CustomerMapper.js` übersetzt zwischen Datenbank und Domäne:
+
+- `toDomain(record)` erzeugt aus einer Zeile ein gültiges Domänenobjekt.
+- `toPersistence(customer)` erzeugt aus einem Domänenobjekt die Daten für Prisma.
+
+Der Mapper enthält keine Fachregeln. Diese prüft der Konstruktor der Domänenklasse.  
+Für Unterklassen wie `CompanyCustomer` und `PrivateCustomer` gilt: Polymorphie oder eine Tabelle je Art statt `if`/`switch`.
+
+### 4. Zwei Umsetzungen
+
+| Klasse | Ort | Speichert in |
+|---|---|---|
+| `InMemoryCustomerRepository` | `src/repositories` | `Map` im Speicher |
+| `PrismaCustomerRepository` | `src/repositories/prisma` | SQLite über den Mapper |
+
+Beide erben von `CustomerRepository` und verhalten sich gleich.  
+Die InMemory-Variante gibt nie dasselbe Objekt heraus, das sie speichert, sondern eine neue Instanz.  
+Sonst würde ein Test eine Änderung sehen, die nie gespeichert wurde.  
+Das gilt auch für `InMemoryUserRepository` aus #64.
+
+Die Prisma-Variante übersetzt Prisma-Fehler in Fehler der Domäne:
+
+```js
+try {
+  return this.#mapper.toDomain(await this.#prisma.customer.create({ data }));
+} catch (error) {
+  if (isUniqueConstraintViolation(error)) {
+    throw new BusinessRuleError('Diesen Kunden gibt es bereits.');
+  }
+  throw error;
+}
+```
+
+### 5. Anmelden bei Repositories
+
+Den Getter in allen drei Klassen ergänzen.  
+Der Vertragstest `test/repositories/RepositoriesContract.test.js` bekommt dazu einen Test, dass `customers` ein `CustomerRepository` ist.
+
+```js
+// Repositories.js
+get customers() {
+  throw new Error(`${this.constructor.name} muss customers umsetzen.`);
+}
+
+// InMemoryRepositories.js
+#customers = new InMemoryCustomerRepository();
+
+get customers() {
+  return this.#customers;
+}
+
+// prisma/PrismaRepositories.js
+#customers;
+
+constructor({ prisma }) {
+  super();
+  this.#prisma = prisma;
+  this.#customers = new PrismaCustomerRepository({ prisma, mapper: new CustomerMapper() });
+}
+
+get customers() {
+  return this.#customers;
+}
+```
+
+Jedes Feature ändert diese drei Dateien.  
+Laufen mehrere Branches parallel, gibt es dort kleine Merge-Konflikte. Beide Getter bleiben einfach stehen.
+
+### 6. Verdrahten
+
+In `app.js` erhält der Service nur sein Repository, nie das ganze `repositories`:
+
+```js
+const customerService = new CustomerService({ customerRepository: repositories.customers, clock });
+```
+
+### 7. Tests
+
+- Services und Domäne: Unit-Tests mit `InMemoryCustomerRepository` und `FixedClock`, ohne Datenbank (NFR-11).
+- Repositories: ein Vertragstest mit `describe.each` über beide Umsetzungen.  
+  Die Prisma-Variante erhält mit `createTestDatabase()` eine frische Datenbank mit allen Migrationen.  
+  Vorlage ist `test/repositories/RepositoriesContract.test.js`.
+
+### 8. Demo-Daten
+
+Die eigenen Daten in `prisma/seed/demoData.js` ergänzen, innerhalb der Transaktion.  
+Der Seed muss sich mehrmals ausführen lassen, ohne Daten zu verdoppeln, zum Beispiel mit `upsert`.
+
+## Befehle
+
+Alle im Hauptverzeichnis:
+
+| Befehl | Wirkung |
+|---|---|
+| `npm run db:setup` | Migrationen einspielen und Demo-Daten schreiben |
+| `npm run db:migrate --workspace backend` | Nur die Migrationen einspielen |
+| `npm run db:seed --workspace backend` | Nur die Demo-Daten schreiben |
+| `npm run db:migrate:new --workspace backend -- --name <name>` | Neue Migration aus dem geänderten Schema erzeugen |
+| `npm run db:generate --workspace backend` | Prisma-Client neu erzeugen, läuft auch bei `npm install` |
+
+Der Prisma-Client entsteht in `src/generated/prisma` und kommt nicht ins Repository.  
+Er ist TypeScript. Node.js 24 führt ihn ohne Build-Schritt aus.

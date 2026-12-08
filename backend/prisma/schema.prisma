@@ -1,0 +1,26 @@
+// Datenbankschema der Zeiterfassung (SQLite, Prisma 7).
+//
+// Jedes Feature-Issue ergänzt hier sein Modell gemäss docs/L3-uml-entitaeten.drawio
+// und erzeugt danach eine Migration mit `npm run db:migrate:new --workspace backend`.
+// Die Adresse der Datenbank steht nicht hier, sondern in prisma.config.js.
+
+generator client {
+  provider     = "prisma-client"
+  // Der erzeugte Client liegt nicht im Repository. `npm install` erzeugt ihn neu.
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// Benutzerkonto (L3, Klasse User).
+// Der Unique-Index unterscheidet Gross- und Kleinschreibung. FR-02 verlangt das Gegenteil.
+// Darum speichert das Repository den Benutzernamen in Kleinbuchstaben (Wertobjekt Username aus #64).
+// Den Test dazu bringt #64 mit.
+model User {
+  id           Int    @id @default(autoincrement())
+  username     String @unique
+  passwordHash String
+}
