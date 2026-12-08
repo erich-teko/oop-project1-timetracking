@@ -9,6 +9,12 @@ describe('UsernameAlreadyTakenError', () => {
     expect(error.message).toBe('Benutzername bereits vergeben');
   });
 
+  it('NFR-03: nennt das Feld username, damit das Frontend die Meldung dort zeigt', () => {
+    const error = new UsernameAlreadyTakenError();
+
+    expect(error.field).toBe('username');
+  });
+
   it('ist ein BusinessRuleError, damit die API mit HTTP 409 antwortet', () => {
     const error = new UsernameAlreadyTakenError();
 

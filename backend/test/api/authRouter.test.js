@@ -112,13 +112,15 @@ describe('Auth-Router', () => {
     expect(await response.json()).not.toHaveProperty('passwordHash');
   });
 
-  it('AK-01.2: meldet einen vergebenen Benutzernamen mit 409', async () => {
+  it('AK-01.2: meldet einen vergebenen Benutzernamen mit 409 beim Feld username', async () => {
     await registerAnna();
 
     const response = await post('/register', { username: 'Anna.Muster', password: 'teekannegruen' });
 
     expect(response.status).toBe(409);
-    expect((await response.json()).error.message).toBe('Benutzername bereits vergeben');
+    expect(await response.json()).toEqual({
+      error: { message: 'Benutzername bereits vergeben', field: 'username' },
+    });
   });
 
   it('AK-01.5: meldet ein gesperrtes Passwort mit 400 beim Feld password', async () => {

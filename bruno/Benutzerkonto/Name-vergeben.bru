@@ -25,4 +25,8 @@ tests {
   test("meldet den vergebenen Namen", function () {
     expect(res.getBody().error.message).to.equal("Benutzername bereits vergeben");
   });
+
+  test("nennt das Feld username", function () {
+    expect(res.getBody().error.field).to.equal("username");
+  });
 }
