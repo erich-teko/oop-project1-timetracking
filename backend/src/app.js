@@ -6,6 +6,9 @@ import { createDemoUserMiddleware } from './api/middleware/demoUser.js';
 import { notFoundHandler } from './api/middleware/notFoundHandler.js';
 import { createErrorHandler } from './api/middleware/errorHandler.js';
 import { createHealthRouter } from './api/routes/healthRouter.js';
+import { ProjectService } from './services/ProjectService.js';
+import { DemoProjectCustomers } from './repositories/projects/DemoProjectCustomers.js';
+import { createProjectsRouter } from './api/routes/projectsRouter.js';
 import { createInfoRouter } from './api/routes/infoRouter.js';
 import packageJson from '../package.json' with { type: 'json' };
 
@@ -38,6 +41,11 @@ const ENDPOINTS = {
  * @param {import('./repositories/Repositories.js').Repositories} [overrides.repositories] Datenablage
  */
 export function createApp({ clock = new SystemClock(), logger = console, repositories = new InMemoryRepositories() } = {}) {
+  const projectService = new ProjectService({
+    projects: repositories.projects,
+    customers: new DemoProjectCustomers({ demoUserId: DEMO_USER_ID }),
+    timeEntries: repositories.timeEntries,
+  });
   const app = express();
   app.disable('x-powered-by');
 
@@ -45,6 +53,7 @@ export function createApp({ clock = new SystemClock(), logger = console, reposit
   app.use('/api', createDemoUserMiddleware({ userId: DEMO_USER_ID }));
 
   app.get('/', (req, res) => res.redirect(ENDPOINTS.info));
+  app.use('/api/projects', createProjectsRouter({ service: projectService }));
   app.use('/api/health', createHealthRouter({ clock, database: repositories }));
   app.use('/api', createInfoRouter({ name: APP_NAME, version: packageJson.version, endpoints: ENDPOINTS }));
 

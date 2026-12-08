@@ -1,4 +1,8 @@
 import { Repositories } from '../Repositories.js';
+import { ProjectMapper } from './projects/ProjectMapper.js';
+import { PrismaProjectRepository } from './projects/PrismaProjectRepository.js';
+import { TimeEntryMapper } from './timeEntries/TimeEntryMapper.js';
+import { PrismaTimeEntryRepository } from './timeEntries/PrismaTimeEntryRepository.js';
 
 /**
  * Datenablage in SQLite über Prisma.
@@ -12,12 +16,19 @@ import { Repositories } from '../Repositories.js';
  */
 export class PrismaRepositories extends Repositories {
   #prisma;
+  #projects;
+  #timeEntries;
 
   /** @param {{ prisma: import('../../generated/prisma/client.ts').PrismaClient }} dependencies */
   constructor({ prisma }) {
     super();
     this.#prisma = prisma;
+    this.#projects = new PrismaProjectRepository({ prisma, mapper: new ProjectMapper() });
+    this.#timeEntries = new PrismaTimeEntryRepository({ prisma, mapper: new TimeEntryMapper() });
   }
+
+  get projects() { return this.#projects; }
+  get timeEntries() { return this.#timeEntries; }
 
   /**
    * Prüft, ob die Datenbank eingerichtet ist, nicht ob sie aktuell ist.

@@ -166,3 +166,13 @@ Die Anleitung zur Installation und zum Starten des Frontends steht in der [Front
 
 Die Vorgaben für KI-Assistenten stehen in [`AGENTS.md`](AGENTS.md).  
 Claude Code liest sie über `CLAUDE.md`, GitHub Copilot über `.github/copilot-instructions.md`.
+
+### Projekte und Zeitgrundlage (#60, #78)
+
+Im Reiter "Projekte" lassen sich Projekte anlegen, ändern und abschliessen.
+Für eine Zeiterfassungsmaske liefert `GET /api/projects?active=true` nur aktive Projekte.
+Laufende Zeiten blockieren den Projektabschluss; erfasste und bereits beendete Zeiten tun das nicht.
+
+Die lokale Demo nutzt weiterhin den Demo-Benutzer und vorläufig "Muster AG" als Kundenauswahl.
+Die echte Kundenauswahl (#59), Login-Middleware (#64) und Stoppuhr-Anwendungsfälle
+gehören zu separaten Aufgaben. Die Demo ist nicht für öffentlich erreichbare Installationen bestimmt.
