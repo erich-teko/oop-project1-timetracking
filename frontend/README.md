@@ -5,8 +5,8 @@
 Das Frontend unserer Zeiterfassungs-App wurde mit React,
 Vite, Tailwind CSS und shadcn/ui erstellt.
 
-Es enthält die Registrierung und Anmeldung sowie die Navigation
-für Kunden, Projekte, Zeiten und Auswertungen.
+Es enthält die Registrierung und Anmeldung, die Verwaltung der Kunden
+sowie die Navigation für Projekte, Zeiten und Auswertungen.
 
 ## Voraussetzungen
 
@@ -53,6 +53,29 @@ Die Konten liegen in der Datenbank. Sie bleiben auch nach einem Neustart des Bac
 - Es gibt keinen Router. Jede Adresse lädt dieselbe App. Ohne Sitzung erscheint deshalb immer die Anmeldeseite (AK-03.2).
 - Die Prüfungen im Formular in `src/lib/authFormRules.js` sind nur eine Eingabehilfe. Verbindlich prüft das Backend.
 
+## Kunden
+
+Die Seite "Kunden" (US-05 bis US-09) zeigt die Kundenliste mit Name, Ort und Anzahl Projekte.  
+Mit "Kunde erfassen" öffnet sich das Formular für eine Firma oder eine Privatperson. Das Land ist mit "Schweiz" vorbelegt.  
+"Bearbeiten" öffnet dasselbe Formular mit den Daten des Kunden. Die Art lässt sich dort nicht ändern (AK-07.3).  
+"Löschen" fragt zuerst nach. Hat der Kunde Projekte, meldet das Backend das, und der Kunde bleibt (AK-09.2).
+
+Sortieren, Zählen der Projekte und alle verbindlichen Prüfungen macht das Backend (NFR-12).  
+Die Prüfungen in `src/lib/customerFormRules.js` sind nur eine Eingabehilfe mit denselben Meldungen wie das Backend.  
+Ändert sich eine Meldung im Backend, muss sie auch in `customerFormRules.js` nachgeführt werden.
+
+| Datei | Aufgabe |
+|---|---|
+| `src/pages/CustomersPage.jsx` | Seite: Liste oder Formular, Fehler beim Löschen |
+| `src/components/CustomerList.jsx` | Tabelle mit "Noch keine Kunden erfasst", wenn sie leer ist |
+| `src/components/CustomerForm.jsx` | Formular zum Erfassen und Bearbeiten |
+| `src/components/DeleteCustomerDialog.jsx` | Rückfrage vor dem Löschen |
+| `src/hooks/useCustomers.js` | Lädt die Kundenliste mit SWR, mit eigenem Schlüssel je Benutzer (FR-01) |
+| `src/api/customerApi.js` | Anfragen an `/api/customers` |
+| `src/lib/customerFormRules.js` | Eingabehilfe und Formularwerte |
+| `src/lib/submitForm.js` | Ablauf beim Absenden, auch für Anmelden und Registrieren |
+| `src/lib/removeCustomer.js` | Ablauf nach der Bestätigung "Löschen" |
+
 ## Konfiguration
 
 Die Variable `VITE_API_BASE_URL` legt den API-Pfad fest.
@@ -73,12 +96,13 @@ npm test
 ## Aktueller Stand
 
 - Registrierung, Anmeldung und Abmelden (US-01 bis US-03)
+- Kunden erfassen, auflisten, bearbeiten und löschen (US-05 bis US-09)
 - Fehler der API erscheinen beim betroffenen Feld oder allgemein über dem Formular
 - Vier React-Seiten mit Navigation, nur mit Anmeldung sichtbar
 - Zentraler API-Client
 - Zentrale Fehleranzeige
 - API-Testkomponente mit Lade-, Erfolgs- und Fehleranzeige
-- SWR für die Sitzung und den manuellen API-Verbindungstest
+- SWR für die Sitzung, die Kundenliste und den manuellen API-Verbindungstest
 
-Kunden, Projekte, Zeiten und Auswertungen zeigen noch Platzhalter.  
+Projekte, Zeiten und Auswertungen zeigen noch Platzhalter.  
 API-Client, Formularprüfungen, Fehlerzuordnung und Seiten werden mit Vitest getestet.
