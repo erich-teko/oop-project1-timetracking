@@ -3,6 +3,7 @@ import { createErrorHandler } from '../../../src/api/middleware/errorHandler.js'
 import { ValidationError } from '../../../src/domain/errors/ValidationError.js';
 import { BusinessRuleError } from '../../../src/domain/errors/BusinessRuleError.js';
 import { AuthenticationError } from '../../../src/domain/errors/AuthenticationError.js';
+import { NotFoundError } from '../../../src/domain/errors/NotFoundError.js';
 
 /** Nachbildung der Express-Antwort, die Status und Inhalt festhält. */
 function fakeResponse({ headersSent = false } = {}) {
@@ -43,6 +44,13 @@ describe('Fehler-Middleware', () => {
 
     expect(response.statusCode).toBe(409);
     expect(response.body).toEqual({ error: { message: 'Das Projekt ist abgeschlossen.' } });
+  });
+
+  it('NFR-06: übersetzt einen NotFoundError in HTTP 404 mit Meldung', () => {
+    const { response } = handle(new NotFoundError('Kunde nicht gefunden.'));
+
+    expect(response.statusCode).toBe(404);
+    expect(response.body).toEqual({ error: { message: 'Kunde nicht gefunden.' } });
   });
 
   it('AK-02.2: übersetzt einen AuthenticationError in HTTP 401 mit Meldung', () => {

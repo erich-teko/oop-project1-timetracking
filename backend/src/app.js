@@ -16,6 +16,9 @@ import { RegistrationService } from './services/RegistrationService.js';
 import { LoginService } from './services/LoginService.js';
 import { createAuthenticationMiddleware } from './api/middleware/authentication.js';
 import { createAuthRouter } from './api/routes/authRouter.js';
+import { CustomerService } from './services/CustomerService.js';
+import { EmptyProjectCounts } from './repositories/EmptyProjectCounts.js';
+import { createCustomerRouter } from './api/routes/customerRouter.js';
 
 /** Name des Backends auf der Infoseite. */
 const APP_NAME = 'Auftragszeiterfassung für Freelancer – Backend';
@@ -28,7 +31,7 @@ const ENDPOINTS = {
   login: '/api/auth/login',
   logout: '/api/auth/logout',
   me: '/api/auth/me',
-  
+  customers: '/api/customers',
 };
 
 /**
@@ -49,6 +52,8 @@ const ENDPOINTS = {
  * @param {string} overrides.tokenSecret Geheimnis für die Sitzungs-Tokens (NFR-05)
  * @param {string[]} overrides.passwordBlocklist gesperrte Passwörter (FR-05)
  * @param {PasswordHasher} [overrides.passwordHasher] Erzeugt und prüft Passwort-Hashes
+ * @param {import('./repositories/ProjectCounts.js').ProjectCounts} [overrides.projectCounts]
+ *   Anzahl Projekte je Kunde (AK-08.1, FR-10). Bis zu den Projekten aus #60 immer 0.
  */
 export function createApp({
   tokenSecret,
@@ -57,6 +62,7 @@ export function createApp({
   logger = console,
   repositories = new InMemoryRepositories(),
   passwordHasher = new BcryptPasswordHasher(),
+  projectCounts = new EmptyProjectCounts(),
 } = {}) {
   const userRepository = repositories.users;
   const tokenService = new TokenService({ secret: tokenSecret, clock });
@@ -71,6 +77,7 @@ export function createApp({
     loginThrottle: new LoginThrottle({ clock }),
   });
   const authenticate = createAuthenticationMiddleware({ tokenService });
+  const customerService = new CustomerService({ customerRepository: repositories.customers, projectCounts });
 
   const app = express();
   app.disable('x-powered-by');
@@ -81,10 +88,10 @@ export function createApp({
   app.get('/', (req, res) => res.redirect(ENDPOINTS.info));
   app.use('/api/health', createHealthRouter({ clock, database: repositories }));
   app.use('/api/auth', createAuthRouter({ registrationService, loginService, tokenService, authenticate }));
+  app.use('/api/customers', authenticate, createCustomerRouter({ customerService }));
   app.use('/api', createInfoRouter({ name: APP_NAME, version: packageJson.version, endpoints: ENDPOINTS }));
 
-  // Geschützte Router immer mit authenticate einhängen (US-04, NFR-06),
-  // zum Beispiel app.use('/api/customers', authenticate, customerRouter).
+  // Geschützte Router immer mit authenticate einhängen (US-04, NFR-06), wie oben /api/customers.
 
   // Diese beiden stehen immer am Schluss, nach allen Routen.
   app.use(notFoundHandler);

@@ -170,6 +170,7 @@ Fehler kommen immer im selben JSON-Format zurück:
 |---|---|
 | `ValidationError`: ungültige Eingabe oder ungültiges JSON | 400 |
 | `AuthenticationError`: Anmeldung fehlgeschlagen oder nicht angemeldet | 401 |
+| `NotFoundError`: Eintrag fehlt oder gehört einem anderen Benutzer (NFR-06) | 404 |
 | Unbekannte Adresse | 404 |
 | `BusinessRuleError`: Verletzung einer Fachregel | 409 |
 | Unerwarteter Fehler, ohne technische Details (NFR-03) | 500 |
