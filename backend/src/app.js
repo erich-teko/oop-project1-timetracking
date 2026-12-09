@@ -8,7 +8,6 @@ import { notFoundHandler } from './api/middleware/notFoundHandler.js';
 import { createErrorHandler } from './api/middleware/errorHandler.js';
 import { createHealthRouter } from './api/routes/healthRouter.js';
 import { createInfoRouter } from './api/routes/infoRouter.js';
-import { InMemoryUserRepository } from './repositories/InMemoryUserRepository.js';
 import { PasswordPolicy } from './domain/user/PasswordPolicy.js';
 import { LoginThrottle } from './domain/user/LoginThrottle.js';
 import { BcryptPasswordHasher } from './services/security/BcryptPasswordHasher.js';
@@ -49,7 +48,6 @@ const ENDPOINTS = {
  * @param {import('./repositories/Repositories.js').Repositories} [overrides.repositories] Datenablage
  * @param {string} overrides.tokenSecret Geheimnis für die Sitzungs-Tokens (NFR-05)
  * @param {string[]} overrides.passwordBlocklist gesperrte Passwörter (FR-05)
- * @param {UserRepository} [overrides.userRepository] Ablage der Benutzer
  * @param {PasswordHasher} [overrides.passwordHasher] Erzeugt und prüft Passwort-Hashes
  */
 export function createApp({
@@ -58,9 +56,9 @@ export function createApp({
   clock = new SystemClock(),
   logger = console,
   repositories = new InMemoryRepositories(),
-  userRepository = new InMemoryUserRepository(), // bis zum Prisma-Repository für Benutzer
   passwordHasher = new BcryptPasswordHasher(),
 } = {}) {
+  const userRepository = repositories.users;
   const tokenService = new TokenService({ secret: tokenSecret, clock });
   const registrationService = new RegistrationService({
     userRepository,

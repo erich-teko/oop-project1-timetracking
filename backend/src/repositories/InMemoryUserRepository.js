@@ -3,7 +3,8 @@ import { User } from '../domain/user/User.js';
 import { UsernameAlreadyTakenError } from '../domain/errors/UsernameAlreadyTakenError.js';
 
 /**
- * Hält Benutzer im Speicher. Für Tests und bis zum Prisma-Repository (#58).
+ * Hält Benutzer im Speicher. Für Tests ohne Datenbank (NFR-11).
+ * Im Betrieb speichert PrismaUserRepository die Benutzer.
  *
  * In create() laufen Prüfen und Speichern ohne await dazwischen.
  * Darum kann keine gleichzeitige Anfrage denselben Namen ein zweites Mal speichern (FR-02).

@@ -103,7 +103,7 @@ Für Unterklassen wie `CompanyCustomer` und `PrivateCustomer` gilt: Polymorphie 
 Beide erben von `CustomerRepository` und verhalten sich gleich.  
 Die InMemory-Variante gibt nie dasselbe Objekt heraus, das sie speichert, sondern eine neue Instanz.  
 Sonst würde ein Test eine Änderung sehen, die nie gespeichert wurde.  
-Das gilt auch für `InMemoryUserRepository` aus #64.
+`InMemoryUserRepository` darf das gespeicherte Objekt herausgeben, weil `User` unveränderlich ist.
 
 Die Prisma-Variante übersetzt Prisma-Fehler in Fehler der Domäne:
 

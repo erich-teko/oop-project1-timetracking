@@ -40,12 +40,11 @@ http://localhost:5173
 
 ## Anmelden
 
-Es gibt keinen vorbereiteten Testbenutzer.  
-Über "Jetzt registrieren" ein Konto anlegen, zum Beispiel `anna.muster` mit dem Passwort `kaffeetasseblau`.  
+Nach `npm run db:setup` gibt es den Demo-Benutzer `demo` mit dem Passwort aus `DEMO_USER_PASSWORD` in `backend/.env`.  
+Eigene Konten legt man über "Jetzt registrieren" an, zum Beispiel `anna.muster` mit dem Passwort `kaffeetasseblau`.  
 Nach der Registrierung ist man direkt angemeldet.
 
-Die Konten liegen vorerst nur im Speicher des Backends.  
-Nach jedem Neustart des Backends, auch nach dem automatischen bei `npm run dev`, ist ein neues Konto nötig.
+Die Konten liegen in der Datenbank. Sie bleiben auch nach einem Neustart des Backends erhalten.
 
 ## Sitzung und Weiterleitung
 

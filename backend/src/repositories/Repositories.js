@@ -20,6 +20,11 @@ export class Repositories {
     }
   }
 
+  /** @returns {import('./UserRepository.js').UserRepository} Ablage der Benutzerkonten */
+  get users() {
+    throw new Error(`${this.constructor.name} muss users umsetzen.`);
+  }
+
   /** @returns {Promise<boolean>} true, wenn die Datenablage Anfragen beantwortet */
   async isAvailable() {
     throw new Error(`${this.constructor.name} muss isAvailable() umsetzen.`);

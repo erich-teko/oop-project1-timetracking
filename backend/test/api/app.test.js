@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createAppForTests } from '../support/createAppForTests.js';
 import { InMemoryRepositories } from '../../src/repositories/InMemoryRepositories.js';
 import { FixedClock } from '../support/FixedClock.js';
+import { Username } from '../../src/domain/user/Username.js';
 import { startServer } from '../support/startServer.js';
 
 /** Datenablage, die nie erreichbar ist. Zeigt, dass createApp die übergebene verwendet. */
@@ -58,6 +59,22 @@ describe('App', () => {
     await otherServer.close();
 
     expect(response.status).toBe(503);
+  });
+
+  it('US-01: speichert neue Benutzer in der übergebenen Datenablage', async () => {
+    const repositories = new InMemoryRepositories();
+    const otherServer = await startServer(createAppForTests({ repositories }));
+
+    const response = await fetch(`${otherServer.baseUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'anna.muster', password: 'kaffeetasseblau' }),
+    });
+    await otherServer.close();
+
+    expect(response.status).toBe(201);
+    const saved = await repositories.users.findByUsername(new Username('anna.muster'));
+    expect(saved.id).toBe((await response.json()).id);
   });
 
   it('antwortet auf ungültiges JSON mit HTTP 400 und einer deutschen Meldung', async () => {
