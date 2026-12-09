@@ -1,22 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { Address, DEFAULT_COUNTRY } from '../../../src/domain/customer/Address.js';
 import { ValidationError } from '../../../src/domain/errors/ValidationError.js';
+import { captureError } from '../../support/captureError.js';
 
 /** Gültige Adresse aus AK-05.1. */
 const LUZERN = Object.freeze({ street: 'Bahnhofstrasse 1', zip: '6003', city: 'Luzern', country: 'Schweiz' });
-
-/**
- * Führt die Erzeugung aus und gibt den geworfenen Fehler zurück.
- * Schlägt fehl, wenn gar kein Fehler geworfen wird.
- */
-function captureError(fn) {
-  try {
-    fn();
-  } catch (error) {
-    return error;
-  }
-  throw new Error('Es wurde ein Fehler erwartet, aber keiner geworfen.');
-}
 
 describe('Address', () => {
   it('AK-05.1: übernimmt "Bahnhofstrasse 1", "6003", "Luzern" und "Schweiz"', () => {
