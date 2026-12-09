@@ -1,5 +1,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { InMemoryCustomerRepository } from '../../src/repositories/InMemoryCustomerRepository.js';
+import { PrismaCustomerRepository } from '../../src/repositories/prisma/PrismaCustomerRepository.js';
+import { CustomerMapper } from '../../src/repositories/prisma/CustomerMapper.js';
+import { createPrismaClient } from '../../src/repositories/prisma/createPrismaClient.js';
+import { createTestDatabase } from '../support/createTestDatabase.js';
 import { CompanyCustomer } from '../../src/domain/customer/CompanyCustomer.js';
 import { PrivateCustomer } from '../../src/domain/customer/PrivateCustomer.js';
 
@@ -41,6 +45,29 @@ const implementations = [
       createRepository: async () => new InMemoryCustomerRepository(),
       tearDown: async () => {},
     }),
+  },
+  {
+    name: 'PrismaCustomerRepository',
+    setUp: async () => {
+      const database = await createTestDatabase();
+      const prisma = createPrismaClient(database);
+      // Der Fremdschlüssel verlangt, dass die Benutzer bestehen.
+      await prisma.user.createMany({
+        data: [
+          { id: OWNER_ID, username: 'anna.muster', passwordHash: 'platzhalter' },
+          { id: OTHER_USER_ID, username: 'max.muster', passwordHash: 'platzhalter' },
+        ],
+      });
+      const createRepository = async () => {
+        await prisma.customer.deleteMany();
+        return new PrismaCustomerRepository({ prisma, mapper: new CustomerMapper() });
+      };
+      const tearDown = async () => {
+        await prisma.$disconnect();
+        await database.remove();
+      };
+      return { createRepository, tearDown };
+    },
   },
 ];
 

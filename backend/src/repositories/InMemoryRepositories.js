@@ -1,5 +1,6 @@
 import { Repositories } from './Repositories.js';
 import { InMemoryUserRepository } from './InMemoryUserRepository.js';
+import { InMemoryCustomerRepository } from './InMemoryCustomerRepository.js';
 
 /**
  * Datenablage im Arbeitsspeicher für Unit-Tests und Integrationstests der API.
@@ -7,9 +8,14 @@ import { InMemoryUserRepository } from './InMemoryUserRepository.js';
  */
 export class InMemoryRepositories extends Repositories {
   #users = new InMemoryUserRepository();
+  #customers = new InMemoryCustomerRepository();
 
   get users() {
     return this.#users;
+  }
+
+  get customers() {
+    return this.#customers;
   }
 
   async isAvailable() {

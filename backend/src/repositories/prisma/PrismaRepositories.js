@@ -1,6 +1,8 @@
 import { Repositories } from '../Repositories.js';
 import { PrismaUserRepository } from './PrismaUserRepository.js';
 import { UserMapper } from './UserMapper.js';
+import { PrismaCustomerRepository } from './PrismaCustomerRepository.js';
+import { CustomerMapper } from './CustomerMapper.js';
 
 /**
  * Datenablage in SQLite über Prisma.
@@ -15,16 +17,22 @@ import { UserMapper } from './UserMapper.js';
 export class PrismaRepositories extends Repositories {
   #prisma;
   #users;
+  #customers;
 
   /** @param {{ prisma: import('../../generated/prisma/client.ts').PrismaClient }} dependencies */
   constructor({ prisma }) {
     super();
     this.#prisma = prisma;
     this.#users = new PrismaUserRepository({ prisma, mapper: new UserMapper() });
+    this.#customers = new PrismaCustomerRepository({ prisma, mapper: new CustomerMapper() });
   }
 
   get users() {
     return this.#users;
+  }
+
+  get customers() {
+    return this.#customers;
   }
 
   /**

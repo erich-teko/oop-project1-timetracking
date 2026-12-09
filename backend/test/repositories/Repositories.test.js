@@ -13,6 +13,10 @@ describe('Repositories', () => {
     expect(() => new IncompleteRepositories().users).toThrow('IncompleteRepositories muss users umsetzen.');
   });
 
+  it('verlangt, dass eine Unterklasse customers umsetzt', () => {
+    expect(() => new IncompleteRepositories().customers).toThrow('IncompleteRepositories muss customers umsetzen.');
+  });
+
   it('verlangt, dass eine Unterklasse isAvailable() umsetzt', async () => {
     await expect(new IncompleteRepositories().isAvailable()).rejects.toThrow(
       'IncompleteRepositories muss isAvailable() umsetzen.',

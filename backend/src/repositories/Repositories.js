@@ -25,6 +25,11 @@ export class Repositories {
     throw new Error(`${this.constructor.name} muss users umsetzen.`);
   }
 
+  /** @returns {import('./CustomerRepository.js').CustomerRepository} Ablage der Kunden */
+  get customers() {
+    throw new Error(`${this.constructor.name} muss customers umsetzen.`);
+  }
+
   /** @returns {Promise<boolean>} true, wenn die Datenablage Anfragen beantwortet */
   async isAvailable() {
     throw new Error(`${this.constructor.name} muss isAvailable() umsetzen.`);
