@@ -8,12 +8,25 @@ export async function apiGet(path) {
 }
 
 export async function apiPost(path, body) {
-  const options = { method: "POST" };
+  return request(path, withJsonBody("POST", body));
+}
+
+export async function apiPut(path, body) {
+  return request(path, withJsonBody("PUT", body));
+}
+
+export async function apiDelete(path) {
+  return request(path, { method: "DELETE" });
+}
+
+/** Optionen für fetch. Ein Inhalt wird als JSON gesendet, ohne Inhalt bleibt der Body weg. */
+function withJsonBody(method, body) {
+  const options = { method };
   if (body !== undefined) {
     options.headers = { "Content-Type": "application/json" };
     options.body = JSON.stringify(body);
   }
-  return request(path, options);
+  return options;
 }
 
 async function request(path, options) {

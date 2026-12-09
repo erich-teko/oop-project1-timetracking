@@ -132,4 +132,42 @@ describe("API-Client", () => {
     const { apiPost } = await getClient();
     await expect(apiPost("/auth/logout")).resolves.toBeNull();
   });
+
+  it("sendet bei PUT den Inhalt als JSON (US-07)", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ id: 4, city: "Zug" }),
+    }));
+    const { apiPut } = await getClient();
+    await expect(apiPut("/customers/4", { city: "Zug" })).resolves.toEqual({ id: 4, city: "Zug" });
+    expect(fetch).toHaveBeenCalledWith("/api/customers/4", {
+      method: "PUT",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ city: "Zug" }),
+    });
+  });
+
+  it("sendet DELETE ohne Body und liefert bei 204 null (US-09)", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, status: 204 }));
+    const { apiDelete } = await getClient();
+    await expect(apiDelete("/customers/4")).resolves.toBeNull();
+    expect(fetch).toHaveBeenCalledWith("/api/customers/4", {
+      method: "DELETE",
+      credentials: "same-origin",
+    });
+  });
+
+  it("gibt bei DELETE die Fehlerantwort weiter", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+      ok: false,
+      status: 409,
+      json: async () => ({ error: { message: "Kunde hat noch Projekte und kann nicht gelöscht werden" } }),
+    }));
+    const { apiDelete } = await getClient();
+    const error = await apiDelete("/customers/4").catch((caught) => caught);
+    expect(error.status).toBe(409);
+    expect(error.message).toBe("Kunde hat noch Projekte und kann nicht gelöscht werden");
+  });
 });
