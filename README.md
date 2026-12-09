@@ -33,7 +33,7 @@ npm start
 `npm run db:setup` legt die SQLite-Datenbank `backend/prisma/dev.db` an und schreibt die Demo-Daten.  
 Der Befehl lässt sich jederzeit wiederholen, zum Beispiel nach einem `git pull` mit neuen Migrationen.  
 Danach gibt es den Demo-Benutzer `demo` mit dem Passwort aus `DEMO_USER_PASSWORD` in `backend/.env`.  
-Anmelden kann er sich erst, wenn die Anmeldung die Benutzer aus der Datenbank liest. Bis dahin ein Konto über die Registrierung anlegen.
+Mit ihm kann man sich direkt anmelden. Eigene Konten legt man über die Registrierung an.
 
 Das Backend läuft danach auf <http://localhost:3000>.  
 Diese Adresse leitet auf die Infoseite <http://localhost:3000/api> weiter.  
@@ -55,8 +55,7 @@ Die Einstellungen stehen in `backend/.env`:
 Die Datenbankdatei und `backend/.env` kommen nie ins Repository.  
 Wie die Datenablage aufgebaut ist und wie ein Feature sie erweitert, steht im [README der Repository-Schicht](backend/src/repositories/README.md).
 
-Benutzerkonten liegen vorerst nur im Speicher und gehen beim Neustart verloren.  
-Dauerhaft gespeichert werden sie erst mit einem Prisma-Repository für Benutzer.
+Benutzerkonten liegen in der Datenbank und bleiben auch nach einem Neustart des Backends erhalten.
 
 ## Tests
 
@@ -171,6 +170,7 @@ Fehler kommen immer im selben JSON-Format zurück:
 |---|---|
 | `ValidationError`: ungültige Eingabe oder ungültiges JSON | 400 |
 | `AuthenticationError`: Anmeldung fehlgeschlagen oder nicht angemeldet | 401 |
+| `NotFoundError`: Eintrag fehlt oder gehört einem anderen Benutzer (NFR-06) | 404 |
 | Unbekannte Adresse | 404 |
 | `BusinessRuleError`: Verletzung einer Fachregel | 409 |
 | Unerwarteter Fehler, ohne technische Details (NFR-03) | 500 |

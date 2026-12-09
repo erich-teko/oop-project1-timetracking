@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "../../src/api/ApiError.js";
-import { GENERAL_ERROR, formErrorsFrom } from "../../src/lib/formErrors.js";
+import { GENERAL_ERROR, formErrorsFrom, hasNoErrors } from "../../src/lib/formErrors.js";
 
 const AUTH_FIELDS = ["username", "password"];
 
@@ -86,5 +86,15 @@ describe("formErrorsFrom", () => {
     expect(formErrorsFrom(error, AUTH_FIELDS)).toEqual({
       [GENERAL_ERROR]: "Ein unerwarteter Fehler ist aufgetreten. Bitte später erneut versuchen.",
     });
+  });
+});
+
+describe("hasNoErrors", () => {
+  it("meldet ein leeres Ergebnis als fehlerfrei", () => {
+    expect(hasNoErrors({})).toBe(true);
+  });
+
+  it("meldet ein Ergebnis mit einer Meldung als fehlerhaft", () => {
+    expect(hasNoErrors({ companyName: "Bitte einen Firmennamen eingeben." })).toBe(false);
   });
 });

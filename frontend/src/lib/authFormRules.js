@@ -54,11 +54,6 @@ export function validateLogin({ username, password }) {
   return errors;
 }
 
-/** @returns {boolean} true, wenn das Ergebnis einer Prüfung keine Meldung enthält */
-export function hasNoErrors(errors) {
-  return Object.keys(errors).length === 0;
-}
-
 function checkUsername(username) {
   if (username === "") {
     return "Bitte einen Benutzernamen eingeben.";

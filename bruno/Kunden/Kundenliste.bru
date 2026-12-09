@@ -1,0 +1,28 @@
+meta {
+  name: AK-08.1 Kundenliste
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/api/customers
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("ist alphabetisch nach Anzeigename sortiert (AK-08.2)", function () {
+    const names = res.getBody().map((customer) => customer.displayName);
+    expect(names).to.deep.equal(["Meier Hans", "Muster AG"]);
+  });
+
+  test("zeigt pro Kunde Ort und Anzahl Projekte", function () {
+    const muster = res.getBody().find((customer) => customer.displayName === "Muster AG");
+    expect(muster.city).to.equal("Luzern");
+    expect(muster.projectCount).to.equal(0);
+  });
+}

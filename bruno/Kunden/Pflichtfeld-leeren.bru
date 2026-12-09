@@ -1,0 +1,31 @@
+meta {
+  name: AK-07.2 Pflichtfeld leeren
+  type: http
+  seq: 10
+}
+
+put {
+  url: {{baseUrl}}/api/customers/{{companyCustomerId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "type": "company",
+    "companyName": "Muster AG",
+    "street": "Bahnhofstrasse 1",
+    "zip": "6300",
+    "city": "",
+    "country": "Schweiz"
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.error.field: eq city
+}
+
+docs {
+  Die bisherigen Daten bleiben. Der nächste Eintrag zeigt das.
+}

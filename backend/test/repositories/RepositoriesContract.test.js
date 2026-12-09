@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Repositories } from '../../src/repositories/Repositories.js';
+import { UserRepository } from '../../src/repositories/UserRepository.js';
+import { CustomerRepository } from '../../src/repositories/CustomerRepository.js';
 import { InMemoryRepositories } from '../../src/repositories/InMemoryRepositories.js';
 import { PrismaRepositories } from '../../src/repositories/prisma/PrismaRepositories.js';
 import { createPrismaClient } from '../../src/repositories/prisma/createPrismaClient.js';
@@ -44,6 +46,14 @@ describe.each(implementations)('Vertrag von Repositories: $name', ({ setUp }) =>
 
   it('ist eine Repositories-Umsetzung', () => {
     expect(context.repositories).toBeInstanceOf(Repositories);
+  });
+
+  it('bietet die Benutzer als UserRepository an', () => {
+    expect(context.repositories.users).toBeInstanceOf(UserRepository);
+  });
+
+  it('bietet die Kunden als CustomerRepository an', () => {
+    expect(context.repositories.customers).toBeInstanceOf(CustomerRepository);
   });
 
   it('meldet eine erreichbare Datenablage', async () => {

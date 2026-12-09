@@ -13,9 +13,16 @@ ESLint meldet einen Fehler, wenn Prisma ausserhalb dieser Schicht importiert wir
 | `prisma/PrismaRepositories.js` | Datenablage in SQLite über Prisma |
 | `prisma/createPrismaClient.js` | Einzige Stelle, die einen `PrismaClient` erzeugt |
 | `prisma/prismaErrors.js` | Erkennt Prisma-Fehler, zum Beispiel einen verletzten Unique-Index |
+| `UserRepository.js`, `CustomerRepository.js` | Abstrakte Schnittstellen, die die Services kennen |
+| `InMemoryUserRepository.js`, `InMemoryCustomerRepository.js` | Umsetzungen im Speicher für Tests |
+| `prisma/PrismaUserRepository.js`, `prisma/PrismaCustomerRepository.js` | Umsetzungen in SQLite |
+| `prisma/UserMapper.js`, `prisma/CustomerMapper.js` | Übersetzen zwischen Tabelle und Domänenklasse |
+| `ProjectCounts.js` | Abstrakt: Anzahl Projekte je Kunde für AK-08.1 und FR-10 |
+| `EmptyProjectCounts.js` | Übergang bis zu den Projekten aus #60: jeder Kunde hat 0 Projekte |
 | `../../prisma/schema.prisma` | Datenbankschema |
 | `../../prisma/migrations` | Migrationen, kommen ins Repository |
 | `../../prisma/seed/demoData.js` | Demo-Daten für die lokale Entwicklung |
+| `../../prisma/seed/customerDemo.js` | Demo-Kunden "Muster AG" und "Meier Hans" |
 
 ## Datenbank austauschen
 
@@ -40,7 +47,7 @@ Eine neue Umsetzung kommt dort in die Liste `implementations`.
 
 ## Muster für ein Feature-Issue
 
-Am Beispiel der Kunden. Die Namen sind Vorschläge.
+Am Beispiel der Kunden aus #59. Die genannten Dateien gibt es, sie dienen als Vorlage für weitere Features.
 
 ### 1. Schema und Migration
 
@@ -103,16 +110,25 @@ Für Unterklassen wie `CompanyCustomer` und `PrivateCustomer` gilt: Polymorphie 
 Beide erben von `CustomerRepository` und verhalten sich gleich.  
 Die InMemory-Variante gibt nie dasselbe Objekt heraus, das sie speichert, sondern eine neue Instanz.  
 Sonst würde ein Test eine Änderung sehen, die nie gespeichert wurde.  
-Das gilt auch für `InMemoryUserRepository` aus #64.
+`InMemoryUserRepository` darf das gespeicherte Objekt herausgeben, weil `User` unveränderlich ist.
 
-Die Prisma-Variante übersetzt Prisma-Fehler in Fehler der Domäne:
+Die Prisma-Variante filtert jede Abfrage nach `userId` (FR-01).  
+Ändern und Löschen laufen über `updateMany` und `deleteMany`, weil die Bedingung neben der ID auch den Benutzer enthält.  
+Die Anzahl betroffener Zeilen zeigt, ob der Eintrag da war:
+
+```js
+const { count } = await this.#prisma.customer.deleteMany({ where: { id: customerId, userId } });
+return count > 0;
+```
+
+Prisma-Fehler übersetzt sie in Fehler der Domäne, wie `PrismaUserRepository` beim vergebenen Benutzernamen:
 
 ```js
 try {
-  return this.#mapper.toDomain(await this.#prisma.customer.create({ data }));
+  return this.#mapper.toDomain(await this.#prisma.user.create({ data }));
 } catch (error) {
   if (isUniqueConstraintViolation(error)) {
-    throw new BusinessRuleError('Diesen Kunden gibt es bereits.');
+    throw new UsernameAlreadyTakenError();
   }
   throw error;
 }
@@ -166,11 +182,12 @@ const customerService = new CustomerService({ customerRepository: repositories.c
 - Services und Domäne: Unit-Tests mit `InMemoryCustomerRepository` und `FixedClock`, ohne Datenbank (NFR-11).
 - Repositories: ein Vertragstest mit `describe.each` über beide Umsetzungen.  
   Die Prisma-Variante erhält mit `createTestDatabase()` eine frische Datenbank mit allen Migrationen.  
-  Vorlage ist `test/repositories/RepositoriesContract.test.js`.
+  Vorlage ist `test/repositories/CustomerRepositoryContract.test.js`.
+- Die Prisma-Tests brauchen den erzeugten Prisma-Client. Nach einer Änderung am Schema zuerst `npm run db:generate --workspace backend`.
 
 ### 8. Demo-Daten
 
-Die eigenen Daten in `prisma/seed/demoData.js` ergänzen, innerhalb der Transaktion.  
+Die eigenen Daten in einer eigenen Datei unter `prisma/seed` anlegen, wie `customerDemo.js`, und in `demoData.js` innerhalb der Transaktion aufrufen.  
 Der Seed muss sich mehrmals ausführen lassen, ohne Daten zu verdoppeln, zum Beispiel mit `upsert`.
 
 ## Befehle

@@ -1,3 +1,4 @@
+import { NotFoundError } from '../../domain/errors/NotFoundError.js';
 import { ValidationError } from '../../domain/errors/ValidationError.js';
 import { BusinessRuleError } from '../../domain/errors/BusinessRuleError.js';
 import { AuthenticationError } from '../../domain/errors/AuthenticationError.js';
@@ -8,6 +9,7 @@ import { AuthenticationError } from '../../domain/errors/AuthenticationError.js'
  */
 const STATUS_BY_ERROR_TYPE = new Map([
   [ValidationError, 400],
+  [NotFoundError, 404],
   [BusinessRuleError, 409],
   [AuthenticationError, 401],
 ]);

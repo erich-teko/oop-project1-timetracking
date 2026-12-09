@@ -1,0 +1,21 @@
+meta {
+  name: AK-08.3 Noch keine Kunden
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/customers
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("liefert eine leere Liste", function () {
+    expect(res.getBody()).to.deep.equal([]);
+  });
+}

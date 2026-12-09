@@ -1,0 +1,36 @@
+meta {
+  name: NFR-06 Unbekannter Kunde
+  type: http
+  seq: 13
+}
+
+put {
+  url: {{baseUrl}}/api/customers/999999999
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "type": "company",
+    "companyName": "Muster AG",
+    "street": "Bahnhofstrasse 1",
+    "zip": "6003",
+    "city": "Luzern",
+    "country": "Schweiz"
+  }
+}
+
+assert {
+  res.status: eq 404
+}
+
+tests {
+  test("meldet den Kunden als nicht gefunden", function () {
+    expect(res.getBody().error.message).to.equal("Kunde nicht gefunden.");
+  });
+}
+
+docs {
+  Ein fremder Kunde ergibt dieselbe Antwort. So verrät die API nicht, ob es eine ID gibt.
+}
