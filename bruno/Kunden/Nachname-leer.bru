@@ -1,0 +1,28 @@
+meta {
+  name: AK-06.2 Nachname leer
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/customers
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "type": "private",
+    "firstName": "Hans",
+    "lastName": "",
+    "street": "Seestrasse 5",
+    "zip": "6300",
+    "city": "Zug",
+    "country": "Schweiz"
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.error.field: eq lastName
+}

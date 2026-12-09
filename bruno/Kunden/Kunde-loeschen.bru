@@ -1,0 +1,19 @@
+meta {
+  name: AK-09.1 Kunde löschen
+  type: http
+  seq: 14
+}
+
+delete {
+  url: {{baseUrl}}/api/customers/{{privateCustomerId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 204
+}
+
+docs {
+  Die Rückfrage vor dem Löschen (AK-09.1, AK-09.3) zeigt das Frontend. Die API löscht direkt.
+}

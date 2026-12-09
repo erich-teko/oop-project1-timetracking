@@ -1,0 +1,22 @@
+meta {
+  name: AK-09.1 Kunde entfernt
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{baseUrl}}/api/customers
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("zeigt nur noch Muster AG", function () {
+    const names = res.getBody().map((customer) => customer.displayName);
+    expect(names).to.deep.equal(["Muster AG"]);
+  });
+}

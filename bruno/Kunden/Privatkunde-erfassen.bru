@@ -1,0 +1,41 @@
+meta {
+  name: AK-06.1 Privatkunde erfassen
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/customers
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "type": "private",
+    "firstName": "Hans",
+    "lastName": "Meier",
+    "street": "Seestrasse 5",
+    "zip": "6300",
+    "city": "Zug",
+    "country": "Schweiz"
+  }
+}
+
+script:post-response {
+  bru.setVar("privateCustomerId", res.body.id);
+}
+
+assert {
+  res.status: eq 201
+}
+
+tests {
+  test("erscheint als Meier Hans", function () {
+    expect(res.getBody().displayName).to.equal("Meier Hans");
+  });
+}
+
+docs {
+  Speichert die ID in der Laufzeitvariablen `privateCustomerId`.
+}

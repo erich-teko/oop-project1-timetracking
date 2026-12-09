@@ -1,0 +1,19 @@
+meta {
+  name: NFR-06 Nicht angemeldet
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{baseUrl}}/api/customers
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Läuft nach dem Abmelden. Ohne Cookie antwortet die API mit 401.
+}

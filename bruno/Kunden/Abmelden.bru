@@ -1,0 +1,15 @@
+meta {
+  name: Abmelden
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{baseUrl}}/api/auth/logout
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 204
+}

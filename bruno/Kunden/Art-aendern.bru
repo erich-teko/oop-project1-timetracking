@@ -1,0 +1,33 @@
+meta {
+  name: AK-07.3 Art ändern
+  type: http
+  seq: 12
+}
+
+put {
+  url: {{baseUrl}}/api/customers/{{companyCustomerId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "type": "private",
+    "firstName": "Hans",
+    "lastName": "Meier",
+    "street": "Seestrasse 5",
+    "zip": "6300",
+    "city": "Zug",
+    "country": "Schweiz"
+  }
+}
+
+assert {
+  res.status: eq 409
+}
+
+tests {
+  test("meldet, dass sich die Art nicht ändern lässt", function () {
+    expect(res.getBody().error.message).to.equal("Die Art des Kunden lässt sich nicht ändern.");
+  });
+}
