@@ -1,9 +1,9 @@
 import bcrypt from 'bcryptjs';
+import { seedCustomerDemo } from './customerDemo.js';
 
 /**
  * Demo-Benutzer für die lokale Entwicklung.
- * Die ID muss DEMO_USER_ID in src/app.js entsprechen. Bis zum Login aus #64
- * ordnet die API jede Anfrage diesem Benutzer zu.
+ * Er meldet sich mit dem Passwort aus DEMO_USER_PASSWORD an wie jedes andere Konto.
  */
 export const DEMO_USER = Object.freeze({ id: 1, username: 'demo' });
 
@@ -13,10 +13,11 @@ const BCRYPT_COST_FACTOR = 12;
 /**
  * Schreibt die Demo-Daten in die Datenbank.
  *
- * Der Seed lässt sich beliebig oft ausführen. Bestehende Demo-Daten werden überschrieben, nicht verdoppelt.
+ * Der Seed lässt sich beliebig oft ausführen, ohne Daten zu verdoppeln.
+ * Das Passwort des Demo-Benutzers setzt er jedes Mal neu. Bestehende Demo-Kunden lässt er, wie sie sind.
  * Alle Schreibvorgänge laufen in einer Transaktion: Entweder ist alles gespeichert oder nichts.
  *
- * Ein Feature-Issue ergänzt hier seine Daten, zum Beispiel Kunden des Demo-Benutzers.
+ * Ein Feature-Issue ergänzt hier seine Daten in einer eigenen Datei, wie customerDemo.js.
  *
  * @param {object} options
  * @param {import('../../src/generated/prisma/client.ts').PrismaClient} options.prisma
@@ -28,6 +29,7 @@ export async function seedDemoData({ prisma, demoUserPassword }) {
 
   await prisma.$transaction(async (transaction) => {
     await seedDemoUser(transaction, passwordHash);
+    await seedCustomerDemo(transaction, DEMO_USER.id);
   });
 }
 
