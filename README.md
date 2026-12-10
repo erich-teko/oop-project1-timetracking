@@ -113,12 +113,15 @@ In der Ansicht "Ausführen und Debuggen" stehen diese Konfigurationen bereit:
 
 | Konfiguration | Zweck |
 |---|---|
+| Backend und Frontend starten | Startet beide zusammen. Stopp beendet beide. |
 | Backend starten (npm run dev) | Startet das Backend mit Neustart bei Änderungen |
+| Frontend starten (npm run dev) | Startet den Vite-Server und öffnet das Frontend im Browser |
 | Tests: alle (Vitest) | Führt alle Tests im Debugger aus |
 | Tests: aktuelle Datei (Vitest) | Führt die offene Testdatei im Debugger aus |
 | Tests: Abdeckung (Vitest) | Erzeugt den Abdeckungsbericht |
 
-Haltepunkte greifen in allen Konfigurationen.
+Haltepunkte greifen im Backend und in den Tests.  
+Den Code des Frontends debuggt man in den Entwicklerwerkzeugen des Browsers.
 
 ## Aufbau
 
