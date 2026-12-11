@@ -16,10 +16,11 @@ Jeder Endpunkt hat mindestens einen Eintrag mit Tests für Status und Antwort.
 |---|---|
 | `System` | Infoseite, Weiterleitung von `/` und Health |
 | `Fehlerfaelle` | Einheitliches Fehlerformat: unbekannte Adresse, ungültiges JSON, zu grosser und unlesbarer Inhalt |
-| `environments` | Umgebung `local` mit `baseUrl`, `token` und `userId` |
+| `Benutzerkonto` | Registrieren, Anmelden, Abmelden und Zugriffsschutz (US-01 bis US-04) |
+| `environments` | Umgebung `local` mit `baseUrl` und `userId` |
 
 Neue Pakete legen pro Fachbereich einen eigenen Ordner an, zum Beispiel `Kunden` oder `Projekte`.  
-Pro Endpunkt gibt es einen Eintrag für den Erfolgsfall und einen für jeden Fehlerfall (400, 404, 409).  
+Pro Endpunkt gibt es einen Eintrag für den Erfolgsfall und einen für jeden Fehlerfall (400, 401, 404, 409).  
 Der Name eines Eintrags nennt die betroffene ID, wo es passt, zum Beispiel `AK-15.2 Eintrag unter einer Minute`.
 
 ## Variablen
@@ -31,8 +32,7 @@ Die Sammlung selbst definiert keine Variablen. So gibt es keine doppelten Werte.
 | Variable | Wert | Zweck |
 |---|---|---|
 | `baseUrl` | `http://localhost:3000` | Adresse des Backends, Anfang jeder URL |
-| `token` | geheim, heute leer | Token der Anmeldung, falls #64 es liefert |
-| `userId` | geheim, heute leer | ID des angemeldeten Benutzers |
+| `userId` | geheim | ID des angemeldeten Benutzers, gesetzt durch "Anmelden" |
 
 **Wichtig:** Ohne gewählte Umgebung ist `{{baseUrl}}` unbekannt und jede Anfrage schlägt fehl.  
 Darum immer zuerst rechts oben die Umgebung `local` wählen.
@@ -46,24 +46,20 @@ Werte, die nicht in Git gehören, kommen in die Liste `vars:secret`.
 
 Geheime Variablen (`vars:secret`) stehen in der Datei nur mit ihrem Namen.  
 Ihren Wert speichert Bruno lokal auf dem eigenen Rechner. So kommt kein Token in Git.  
-Heute sind `token` und `userId` noch leer. Gefüllt werden sie erst durch den Eintrag "Anmelden" aus #64.  
+Die Variable `userId` füllt der Eintrag "Anmelden" im Ordner `Benutzerkonto`.  
 Den aktuellen Wert zeigt das Auge-Symbol in der Umgebung unter "Configure".
 
 ## Anmeldung und Token
 
-Die Anmeldung kommt mit #64.  
-Der Eintrag "Anmelden" speichert dann die Werte aus der Antwort in der Umgebung, im Block `script:post-response`:
+Die Sitzung läuft über ein HttpOnly-Cookie (NFR-05).  
+Bruno speichert dieses Cookie selbst und sendet es bei jeder weiteren Anfrage mit.  
+Die Antwort der Anmeldung enthält das Token nicht, nur `id` und `username`.  
+Der Eintrag "Anmelden" speichert darum nur die Benutzer-ID, im Block `script:post-response`:
 
 ```js
-bru.setEnvVar("token", res.body.token);
-bru.setEnvVar("userId", res.body.userId);
+bru.setEnvVar("userId", res.body.id);
 ```
+"Registrieren" erzeugt bei jedem Lauf einen neuen Benutzernamen in der Laufzeitvariablen `username`.  
+So lässt sich der Ordner beliebig oft ausführen, ohne das Backend neu zu starten.
 
-Alle weiteren Einträge verwenden die Werte als `{{token}}` und `{{userId}}`.  
-Die Umgebung führt beide als geheime Variablen. Bruno speichert ihre Werte nur lokal, nicht in Git.
-
-Laut NFR-05 läuft die Sitzung über ein HttpOnly-Cookie.  
-Bruno speichert dieses Cookie selbst und sendet es bei jeder weiteren Anfrage mit.  
-Ob die Antwort der Anmeldung das Token zusätzlich im Inhalt liefert, entscheidet das Team in #64.  
-Liefert sie es nicht, speichert der Eintrag nur `userId`.  
 Im Frontend darf das Token nie im localStorage liegen, sonst verliert das HttpOnly-Cookie seinen Schutz.

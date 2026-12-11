@@ -25,6 +25,7 @@ export const BACKEND_DIR = fileURLToPath(new URL('..', import.meta.url));
 export function loadConfig(env = process.env) {
   return {
     port: parsePort(env.PORT),
+    tokenSecret: parseTokenSecret(env.JWT_SECRET),
     databaseUrl: loadDatabaseUrl(env),
   };
 }
@@ -47,6 +48,13 @@ function parsePort(value) {
     throw new Error(`PORT muss eine ganze Zahl von ${MIN_PORT} bis ${MAX_PORT} sein, erhalten: "${value}".`);
   }
   return port;
+}
+
+function parseTokenSecret(value) {
+  if (value === undefined || value.trim() === '') {
+    throw new Error('JWT_SECRET fehlt. Bitte in backend/.env setzen, siehe .env.example.');
+  }
+  return value;
 }
 
 /** @returns {string} Adresse der SQLite-Datei mit absolutem Pfad, z. B. "file:/home/anna/backend/prisma/dev.db" */

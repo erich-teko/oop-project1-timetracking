@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createApp } from '../../src/app.js';
+import { createAppForTests } from '../support/createAppForTests.js';
 import { InMemoryRepositories } from '../../src/repositories/InMemoryRepositories.js';
 import { FixedClock } from '../support/FixedClock.js';
 import { startServer } from '../support/startServer.js';
@@ -16,10 +16,27 @@ describe('App', () => {
 
   beforeAll(async () => {
     const clock = new FixedClock('2026-12-01T10:00:00Z');
-    server = await startServer(createApp({ clock }));
+    server = await startServer(createAppForTests({ clock }));
   });
 
   afterAll(() => server.close());
+
+  function post(path, body, cookie) {
+    const headers = { 'Content-Type': 'application/json' };
+    if (cookie) {
+      headers.Cookie = cookie;
+    }
+    return fetch(`${server.baseUrl}/api/auth${path}`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body),
+    });
+  }
+
+  /** Liefert zum Beispiel "session=eyJhbGci..." für den Header Cookie der nächsten Anfrage. */
+  function sessionCookieFrom(response) {
+    return response.headers.get('set-cookie').split(';')[0];
+  }
 
   it('verwendet die übergebene Clock statt der Systemzeit', async () => {
     const response = await fetch(`${server.baseUrl}/api/health`);
@@ -35,7 +52,7 @@ describe('App', () => {
 
   it('verwendet die übergebene Datenablage', async () => {
     const repositories = new UnavailableRepositories();
-    const otherServer = await startServer(createApp({ repositories }));
+    const otherServer = await startServer(createAppForTests({ repositories }));
 
     const response = await fetch(`${otherServer.baseUrl}/api/health`);
     await otherServer.close();
@@ -91,5 +108,21 @@ describe('App', () => {
     expect(await response.json()).toEqual({
       error: { message: 'Die Adresse GET /api/unbekannt gibt es nicht.' },
     });
+  });
+
+  it('US-03: registrieren, angemeldet sein, abmelden', async () => {
+    // Eigener Name, weil sich alle Tests dieser Datei einen Server teilen.
+    const registered = await post('/register', { username: 'max.muster', password: 'kaffeetasseblau' });
+    expect(registered.status).toBe(201);
+    const cookie = sessionCookieFrom(registered);
+
+    const meBefore = await fetch(`${server.baseUrl}/api/auth/me`, { headers: { Cookie: cookie } });
+    expect(meBefore.status).toBe(200);
+
+    const loggedOut = await post('/logout', undefined, cookie);
+    expect(loggedOut.status).toBe(204);
+
+    const meAfter = await fetch(`${server.baseUrl}/api/auth/me`);
+    expect(meAfter.status).toBe(401);
   });
 });

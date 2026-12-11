@@ -10,7 +10,21 @@ TEKO OOP Projektarbeit 1 (JS)
 
 ```bash
 npm install
-cp backend/.env.example backend/.env
+```
+
+Vor dem ersten Start braucht das Backend eine eigene Datei `backend/.env` (NFR-05).  
+Ohne Geheimnis für die Anmeldung bricht der Start mit der Meldung "JWT_SECRET fehlt" ab.  
+So richtest du sie einmalig ein:
+
+1. `backend/.env.example` nach `backend/.env` kopieren.
+2. Ein Geheimnis erzeugen: `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`
+3. Den Wert in `backend/.env` hinter `JWT_SECRET=` einfügen.
+
+Jede Person erzeugt ihr eigenes Geheimnis. Die Datei `.env` kommt nie in Git.
+
+Danach die Datenbank einrichten und das Backend starten:
+
+```bash
 npm run db:setup
 npm start
 ```
@@ -18,7 +32,8 @@ npm start
 `npm install` erzeugt auch den Prisma-Client.  
 `npm run db:setup` legt die SQLite-Datenbank `backend/prisma/dev.db` an und schreibt die Demo-Daten.  
 Der Befehl lässt sich jederzeit wiederholen, zum Beispiel nach einem `git pull` mit neuen Migrationen.  
-Danach gibt es den Demo-Benutzer `demo` mit dem Passwort aus `DEMO_USER_PASSWORD` in `backend/.env`.
+Danach gibt es den Demo-Benutzer `demo` mit dem Passwort aus `DEMO_USER_PASSWORD` in `backend/.env`.  
+Anmelden kann er sich erst, wenn die Anmeldung die Benutzer aus der Datenbank liest. Bis dahin ein Konto über die Registrierung anlegen.
 
 Das Backend läuft danach auf <http://localhost:3000>.  
 Diese Adresse leitet auf die Infoseite <http://localhost:3000/api> weiter.  
@@ -33,11 +48,15 @@ Die Einstellungen stehen in `backend/.env`:
 | Variable | Standardwert | Bedeutung |
 |---|---|---|
 | `PORT` | `3000` | Port des Backends |
+| `JWT_SECRET` | keiner, Pflicht | Geheimnis für die Sitzungs-Tokens (NFR-05) |
 | `DATABASE_URL` | `file:./prisma/dev.db` | SQLite-Datei, ein relativer Pfad gilt ab dem Ordner `backend` |
 | `DEMO_USER_PASSWORD` | keiner | Passwort des Demo-Benutzers, nur für den Seed |
 
 Die Datenbankdatei und `backend/.env` kommen nie ins Repository.  
 Wie die Datenablage aufgebaut ist und wie ein Feature sie erweitert, steht im [README der Repository-Schicht](backend/src/repositories/README.md).
+
+Benutzerkonten liegen vorerst nur im Speicher und gehen beim Neustart verloren.  
+Dauerhaft gespeichert werden sie erst mit einem Prisma-Repository für Benutzer.
 
 ## Tests
 
@@ -77,7 +96,7 @@ Jeder Eintrag prüft Status und Antwort. So lässt sich das ganze Backend zusät
 3. Rechts oben die Umgebung `local` wählen. Ohne sie schlägt jede Anfrage fehl.
 4. Einen Eintrag senden oder die ganze Sammlung mit "Run" ausführen.
 
-Alle Variablen wie `baseUrl`, `token` und `userId` stehen nur in der Umgebung `local` (`bruno/environments/local.bru`).  
+Alle Variablen wie `baseUrl` und `userId` stehen nur in der Umgebung `local` (`bruno/environments/local.bru`).  
 Wie man sie benutzt und ändert, steht im [README der Sammlung](bruno/README.md#variablen).
 
 ## Visual Studio Code
@@ -134,6 +153,7 @@ Alle Befehle laufen im Hauptverzeichnis.
 | `backend/prisma` | Datenbankschema, Migrationen und Demo-Daten |
 | `backend/src/app.js` | Composition Root: erzeugt und verbindet alle Objekte |
 | `backend/src/server.js` | Wählt die Datenbank als Datenablage und startet den Server |
+| `backend/data` | Sperrliste für Passwörter (FR-05) mit Quelle und Lizenz |
 
 Die Regeln zur Architektur stehen in [`AGENTS.md`](AGENTS.md), Kapitel 3.
 
@@ -150,6 +170,7 @@ Fehler kommen immer im selben JSON-Format zurück:
 | Fehler | HTTP-Status |
 |---|---|
 | `ValidationError`: ungültige Eingabe oder ungültiges JSON | 400 |
+| `AuthenticationError`: Anmeldung fehlgeschlagen oder nicht angemeldet | 401 |
 | Unbekannte Adresse | 404 |
 | `BusinessRuleError`: Verletzung einer Fachregel | 409 |
 | Unerwarteter Fehler, ohne technische Details (NFR-03) | 500 |

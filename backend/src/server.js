@@ -1,5 +1,6 @@
 import { createApp } from './app.js';
 import { loadConfig } from './config.js';
+import { loadPasswordBlocklist, BLOCKLIST_FILES } from './repositories/passwordBlocklist.js';
 import { createPrismaClient } from './repositories/prisma/createPrismaClient.js';
 import { PrismaRepositories } from './repositories/prisma/PrismaRepositories.js';
 
@@ -13,7 +14,11 @@ const SHUTDOWN_SIGNALS = ['SIGINT', 'SIGTERM'];
 function startServer() {
   const config = loadConfig();
   const repositories = new PrismaRepositories({ prisma: createPrismaClient({ databaseUrl: config.databaseUrl }) });
-  const app = createApp({ repositories });
+  const app = createApp({
+    tokenSecret: config.tokenSecret,
+    passwordBlocklist: loadPasswordBlocklist(BLOCKLIST_FILES),
+    repositories,
+  });
 
   const server = app.listen(config.port, () => {
     console.log(`Backend läuft auf http://localhost:${config.port}`);

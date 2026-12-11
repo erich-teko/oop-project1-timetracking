@@ -1,0 +1,19 @@
+meta {
+  name: AK-04.3 Nicht angemeldet
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/api/auth/me
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Läuft nach dem Abmelden. Ohne Cookie antwortet die API mit 401.
+}

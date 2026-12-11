@@ -1,0 +1,28 @@
+meta {
+  name: AK-02.2 Passwort falsch
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "username": "{{username}}",
+    "password": "falschespasswort"
+  }
+}
+
+assert {
+  res.status: eq 401
+}
+
+tests {
+  test("meldet falsche Anmeldedaten", function () {
+    expect(res.getBody().error.message).to.equal("Benutzername oder Passwort falsch");
+  });
+}

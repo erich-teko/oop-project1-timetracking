@@ -1,0 +1,21 @@
+meta {
+  name: US-04 Angemeldet
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/api/auth/me
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("liefert die eigene Benutzer-ID", function () {
+    expect(res.getBody().id).to.equal(bru.getEnvVar("userId"));
+  });
+}
