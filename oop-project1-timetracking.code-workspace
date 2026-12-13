@@ -36,6 +36,26 @@
 				"skipFiles": ["<node_internals>/**"]
 			},
 			{
+				// Startet den Vite-Entwicklungsserver und öffnet das Frontend im Browser.
+				// NO_COLOR hält die Ausgabe frei von Farbcodes, damit die Adresse erkannt wird.
+				"name": "Frontend starten (npm run dev)",
+				"type": "node",
+				"request": "launch",
+				"cwd": "${workspaceFolder}/frontend",
+				"runtimeExecutable": "npm",
+				"runtimeArgs": ["run", "dev"],
+				"env": {
+					"NO_COLOR": "1"
+				},
+				"console": "integratedTerminal",
+				"skipFiles": ["<node_internals>/**"],
+				"serverReadyAction": {
+					"pattern": "Local:\\s+(https?://\\S+)",
+					"uriFormat": "%s",
+					"action": "openExternally"
+				}
+			},
+			{
 				"name": "Tests: alle (Vitest)",
 				"type": "node",
 				"request": "launch",
@@ -65,6 +85,17 @@
 				"args": ["run", "--coverage"],
 				"console": "integratedTerminal",
 				"skipFiles": ["<node_internals>/**"]
+			}
+		],
+		"compounds": [
+			{
+				// Startet Backend und Frontend zusammen. Stopp beendet beide.
+				"name": "Backend und Frontend starten",
+				"configurations": [
+					"Backend starten (npm run dev)",
+					"Frontend starten (npm run dev)"
+				],
+				"stopAll": true
 			}
 		]
 	}
