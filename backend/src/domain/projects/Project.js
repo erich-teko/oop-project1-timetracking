@@ -1,6 +1,8 @@
+import { BusinessRuleError } from '../errors/BusinessRuleError.js';
 import { ValidationError } from '../errors/ValidationError.js';
 
 export const PROJECT_STATUS = Object.freeze({ ACTIVE: 'ACTIVE', CLOSED: 'CLOSED' });
+export const OPEN_TIME_MESSAGE = 'Bitte zuerst die laufende Zeit stoppen';
 const MAX_NAME_LENGTH = 80;
 const MAX_DESCRIPTION_LENGTH = 2000;
 const MAX_TARGET_HOURS = 9999;
@@ -36,6 +38,18 @@ export class Project {
   get targetHours() { return this.#details.targetHours; }
 
   isClosed() { return this.#status === PROJECT_STATUS.CLOSED; }
+
+  update({ customerId = this.#customerId, ...changes }) {
+    if (this.isClosed()) throw new BusinessRuleError('Abgeschlossene Projekte lassen sich nicht bearbeiten.');
+    if (customerId !== this.#customerId) throw new BusinessRuleError('Der Kunde eines Projekts lässt sich nicht ändern.');
+    const { name = this.name, description = this.description, targetHours = this.targetHours } = changes;
+    this.#details = validateDetails({ name, description, targetHours });
+  }
+
+  close({ hasOpenEntry }) {
+    if (hasOpenEntry) throw new BusinessRuleError(OPEN_TIME_MESSAGE);
+    this.#status = PROJECT_STATUS.CLOSED;
+  }
 }
 
 function validateId(id, label) {

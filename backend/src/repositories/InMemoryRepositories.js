@@ -7,7 +7,9 @@ import { InMemoryTimeEntryRepository } from './timeEntries/InMemoryTimeEntryRepo
  * Sie braucht keine Datenbank (NFR-11). Beim Beenden gehen alle Daten verloren.
  */
 export class InMemoryRepositories extends Repositories {
-  #projects = new InMemoryProjectRepository();
+  #projects = new InMemoryProjectRepository({
+    hasOpenEntry: (userId, projectId) => this.#timeEntries.hasOpenEntry(userId, projectId),
+  });
 
   #timeEntries = new InMemoryTimeEntryRepository({
     findProject: (userId, projectId) => this.#projects.findById(userId, projectId),
