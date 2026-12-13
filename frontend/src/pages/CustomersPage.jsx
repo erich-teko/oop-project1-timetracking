@@ -44,10 +44,10 @@ function CustomersPage() {
   async function handleDelete(customer) {
     setDeleteError(null);
     setIsDeleting(true);
-    const { error } = await removeCustomer({ customer, remove: deleteCustomer });
-    setIsDeleting(false);
+    // removeCustomer lädt die Liste neu, bevor es zurückkommt. Erst dann sind die Knöpfe wieder frei.
+    const { error } = await removeCustomer({ customer, remove: deleteCustomer, reload });
     setDeleteError(error);
-    await reload();
+    setIsDeleting(false);
   }
 
   return (
