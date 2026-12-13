@@ -57,6 +57,7 @@ Die Konten liegen in der Datenbank. Sie bleiben auch nach einem Neustart des Bac
 
 Die Seite "Kunden" (US-05 bis US-09) zeigt die Kundenliste mit Name, Ort und Anzahl Projekte.  
 Mit "Kunde erfassen" öffnet sich das Formular für eine Firma oder eine Privatperson. Das Land ist mit "Schweiz" vorbelegt.  
+Jedes Feld nimmt höchstens 100 Zeichen an (A-15).  
 "Bearbeiten" öffnet dasselbe Formular mit den Daten des Kunden. Die Art lässt sich dort nicht ändern (AK-07.3).  
 "Löschen" fragt zuerst nach. Hat der Kunde Projekte, meldet das Backend das, und der Kunde bleibt (AK-09.2).
 
@@ -72,9 +73,10 @@ Die Prüfungen in `src/lib/customerFormRules.js` sind nur eine Eingabehilfe mit 
 | `src/components/DeleteCustomerDialog.jsx` | Rückfrage vor dem Löschen |
 | `src/hooks/useCustomers.js` | Lädt die Kundenliste mit SWR, mit eigenem Schlüssel je Benutzer (FR-01) |
 | `src/api/customerApi.js` | Anfragen an `/api/customers` |
-| `src/lib/customerFormRules.js` | Eingabehilfe und Formularwerte |
+| `src/lib/customerFormRules.js` | Eingabehilfe und Formularwerte, mit Höchstlänge 100 Zeichen |
 | `src/lib/submitForm.js` | Ablauf beim Absenden, auch für Anmelden und Registrieren |
-| `src/lib/removeCustomer.js` | Ablauf nach der Bestätigung "Löschen" |
+| `src/lib/removeCustomer.js` | Ablauf nach der Bestätigung "Löschen": löschen, Liste neu laden, erst dann zurückmelden |
+| `src/lib/deleteDialogActions.js` | Was "Löschen" und "Abbrechen" in der Rückfrage tun (AK-09.1, AK-09.3) |
 
 ## Konfiguration
 
