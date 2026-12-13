@@ -1,6 +1,7 @@
+import { DEMO_CUSTOMER_ID } from '../../src/repositories/projects/DemoProjectCustomers.js';
+
 const DEMO_PROJECT_KEY = 'website';
 const DEMO_TIME_ENTRY_KEY = 'startseite';
-const DEMO_CUSTOMER_ID = 1;
 
 /** Stabile Demo-Schlüssel: der Seed setzt das Beispiel nicht zurück, wenn es bearbeitet wurde. */
 export async function seedTimeEntryDemo(db, userId) {

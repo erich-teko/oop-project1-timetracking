@@ -7,6 +7,9 @@ import { createJsonBodyParser } from './api/middleware/jsonBodyParser.js';
 import { notFoundHandler } from './api/middleware/notFoundHandler.js';
 import { createErrorHandler } from './api/middleware/errorHandler.js';
 import { createHealthRouter } from './api/routes/healthRouter.js';
+import { ProjectService } from './services/ProjectService.js';
+import { DemoProjectCustomers } from './repositories/projects/DemoProjectCustomers.js';
+import { createProjectsRouter } from './api/routes/projectsRouter.js';
 import { createInfoRouter } from './api/routes/infoRouter.js';
 import { InMemoryUserRepository } from './repositories/InMemoryUserRepository.js';
 import { PasswordPolicy } from './domain/user/PasswordPolicy.js';
@@ -73,6 +76,11 @@ export function createApp({
     loginThrottle: new LoginThrottle({ clock }),
   });
   const authenticate = createAuthenticationMiddleware({ tokenService });
+  const projectService = new ProjectService({
+    projects: repositories.projects,
+    customers: new DemoProjectCustomers({ demoUserId: 1 }),
+    timeEntries: repositories.timeEntries,
+  });
 
   const app = express();
   app.disable('x-powered-by');
@@ -81,6 +89,7 @@ export function createApp({
   app.use(cookieParser());
 
   app.get('/', (req, res) => res.redirect(ENDPOINTS.info));
+  app.use('/api/projects', authenticate, createProjectsRouter({ service: projectService }));
   app.use('/api/health', createHealthRouter({ clock, database: repositories }));
   app.use('/api/auth', createAuthRouter({ registrationService, loginService, tokenService, authenticate }));
   app.use('/api', createInfoRouter({ name: APP_NAME, version: packageJson.version, endpoints: ENDPOINTS }));

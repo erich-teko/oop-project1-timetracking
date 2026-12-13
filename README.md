@@ -192,6 +192,12 @@ Die Datenbank speichert Zeiteinträge mit Benutzer- und Projektbezug.
 Repository-Abfragen begrenzen den Zugriff auf den jeweiligen Benutzer.
 Die Projektverwaltung und die Erfassung über die API folgen in separaten Issues.
 
+## Projekte
+
+Im Reiter "Projekte" lassen sich Projekte anlegen, bearbeiten und abschliessen.
+Projekt-Endpunkte sind nur mit gültigem Login-Cookie erreichbar.
+Ein laufender Zeiteintrag verhindert den Projektabschluss.
+
 ## KI-Vorgaben
 
 Die Vorgaben für KI-Assistenten stehen in [`AGENTS.md`](AGENTS.md).  
