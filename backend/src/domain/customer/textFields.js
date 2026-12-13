@@ -1,5 +1,10 @@
 import { ValidationError } from '../errors/ValidationError.js';
 
+/** Höchstlänge jedes Textfelds eines Kunden, gezählt ohne Leerzeichen am Rand (A-15). */
+export const MAX_TEXT_LENGTH = 100;
+
+const TOO_LONG_MESSAGE = `Bitte höchstens ${MAX_TEXT_LENGTH} Zeichen eingeben.`;
+
 /**
  * Prüft ein Pflichtfeld aus Text, zum Beispiel Firmenname oder Ort (FR-07, FR-08, FR-09).
  * Leerzeichen am Rand zählen nicht. "   " gilt also als leer.
@@ -7,7 +12,7 @@ import { ValidationError } from '../errors/ValidationError.js';
  * @param {unknown} value Eingabe
  * @param {{ field: string, message: string }} rule betroffenes Feld und Meldung, wenn es leer ist
  * @returns {string} der Text ohne Leerzeichen am Rand
- * @throws {ValidationError} wenn der Wert fehlt, kein Text ist oder nur aus Leerzeichen besteht
+ * @throws {ValidationError} wenn der Wert fehlt, kein Text ist, nur aus Leerzeichen besteht oder zu lang ist (A-15)
  */
 export function requiredText(value, { field, message }) {
   if (typeof value !== 'string') {
@@ -19,7 +24,7 @@ export function requiredText(value, { field, message }) {
     throw new ValidationError(message, { field });
   }
 
-  return trimmed;
+  return withinMaxLength(trimmed, field);
 }
 
 /**
@@ -29,7 +34,7 @@ export function requiredText(value, { field, message }) {
  * @param {unknown} value Eingabe
  * @param {{ field: string, message: string }} rule betroffenes Feld und Meldung, wenn der Wert kein Text ist
  * @returns {string} der Text ohne Leerzeichen am Rand, sonst ""
- * @throws {ValidationError} wenn der Wert weder fehlt noch Text ist, zum Beispiel eine Zahl
+ * @throws {ValidationError} wenn der Wert weder fehlt noch Text ist, zum Beispiel eine Zahl, oder zu lang ist (A-15)
  */
 export function optionalText(value, { field, message }) {
   if (value === undefined || value === null) {
@@ -40,5 +45,16 @@ export function optionalText(value, { field, message }) {
     throw new ValidationError(message, { field });
   }
 
-  return value.trim();
+  return withinMaxLength(value.trim(), field);
+}
+
+/**
+ * A-15: Ein Textfeld hat höchstens MAX_TEXT_LENGTH Zeichen.
+ * Gezählt wird wie bei maxLength im Browser, damit Eingabehilfe und Backend gleich zählen.
+ */
+function withinMaxLength(trimmed, field) {
+  if (trimmed.length > MAX_TEXT_LENGTH) {
+    throw new ValidationError(TOO_LONG_MESSAGE, { field });
+  }
+  return trimmed;
 }

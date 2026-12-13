@@ -38,6 +38,13 @@ describe('PrivateCustomer', () => {
     expect(error.message).toBe('Bitte einen Vornamen eingeben.');
   });
 
+  it.each(['firstName', 'lastName'])('A-15: lehnt im Feld %s mehr als 100 Zeichen ab', (field) => {
+    const error = captureError(() => new PrivateCustomer({ ...HANS_MEIER, [field]: 'A'.repeat(101) }));
+
+    expect(error.field).toBe(field);
+    expect(error.message).toBe('Bitte höchstens 100 Zeichen eingeben.');
+  });
+
   it('FR-08: lehnt eine Adresse ohne Strasse ab', () => {
     const error = captureError(() => new PrivateCustomer({ ...HANS_MEIER, street: '' }));
 

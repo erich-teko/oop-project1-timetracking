@@ -75,6 +75,13 @@ describe('Address', () => {
     expect(error.field).toBe(field);
   });
 
+  it.each(['street', 'zip', 'city', 'country'])('A-15: lehnt im Feld %s mehr als 100 Zeichen ab', (field) => {
+    const error = captureError(() => new Address({ ...LUZERN, [field]: 'A'.repeat(101) }));
+
+    expect(error.field).toBe(field);
+    expect(error.message).toBe('Bitte höchstens 100 Zeichen eingeben.');
+  });
+
   it('FR-09: lehnt eine Strasse nur aus Leerzeichen ab', () => {
     const error = captureError(() => new Address({ ...LUZERN, street: '   ' }));
 

@@ -64,6 +64,13 @@ describe('CompanyCustomer', () => {
     expect(error.field).toBe('contactPerson');
   });
 
+  it.each(['companyName', 'contactPerson', 'uidNumber'])('A-15: lehnt im Feld %s mehr als 100 Zeichen ab', (field) => {
+    const error = captureError(() => new CompanyCustomer({ ...MUSTER_AG, [field]: 'A'.repeat(101) }));
+
+    expect(error.field).toBe(field);
+    expect(error.message).toBe('Bitte höchstens 100 Zeichen eingeben.');
+  });
+
   it('FR-07: lehnt eine Adresse ohne Ort ab', () => {
     const error = captureError(() => new CompanyCustomer({ ...MUSTER_AG, city: '' }));
 

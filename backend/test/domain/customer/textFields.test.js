@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { optionalText, requiredText } from '../../../src/domain/customer/textFields.js';
+import { MAX_TEXT_LENGTH, optionalText, requiredText } from '../../../src/domain/customer/textFields.js';
 import { ValidationError } from '../../../src/domain/errors/ValidationError.js';
 
 const RULE = { field: 'companyName', message: 'Bitte einen Firmennamen eingeben.' };
@@ -23,6 +23,33 @@ describe('requiredText', () => {
   });
 });
 
+describe('requiredText mit Höchstlänge (A-15)', () => {
+  it('legt die Höchstlänge auf 100 Zeichen fest', () => {
+    expect(MAX_TEXT_LENGTH).toBe(100);
+  });
+
+  it('A-15: akzeptiert genau 100 Zeichen', () => {
+    expect(requiredText('A'.repeat(100), RULE)).toHaveLength(100);
+  });
+
+  it('A-15: zählt Leerzeichen am Rand nicht mit', () => {
+    expect(requiredText(`  ${'A'.repeat(100)}  `, RULE)).toHaveLength(100);
+  });
+
+  it('A-14, A-15: lehnt 101 Zeichen mit Feld und Meldung ab', () => {
+    let error;
+    try {
+      requiredText('A'.repeat(101), RULE);
+    } catch (caught) {
+      error = caught;
+    }
+
+    expect(error).toBeInstanceOf(ValidationError);
+    expect(error.field).toBe('companyName');
+    expect(error.message).toBe('Bitte höchstens 100 Zeichen eingeben.');
+  });
+});
+
 describe('optionalText', () => {
   const OPTIONAL_RULE = { field: 'contactPerson', message: 'Bitte eine gültige Kontaktperson eingeben.' };
 
@@ -36,5 +63,13 @@ describe('optionalText', () => {
 
   it('lehnt einen Wert ab, der kein Text ist', () => {
     expect(() => optionalText(42, OPTIONAL_RULE)).toThrow(ValidationError);
+  });
+
+  it('A-15: lehnt auch bei einem freiwilligen Feld 101 Zeichen ab', () => {
+    expect(() => optionalText('A'.repeat(101), OPTIONAL_RULE)).toThrow('Bitte höchstens 100 Zeichen eingeben.');
+  });
+
+  it('A-15: akzeptiert bei einem freiwilligen Feld genau 100 Zeichen', () => {
+    expect(optionalText('A'.repeat(100), OPTIONAL_RULE)).toHaveLength(100);
   });
 });

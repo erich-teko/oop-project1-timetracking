@@ -816,8 +816,8 @@ Das Team bestätigt sie mit der Freigabe.
 | **A-11** | Die Prüfung der Schweizer PLZ gilt auch für "schweiz" in Kleinbuchstaben und mit Leerzeichen am Rand. | FR-09 |
 | **A-12** | Nennt eine Änderung eine andere Art des Kunden, lehnt das System sie ab. Die Meldung lautet "Die Art des Kunden lässt sich nicht ändern." | US-07 |
 | **A-13** | Eine ungültige Kunden-ID und der Kunde eines anderen Benutzers ergeben dieselbe Meldung "Kunde nicht gefunden." So verrät das System nicht, ob es eine ID gibt. | NFR-06, US-07, US-09 |
-| **A-14** | Leere Pflichtfelder eines Kunden melden "Bitte einen Firmennamen eingeben.", "Bitte einen Vornamen eingeben.", "Bitte einen Nachnamen eingeben.", "Bitte eine Strasse eingeben.", "Bitte eine PLZ eingeben.", "Bitte einen Ort eingeben." und "Bitte ein Land eingeben." | NFR-03, US-05, US-06, US-07 |
-| **A-15** | Die Felder eines Kunden haben keine Höchstlänge. Für die UID-Nummer gibt es kein vorgeschriebenes Format. | FR-07, FR-08, FR-09 |
+| **A-14** | Leere Pflichtfelder eines Kunden melden "Bitte einen Firmennamen eingeben.", "Bitte einen Vornamen eingeben.", "Bitte einen Nachnamen eingeben.", "Bitte eine Strasse eingeben.", "Bitte eine PLZ eingeben.", "Bitte einen Ort eingeben." und "Bitte ein Land eingeben." Ist ein Feld zu lang (A-15), lautet die Meldung "Bitte höchstens 100 Zeichen eingeben." | NFR-03, US-05, US-06, US-07 |
+| **A-15** | Jedes Textfeld eines Kunden hat höchstens 100 Zeichen, ohne Leerzeichen am Rand. Für die UID-Nummer gibt es kein vorgeschriebenes Format. | FR-07, FR-08, FR-09 |
 
 ---
 

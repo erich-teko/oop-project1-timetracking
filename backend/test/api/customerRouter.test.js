@@ -194,6 +194,22 @@ describe('Kunden-API', () => {
       expect((await response.json()).error.field).toBe('lastName');
     });
 
+    it('A-15: lehnt einen Firmennamen mit 101 Zeichen mit 400 ab und speichert nichts', async () => {
+      const response = await request('POST', '', { body: { ...MUSTER_AG, companyName: 'A'.repeat(101) } });
+
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({
+        error: { message: 'Bitte höchstens 100 Zeichen eingeben.', field: 'companyName' },
+      });
+      expect(await listCustomers()).toEqual([]);
+    });
+
+    it('A-15: speichert einen Firmennamen mit genau 100 Zeichen', async () => {
+      const response = await request('POST', '', { body: { ...MUSTER_AG, companyName: 'A'.repeat(100) } });
+
+      expect(response.status).toBe(201);
+    });
+
     it('NFR-02: lehnt eine unbekannte Art mit 400 beim Feld type ab', async () => {
       const response = await request('POST', '', { body: { ...MUSTER_AG, type: 'verein' } });
 
