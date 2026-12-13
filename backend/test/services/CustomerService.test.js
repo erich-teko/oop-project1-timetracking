@@ -125,6 +125,32 @@ describe('CustomerService', () => {
       expect(error.field).toBe('type');
     });
 
+    it('A-10: setzt beim Erfassen "Schweiz", wenn das Land fehlt', async () => {
+      const withoutCountry = { ...MUSTER_AG };
+      delete withoutCountry.country;
+
+      const saved = await service.create(USER_ID, withoutCountry);
+
+      expect(saved.address.country).toBe('Schweiz');
+    });
+
+    it('A-10: prüft beim Erfassen ohne Land die Schweizer PLZ', async () => {
+      const withoutCountry = { ...MUSTER_AG, zip: '600' };
+      delete withoutCountry.country;
+
+      const error = await captureAsyncError(() => service.create(USER_ID, withoutCountry));
+
+      expect(error.field).toBe('zip');
+      expect(error.message).toBe('PLZ muss 4 Ziffern haben');
+    });
+
+    it('A-10: lehnt beim Erfassen ein leeres Land ab', async () => {
+      const error = await captureAsyncError(() => service.create(USER_ID, { ...MUSTER_AG, country: '' }));
+
+      expect(error.field).toBe('country');
+      expect(error.message).toBe('Bitte ein Land eingeben.');
+    });
+
     it('FR-01: übernimmt weder ID noch Benutzer aus den Eingaben', async () => {
       const saved = await service.create(USER_ID, { ...MUSTER_AG, id: 77, userId: OTHER_USER_ID });
 
@@ -212,7 +238,7 @@ describe('CustomerService', () => {
       expect(entry.customer.displayName()).toBe('Muster AG');
     });
 
-    it('AK-07.3: lehnt eine andere Art ab und ändert nichts (Annahme C)', async () => {
+    it('AK-07.3, A-12: lehnt eine andere Art ab und ändert nichts', async () => {
       const muster = await service.create(USER_ID, MUSTER_AG);
 
       const error = await captureAsyncError(() =>
@@ -234,6 +260,24 @@ describe('CustomerService', () => {
 
       expect(saved).toBeInstanceOf(PrivateCustomer);
       expect(saved.displayName()).toBe('Muster Hans');
+    });
+
+    it.each([
+      ['Österreich', '1234', 'Wien'],
+      ['Deutschland', '10115', 'Berlin'],
+    ])('A-10: verlangt beim Bearbeiten das Land, ein Kunde in %s bleibt unverändert', async (country, zip, city) => {
+      const customer = await service.create(USER_ID, { ...MUSTER_AG, country, zip, city });
+      const withoutCountry = { ...MUSTER_AG, zip, city, street: 'Hauptstrasse 2' };
+      delete withoutCountry.country;
+
+      const error = await captureAsyncError(() => service.update(USER_ID, customer.id, withoutCountry));
+
+      expect(error).toBeInstanceOf(ValidationError);
+      expect(error.field).toBe('country');
+      expect(error.message).toBe('Bitte ein Land eingeben.');
+      const [entry] = await service.list(USER_ID);
+      expect(entry.customer.address.country).toBe(country);
+      expect(entry.customer.address.street).toBe('Bahnhofstrasse 1');
     });
 
     it('AK-07.3: behandelt type null wie eine fehlende Art', async () => {

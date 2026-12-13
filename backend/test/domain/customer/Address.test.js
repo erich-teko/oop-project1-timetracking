@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Address, DEFAULT_COUNTRY } from '../../../src/domain/customer/Address.js';
+import { Address, SWITZERLAND } from '../../../src/domain/customer/Address.js';
 import { ValidationError } from '../../../src/domain/errors/ValidationError.js';
 import { captureError } from '../../support/captureError.js';
 
@@ -31,7 +31,7 @@ describe('Address', () => {
     expect(error.field).toBe('zip');
   });
 
-  it('FR-09: prüft die Schweizer PLZ auch bei "schweiz" in Kleinbuchstaben (Annahme B)', () => {
+  it('A-11: prüft die Schweizer PLZ auch bei "schweiz" in Kleinbuchstaben', () => {
     const error = captureError(() => new Address({ ...LUZERN, zip: '600', country: ' schweiz ' }));
 
     expect(error.message).toBe('PLZ muss 4 Ziffern haben');
@@ -44,17 +44,16 @@ describe('Address', () => {
     expect(address.country).toBe('Deutschland');
   });
 
-  it('FR-09: setzt "Schweiz", wenn das Land fehlt (Annahme A)', () => {
-    const address = new Address({ street: 'Bahnhofstrasse 1', zip: '6003', city: 'Luzern' });
+  it('A-10: setzt kein Land von selbst, ein fehlendes Land ist ein Fehler', () => {
+    const error = captureError(() => new Address({ street: 'Bahnhofstrasse 1', zip: '6003', city: 'Luzern' }));
 
-    expect(address.country).toBe(DEFAULT_COUNTRY);
-    expect(DEFAULT_COUNTRY).toBe('Schweiz');
+    expect(error).toBeInstanceOf(ValidationError);
+    expect(error.field).toBe('country');
+    expect(error.message).toBe('Bitte ein Land eingeben.');
   });
 
-  it('FR-09: prüft die PLZ auch, wenn das Land fehlt und darum "Schweiz" gilt', () => {
-    const error = captureError(() => new Address({ street: 'Bahnhofstrasse 1', zip: '600', city: 'Luzern' }));
-
-    expect(error.field).toBe('zip');
+  it('A-10: nennt "Schweiz" als Land mit vierstelliger PLZ', () => {
+    expect(SWITZERLAND).toBe('Schweiz');
   });
 
   it.each([
@@ -70,7 +69,7 @@ describe('Address', () => {
     expect(error.message).toBe(message);
   });
 
-  it.each(['street', 'zip', 'city'])('FR-09: lehnt ein fehlendes Feld %s ab', (field) => {
+  it.each(['street', 'zip', 'city', 'country'])('FR-09: lehnt ein fehlendes Feld %s ab', (field) => {
     const error = captureError(() => new Address({ ...LUZERN, [field]: undefined }));
 
     expect(error.field).toBe(field);

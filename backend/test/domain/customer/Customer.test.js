@@ -16,7 +16,7 @@ const MUSTER_AG = Object.freeze({
   country: 'Schweiz',
 });
 
-const ADDRESS = Object.freeze({ street: 'Bahnhofstrasse 1', zip: '6003', city: 'Luzern' });
+const ADDRESS = Object.freeze({ street: 'Bahnhofstrasse 1', zip: '6003', city: 'Luzern', country: 'Schweiz' });
 
 // Unterklasse, die keine der abstrakten Methoden umsetzt.
 class IncompleteCustomer extends Customer {}
@@ -85,6 +85,18 @@ describe('Customer', () => {
       expect(error).toBeInstanceOf(ValidationError);
       expect(error.field).toBe('city');
       expect(customer.address.city).toBe('Luzern');
+    });
+
+    it('A-10: verlangt beim Ändern das Land und setzt nicht "Schweiz"', () => {
+      const wien = new CompanyCustomer({ ...MUSTER_AG, zip: '1010', city: 'Wien', country: 'Österreich' });
+      const withoutCountry = { ...MUSTER_AG, zip: '1010', city: 'Wien' };
+      delete withoutCountry.country;
+
+      const error = captureError(() => wien.withDetails(withoutCountry));
+
+      expect(error).toBeInstanceOf(ValidationError);
+      expect(error.field).toBe('country');
+      expect(wien.address.country).toBe('Österreich');
     });
 
     it('AK-07.3: bleibt ein Firmenkunde, auch wenn die Werte eine andere Art nennen', () => {

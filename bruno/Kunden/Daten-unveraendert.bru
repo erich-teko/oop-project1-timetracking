@@ -1,7 +1,7 @@
 meta {
   name: AK-07.2 Bisherige Daten bleiben
   type: http
-  seq: 11
+  seq: 12
 }
 
 get {
@@ -15,8 +15,9 @@ assert {
 }
 
 tests {
-  test("Muster AG liegt weiterhin in Zug", function () {
+  test("Muster AG liegt weiterhin in Zug, Schweiz", function () {
     const muster = res.getBody().find((customer) => customer.displayName === "Muster AG");
     expect(muster.city).to.equal("Zug");
+    expect(muster.country).to.equal("Schweiz");
   });
 }

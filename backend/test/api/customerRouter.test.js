@@ -164,6 +164,16 @@ describe('Kunden-API', () => {
       expect(await response.json()).toEqual({ error: { message: 'PLZ muss 4 Ziffern haben', field: 'zip' } });
     });
 
+    it('A-10: setzt beim Erfassen "Schweiz", wenn das Land fehlt', async () => {
+      const withoutCountry = { ...MUSTER_AG };
+      delete withoutCountry.country;
+
+      const response = await request('POST', '', { body: withoutCountry });
+
+      expect(response.status).toBe(201);
+      expect((await response.json()).country).toBe('Schweiz');
+    });
+
     it('AK-05.4: speichert ohne Kontaktperson und UID-Nummer', async () => {
       const response = await request('POST', '', { body: MUSTER_AG });
 
@@ -270,6 +280,18 @@ describe('Kunden-API', () => {
       expect(response.status).toBe(400);
       expect((await response.json()).error.field).toBe('city');
       expect((await listCustomers())[0].city).toBe('Luzern');
+    });
+
+    it('A-10: verlangt beim Bearbeiten das Land, 400 beim Feld country', async () => {
+      const wien = await createCustomer({ ...MUSTER_AG, zip: '1234', city: 'Wien', country: 'Österreich' });
+      const withoutCountry = { ...MUSTER_AG, zip: '1234', city: 'Wien' };
+      delete withoutCountry.country;
+
+      const response = await request('PUT', `/${wien.id}`, { body: withoutCountry });
+
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({ error: { message: 'Bitte ein Land eingeben.', field: 'country' } });
+      expect((await listCustomers())[0].country).toBe('Österreich');
     });
 
     it('AK-07.3: lehnt eine andere Art mit 409 ab', async () => {
