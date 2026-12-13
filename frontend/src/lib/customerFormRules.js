@@ -12,6 +12,9 @@ export const CUSTOMER_TYPE = Object.freeze({ COMPANY: "company", PRIVATE: "priva
 /** Vorbelegtes Land im Formular (FR-09). */
 export const DEFAULT_COUNTRY = "Schweiz";
 
+/** Höchstlänge jedes Textfelds, ohne Leerzeichen am Rand, wie im Backend (A-15). */
+export const MAX_TEXT_LENGTH = 100;
+
 const ADDRESS_FIELDS = ["street", "zip", "city", "country"];
 
 /** Eigene Felder je Art, in der Reihenfolge des Formulars. */
@@ -40,6 +43,7 @@ const REQUIRED_ADDRESS = [
 ];
 
 const TYPE_MESSAGE = "Bitte Firma oder Privatperson wählen.";
+const TOO_LONG_MESSAGE = `Bitte höchstens ${MAX_TEXT_LENGTH} Zeichen eingeben.`;
 const SWISS_ZIP_PATTERN = /^\d{4}$/;
 const SWISS_ZIP_MESSAGE = "PLZ muss 4 Ziffern haben";
 
@@ -97,6 +101,8 @@ export function withCustomerType(values, type) {
 /**
  * Prüft alle Felder und meldet jeden Fehler beim betroffenen Feld (AK-05.2, AK-05.3, AK-06.2, AK-07.2).
  * Kontaktperson und UID-Nummer sind freiwillig (AK-05.4).
+ * Jedes Feld hat höchstens 100 Zeichen, auch die freiwilligen (A-15).
+ * Reihenfolge wie im Backend: zuerst leer, dann zu lang, bei der PLZ zuletzt die Schweizer Regel.
  *
  * @param {Record<string, string>} values Werte des Formulars mit type
  * @returns {Record<string, string>} Meldung pro Feld, leer wenn alles passt
@@ -110,6 +116,12 @@ export function validateCustomer(values) {
   for (const [field, message] of [...REQUIRED_BY_TYPE.get(values.type), ...REQUIRED_ADDRESS]) {
     if (isBlank(values[field])) {
       errors[field] = message;
+    }
+  }
+
+  for (const field of [...ownFields(values.type), ...ADDRESS_FIELDS]) {
+    if (errors[field] === undefined && isTooLong(values[field])) {
+      errors[field] = TOO_LONG_MESSAGE;
     }
   }
 
@@ -132,6 +144,13 @@ function textOf(value) {
     return "";
   }
   return value;
+}
+
+function isTooLong(value) {
+  if (typeof value !== "string") {
+    return false;
+  }
+  return value.trim().length > MAX_TEXT_LENGTH;
 }
 
 function isBlank(value) {

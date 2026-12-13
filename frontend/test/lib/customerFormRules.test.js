@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   CUSTOMER_TYPE,
   DEFAULT_COUNTRY,
+  MAX_TEXT_LENGTH,
   customerFieldNames,
   emptyCustomerValues,
   validateCustomer,
@@ -79,6 +80,38 @@ describe("validateCustomer", () => {
       street: "Bitte eine Strasse eingeben.",
       city: "Bitte einen Ort eingeben.",
       country: "Bitte ein Land eingeben.",
+    });
+  });
+
+  it("A-15: legt die Höchstlänge wie das Backend auf 100 Zeichen fest", () => {
+    expect(MAX_TEXT_LENGTH).toBe(100);
+  });
+
+  it("A-15: akzeptiert genau 100 Zeichen und zählt Leerzeichen am Rand nicht", () => {
+    expect(validateCustomer({ ...MUSTER_AG, companyName: ` ${"A".repeat(100)} ` })).toEqual({});
+  });
+
+  it.each(["companyName", "contactPerson", "uidNumber", "street", "city", "country"])(
+    "A-14, A-15: meldet im Feld %s mehr als 100 Zeichen",
+    (field) => {
+      expect(validateCustomer({ ...MUSTER_AG, [field]: "A".repeat(101) })).toEqual({
+        [field]: "Bitte höchstens 100 Zeichen eingeben.",
+      });
+    },
+  );
+
+  it("A-15: meldet bei einem Privatkunden zu lange Namen", () => {
+    const errors = validateCustomer({ ...HANS_MEIER, firstName: "A".repeat(101), lastName: "B".repeat(101) });
+
+    expect(errors).toEqual({
+      firstName: "Bitte höchstens 100 Zeichen eingeben.",
+      lastName: "Bitte höchstens 100 Zeichen eingeben.",
+    });
+  });
+
+  it("A-15: meldet bei einer zu langen PLZ die Länge, nicht die Schweizer Regel", () => {
+    expect(validateCustomer({ ...MUSTER_AG, zip: "1".repeat(101) })).toEqual({
+      zip: "Bitte höchstens 100 Zeichen eingeben.",
     });
   });
 

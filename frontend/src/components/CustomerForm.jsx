@@ -6,6 +6,7 @@ import { GENERAL_ERROR } from "@/lib/formErrors";
 import { submitForm } from "@/lib/submitForm";
 import {
   CUSTOMER_TYPE,
+  MAX_TEXT_LENGTH,
   customerFieldNames,
   emptyCustomerValues,
   validateCustomer,
@@ -116,6 +117,7 @@ function CustomerForm({ customer, onSubmit, onSaved, onCancel }) {
             name={field}
             label={FIELD_SETTINGS.get(field).label}
             autoComplete={FIELD_SETTINGS.get(field).autoComplete}
+            maxLength={MAX_TEXT_LENGTH}
             value={values[field]}
             onChange={handleChange}
             error={errors[field]}

@@ -72,6 +72,15 @@ describe("CustomerForm beim Erfassen", () => {
     expect(html).toMatch(/id="customer-country"[^>]*value="Schweiz"|value="Schweiz"[^>]*id="customer-country"/);
   });
 
+  it("A-15: begrenzt jedes Textfeld auf 100 Zeichen", () => {
+    const inputs = html.match(/<input(?![^>]*type="radio")[^>]*>/g);
+
+    expect(inputs).toHaveLength(7);
+    for (const input of inputs) {
+      expect(input).toContain('maxLength="100"');
+    }
+  });
+
   it("zeigt am Anfang keine Fehler", () => {
     expect(html).not.toContain('role="alert"');
     expect(html).not.toContain('aria-invalid="true"');
