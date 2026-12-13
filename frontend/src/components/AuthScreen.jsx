@@ -1,0 +1,43 @@
+import { useState } from "react";
+import ErrorBanner from "@/components/ErrorBanner";
+import LoginPage from "@/pages/LoginPage";
+import RegisterPage from "@/pages/RegisterPage";
+
+const LOGIN = "login";
+const REGISTER = "register";
+
+/**
+ * Was eine Person ohne Sitzung sieht: zuerst die Anmeldeseite (AK-03.1, AK-03.2),
+ * auf Wunsch die Registrierung.
+ *
+ * @param {{ sessionError?: Error, onSignIn: (user: object) => void }} props
+ *   sessionError: Fehler bei der Prüfung der Sitzung, zum Beispiel Backend nicht erreichbar
+ */
+function AuthScreen({ sessionError, onSignIn }) {
+  const [view, setView] = useState(LOGIN);
+  const [isSessionErrorClosed, setIsSessionErrorClosed] = useState(false);
+
+  let sessionErrorMessage = null;
+  if (sessionError && !isSessionErrorClosed) {
+    sessionErrorMessage = sessionError.message;
+  }
+
+  let page = (
+    <LoginPage onLogin={onSignIn} onShowRegister={() => setView(REGISTER)} />
+  );
+  if (view === REGISTER) {
+    page = <RegisterPage onRegister={onSignIn} onShowLogin={() => setView(LOGIN)} />;
+  }
+
+  return (
+    <>
+      <ErrorBanner
+        message={sessionErrorMessage}
+        onClose={() => setIsSessionErrorClosed(true)}
+      />
+      {page}
+    </>
+  );
+}
+
+export default AuthScreen;

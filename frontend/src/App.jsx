@@ -1,47 +1,28 @@
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import CustomersPage from "./pages/CustomersPage";
-import ProjectsPage from "./pages/ProjectsPage";
-import TimesPage from "./pages/TimesPage";
-import ReportsPage from "./pages/ReportsPage";
-import ApiConnectionTest from "./components/ApiConnectionTest";
+import AuthScreen from "./components/AuthScreen";
+import MainLayout from "./components/MainLayout";
+import { useSession } from "./hooks/useSession";
 
-// Zentrale Konfiguration unserer Seiten
-const pages = [
-  { id: "kunden", label: "Kunden", component: CustomersPage },
-  { id: "projekte", label: "Projekte", component: ProjectsPage },
-  { id: "zeiten", label: "Zeiten", component: TimesPage },
-  { id: "auswertungen", label: "Auswertungen", component: ReportsPage },
-];
-
+/**
+ * Zeigt je nach Sitzung die Anmeldung oder die Startseite.
+ *
+ * Es gibt keinen Router. Jede Adresse lädt diese App. Ohne Sitzung erscheint
+ * deshalb immer die Anmeldeseite, auch für die Adresse einer geschützten Seite (AK-03.2).
+ */
 function App() {
-  const [activePageId, setActivePageId] = useState("kunden");
+  const { user, isLoading, error, signIn, signOut } = useSession();
 
-  const activePage = pages.find((page) => page.id === activePageId);
+  let content = <MainLayout onLogout={signOut} />;
+  if (isLoading) {
+    content = (
+      <p role="status" className="text-muted-foreground">
+        Wird geladen ...
+      </p>
+    );
+  } else if (!user) {
+    content = <AuthScreen sessionError={error} onSignIn={signIn} />;
+  }
 
-  const ActiveComponent = activePage.component;
-
-  return (
-    <main className="min-h-screen bg-background p-8">
-      <h1 className="mb-6 text-3xl font-bold">Freelancer Zeiterfassung</h1>
-
-      <ApiConnectionTest />
-
-      <nav className="mb-8 flex flex-wrap gap-3">
-        {pages.map((page) => (
-          <Button
-            key={page.id}
-            variant={activePageId === page.id ? "default" : "outline"}
-            onClick={() => setActivePageId(page.id)}
-          >
-            {page.label}
-          </Button>
-        ))}
-      </nav>
-
-      <ActiveComponent />
-    </main>
-  );
+  return <main className="min-h-screen bg-background p-8">{content}</main>;
 }
 
 export default App;

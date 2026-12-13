@@ -1,36 +1,72 @@
+import { ApiError } from "./ApiError.js";
+
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+const NO_CONTENT = 204;
 
 export async function apiGet(path) {
-  if (!API_BASE_URL) {
-    throw new Error("API-Adresse ist nicht konfiguriert");
-  }
+  return request(path, { method: "GET" });
+}
 
-  const url = `${API_BASE_URL.replace(/\/$/, "")}/${path.replace(/^\//, "")}`;
-  let response;
-  try {
-    response = await fetch(url);
-  } catch {
-    throw new Error(
-      "Die API ist nicht erreichbar. Bitte Verbindung prüfen und erneut versuchen.",
-    );
+export async function apiPost(path, body) {
+  const options = { method: "POST" };
+  if (body !== undefined) {
+    options.headers = { "Content-Type": "application/json" };
+    options.body = JSON.stringify(body);
   }
+  return request(path, options);
+}
+
+async function request(path, options) {
+  const response = await send(buildUrl(path), options);
 
   if (!response.ok) {
-    let message = `API-Fehler: ${response.status}`;
-    try {
-      const data = await response.json();
-      if (typeof data?.error?.message === "string") {
-        message = data.error.message;
-      }
-    } catch {
-      // Bei ungültiger Fehlerantwort den HTTP-Status verwenden.
-    }
-    throw new Error(message);
+    throw await errorFrom(response);
+  }
+
+  if (response.status === NO_CONTENT) {
+    return null;
   }
 
   try {
     return await response.json();
   } catch {
-    throw new Error("API-Antwort ist kein gültiges JSON.");
+    throw new ApiError("API-Antwort ist kein gültiges JSON.", {
+      status: response.status,
+    });
   }
+}
+
+function buildUrl(path) {
+  if (!API_BASE_URL) {
+    throw new ApiError("API-Adresse ist nicht konfiguriert");
+  }
+  return `${API_BASE_URL.replace(/\/$/, "")}/${path.replace(/^\//, "")}`;
+}
+
+async function send(url, options) {
+  try {
+    // Das Sitzungs-Cookie ist HttpOnly. Der Browser sendet es selbst mit (NFR-05).
+    return await fetch(url, { ...options, credentials: "same-origin" });
+  } catch {
+    throw new ApiError(
+      "Die API ist nicht erreichbar. Bitte Verbindung prüfen und erneut versuchen.",
+    );
+  }
+}
+
+async function errorFrom(response) {
+  let message = `API-Fehler: ${response.status}`;
+  let field;
+  try {
+    const data = await response.json();
+    if (typeof data?.error?.message === "string") {
+      message = data.error.message;
+    }
+    if (typeof data?.error?.field === "string") {
+      field = data.error.field;
+    }
+  } catch {
+    // Bei ungültiger Fehlerantwort den HTTP-Status verwenden.
+  }
+  return new ApiError(message, { status: response.status, field });
 }
