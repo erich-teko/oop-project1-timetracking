@@ -12,6 +12,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { deleteDialogActions } from "@/lib/deleteDialogActions";
 
 /**
  * Knopf "Löschen" mit Rückfrage (US-09).
@@ -19,6 +20,7 @@ import {
  * Erst "Löschen" im Dialog meldet den Kunden an onConfirm (AK-09.1).
  * "Abbrechen" schliesst den Dialog, der Kunde bleibt erhalten (AK-09.3).
  * Ob der Kunde Projekte hat (AK-09.2), entscheidet das Backend. Die Meldung zeigt die Seite.
+ * Was die Knöpfe tun, steht in deleteDialogActions() und ist dort getestet.
  *
  * @param {{
  *   customer: { id: number, displayName: string },
@@ -28,14 +30,10 @@ import {
  */
 function DeleteCustomerDialog({ customer, onConfirm, disabled = false }) {
   const [open, setOpen] = useState(false);
-
-  function handleConfirm() {
-    setOpen(false);
-    onConfirm(customer);
-  }
+  const actions = deleteDialogActions({ customer, onConfirm, setOpen });
 
   return (
-    <AlertDialog open={open} onOpenChange={setOpen}>
+    <AlertDialog open={open} onOpenChange={actions.changeOpen}>
       <AlertDialogTrigger
         disabled={disabled}
         aria-label={`${customer.displayName} löschen`}
@@ -51,7 +49,7 @@ function DeleteCustomerDialog({ customer, onConfirm, disabled = false }) {
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Abbrechen</AlertDialogCancel>
-          <AlertDialogAction variant="destructive" onClick={handleConfirm}>
+          <AlertDialogAction variant="destructive" onClick={actions.confirm}>
             Löschen
           </AlertDialogAction>
         </AlertDialogFooter>
