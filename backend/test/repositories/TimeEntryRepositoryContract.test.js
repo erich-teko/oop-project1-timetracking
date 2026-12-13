@@ -1,0 +1,201 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { InMemoryRepositories } from '../../src/repositories/InMemoryRepositories.js';
+import { PrismaRepositories } from '../../src/repositories/prisma/PrismaRepositories.js';
+import { createPrismaClient } from '../../src/repositories/prisma/createPrismaClient.js';
+import { createTestDatabase } from '../support/createTestDatabase.js';
+import { Project } from '../../src/domain/projects/Project.js';
+import { TimeEntry } from '../../src/domain/timeEntries/TimeEntry.js';
+import { TimeRange } from '../../src/domain/timeEntries/TimeRange.js';
+import { BusinessRuleError } from '../../src/domain/errors/BusinessRuleError.js';
+import { NotFoundError } from '../../src/domain/errors/NotFoundError.js';
+
+const projectFor = (userId) => new Project({ userId, customerId: userId, name: 'Website', targetHours: 40 });
+const time = (value) => new Date(`2026-12-08T${value}:00Z`);
+const dateTime = (value) => new Date(value);
+
+describe.each(['InMemory', 'Prisma'])('Repository-Vertrag mit %s (#78)', (backend) => {
+  let db;
+  let prisma;
+  let repositories;
+
+  beforeAll(async () => {
+    if (backend === 'InMemory') {
+      return;
+    }
+    db = await createTestDatabase();
+    prisma = createPrismaClient(db);
+    repositories = new PrismaRepositories({ prisma });
+  });
+
+  beforeEach(async () => {
+    if (backend === 'InMemory') {
+      repositories = new InMemoryRepositories();
+      return;
+    }
+    await prisma.timeEntry.deleteMany();
+    await prisma.project.deleteMany();
+    await prisma.customer.deleteMany();
+    await prisma.user.deleteMany();
+    await prisma.user.createMany({
+      data: [1, 2].map((id) => ({ id, username: `test-${id}`, passwordHash: 'test-hash' })),
+    });
+    await prisma.customer.createMany({
+      data: [1, 2].map((id) => ({
+        id, userId: id, type: 'company', companyName: 'Muster AG',
+        street: 'Bahnhofstrasse 1', zip: '6003', city: 'Luzern', country: 'Schweiz',
+      })),
+    });
+  });
+
+  afterAll(async () => {
+    if (repositories) await repositories.close();
+    if (db) await db.remove();
+  });
+
+  it('#78 / NFR-06: mappt Zeiteinträge und begrenzt Lesen und Bearbeiten auf ihren Besitzer', async () => {
+    const project = await repositories.projects.add(projectFor(1));
+    const entry = await repositories.timeEntries.add(TimeEntry.start(1, project, 'Arbeit', time('08:00')));
+    expect((await repositories.timeEntries.findById(1, entry.id)).range.start).toEqual(time('08:00'));
+    expect(await repositories.timeEntries.findById(2, entry.id)).toBeNull();
+    expect(await repositories.timeEntries.list(2)).toEqual([]);
+    expect(await repositories.timeEntries.remove(2, entry.id)).toBe(false);
+
+    const otherProject = await repositories.projects.add(projectFor(2));
+    await expect(repositories.timeEntries.add(new TimeEntry({
+      userId: 2, projectId: project.id, description: 'Arbeit', range: new TimeRange(time('08:00')),
+    }))).rejects.toThrow(NotFoundError);
+    await expect(repositories.timeEntries.update(new TimeEntry({
+      id: entry.id, userId: 2, projectId: otherProject.id, description: 'Fremder Zugriff',
+      range: new TimeRange(time('08:00'), time('09:00')),
+    }))).rejects.toThrow(NotFoundError);
+
+    expect(await repositories.timeEntries.hasOpenEntry(1, project.id)).toBe(true);
+    entry.stop(time('09:00'));
+    expect((await repositories.timeEntries.update(entry)).range.durationMinutes()).toBe(60);
+    expect(await repositories.timeEntries.hasOpenEntry(1, project.id)).toBe(false);
+  });
+
+  it('#78 / FR-20 / AK-14.2: stoppt die bisherige Zeit beim Start einer weiteren Zeit am selben Tag', async () => {
+    const project = await repositories.projects.add(projectFor(1));
+    const another = await repositories.projects.add(projectFor(1));
+    const entry = await repositories.timeEntries.add(TimeEntry.start(1, project, 'Arbeit', time('09:00')));
+    const next = await repositories.timeEntries.add(TimeEntry.start(1, another, 'Neue Arbeit', time('09:10')));
+    const stopped = await repositories.timeEntries.findById(1, entry.id);
+    expect(stopped.range.end).toEqual(time('09:10'));
+    expect(next.isOpen()).toBe(true);
+    expect(await repositories.timeEntries.hasOpenEntry(1, project.id)).toBe(false);
+    expect(await repositories.timeEntries.hasOpenEntry(1, another.id)).toBe(true);
+  });
+
+  it('#78 / FR-20: behält auch bei gleichzeitigen Starts nur eine offene Zeit', async () => {
+    const projects = await Promise.all([
+      repositories.projects.add(projectFor(1)),
+      repositories.projects.add(projectFor(1)),
+    ]);
+
+    await Promise.all(projects.map((project, index) => repositories.timeEntries.add(
+      TimeEntry.start(1, project, `Arbeit ${index}`, time(index === 0 ? '09:00' : '09:10')),
+    )));
+
+    const entries = await repositories.timeEntries.list(1);
+    expect(entries.filter((entry) => entry.isOpen())).toHaveLength(1);
+    expect(entries.filter((entry) => !entry.isOpen())).toHaveLength(1);
+  });
+
+  it('#78 / FR-19 / AK-14.5: verwirft die bisherige Zeit, wenn sie unter einer Minute dauerte', async () => {
+    const project = await repositories.projects.add(projectFor(1));
+    const another = await repositories.projects.add(projectFor(1));
+    const entry = await repositories.timeEntries.add(TimeEntry.start(1, project, 'Arbeit', time('09:00')));
+
+    await repositories.timeEntries.add(TimeEntry.start(1, another, 'Neue Arbeit', time('09:00')));
+
+    expect(await repositories.timeEntries.findById(1, entry.id)).toBeNull();
+    expect(await repositories.timeEntries.hasOpenEntry(1, another.id)).toBe(true);
+  });
+
+  it('#78 / FR-20: verhindert, dass eine Änderung eine zweite offene Zeit erzeugt', async () => {
+    const project = await repositories.projects.add(projectFor(1));
+    const another = await repositories.projects.add(projectFor(1));
+    const first = await repositories.timeEntries.add(TimeEntry.start(1, project, 'Erste Zeit', time('09:00')));
+    await repositories.timeEntries.add(TimeEntry.start(1, another, 'Zweite Zeit', time('09:10')));
+
+    await expect(repositories.timeEntries.update(new TimeEntry({
+      id: first.id, userId: 1, projectId: project.id, description: 'Erste Zeit',
+      range: new TimeRange(time('09:00')),
+    }))).rejects.toThrow(BusinessRuleError);
+  });
+
+  it('#78 / FR-21 / AK-14.3: lehnt einen Start ab, wenn die offene Zeit von einem früheren Tag stammt', async () => {
+    const project = await repositories.projects.add(projectFor(1));
+    const another = await repositories.projects.add(projectFor(1));
+    await repositories.timeEntries.add(TimeEntry.start(
+      1, project, 'Arbeit', dateTime('2026-12-07T21:00:00Z'),
+    ));
+
+    await expect(repositories.timeEntries.add(TimeEntry.start(
+      1, another, 'Neue Arbeit', time('09:10'),
+    ))).rejects.toThrow('Bitte zuerst die offene Zeit vom 07.12.2026 abschliessen');
+    expect(await repositories.timeEntries.hasOpenEntry(1, project.id)).toBe(true);
+    expect(await repositories.timeEntries.hasOpenEntry(1, another.id)).toBe(false);
+  });
+
+  it('#78 / FR-16: Änderungen an Zeiteinträgen abgeschlossener Projekte werden abgelehnt', async () => {
+    const project = await repositories.projects.add(projectFor(1));
+    const range = new TimeRange(time('09:00'), time('09:30'));
+    const entry = await repositories.timeEntries.add(new TimeEntry({
+      userId: 1, projectId: project.id, description: 'Arbeit', range,
+    }));
+    project.close();
+    await repositories.projects.update(project);
+    const moved = new TimeEntry({
+      id: entry.id, userId: 1, projectId: (await repositories.projects.add(projectFor(1))).id,
+      description: 'Geändert', range,
+    });
+
+    await expect(repositories.timeEntries.update(moved)).rejects.toThrow(BusinessRuleError);
+    await expect(repositories.timeEntries.remove(1, entry.id)).rejects.toThrow(BusinessRuleError);
+  });
+
+  it('#78 / AK-17.2: ändert Projekt und Beschreibung gemeinsam', async () => {
+    const project = await repositories.projects.add(projectFor(1));
+    const otherProject = await repositories.projects.add(projectFor(1));
+    const entry = await repositories.timeEntries.add(new TimeEntry({
+      userId: 1, projectId: project.id, description: 'Alt', range: new TimeRange(time('09:00'), time('09:30')),
+    }));
+    const updated = await repositories.timeEntries.update(new TimeEntry({
+      id: entry.id, userId: 1, projectId: otherProject.id, description: 'Neu',
+      range: new TimeRange(time('09:00'), time('09:30')),
+    }));
+
+    expect(updated.projectId).toBe(otherProject.id);
+    expect(updated.description).toBe('Neu');
+  });
+
+  it('#78 / FR-16: verhindert das Verschieben einer Zeit aus einem abgeschlossenen Projekt', async () => {
+    const project = await repositories.projects.add(projectFor(1));
+    const otherProject = await repositories.projects.add(projectFor(1));
+    const entry = await repositories.timeEntries.add(new TimeEntry({
+      userId: 1, projectId: project.id, description: 'Arbeit', range: new TimeRange(time('09:00'), time('09:30')),
+    }));
+    project.close();
+    await repositories.projects.update(project);
+
+    await expect(repositories.timeEntries.update(new TimeEntry({
+      id: entry.id, userId: 1, projectId: otherProject.id, description: 'Arbeit', range: entry.range,
+    }))).rejects.toThrow(BusinessRuleError);
+  });
+
+  it('#78 / FR-16: verhindert das Verschieben auf ein abgeschlossenes Projekt', async () => {
+    const project = await repositories.projects.add(projectFor(1));
+    const closedProject = await repositories.projects.add(projectFor(1));
+    const entry = await repositories.timeEntries.add(new TimeEntry({
+      userId: 1, projectId: project.id, description: 'Arbeit', range: new TimeRange(time('09:00'), time('09:30')),
+    }));
+    closedProject.close();
+    await repositories.projects.update(closedProject);
+
+    await expect(repositories.timeEntries.update(new TimeEntry({
+      id: entry.id, userId: 1, projectId: closedProject.id, description: 'Arbeit', range: entry.range,
+    }))).rejects.toThrow(BusinessRuleError);
+  });
+});

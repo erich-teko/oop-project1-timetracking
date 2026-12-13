@@ -30,6 +30,14 @@ export class Repositories {
     throw new Error(`${this.constructor.name} muss customers umsetzen.`);
   }
 
+  get projects() {
+    throw new Error(`${this.constructor.name} muss projects umsetzen.`);
+  }
+
+  get timeEntries() {
+    throw new Error(`${this.constructor.name} muss timeEntries umsetzen.`);
+  }
+
   /** @returns {Promise<boolean>} true, wenn die Datenablage Anfragen beantwortet */
   async isAvailable() {
     throw new Error(`${this.constructor.name} muss isAvailable() umsetzen.`);

@@ -23,6 +23,30 @@ describe('Repositories', () => {
     );
   });
 
+  it('verlangt, dass eine Unterklasse projects umsetzt', () => {
+    expect(() => new IncompleteRepositories().projects).toThrow(
+      'IncompleteRepositories muss projects umsetzen.',
+    );
+  });
+
+  it('verlangt, dass eine Unterklasse users umsetzt', () => {
+    expect(() => new IncompleteRepositories().users).toThrow(
+      'IncompleteRepositories muss users umsetzen.',
+    );
+  });
+
+  it('verlangt, dass eine Unterklasse customers umsetzt', () => {
+    expect(() => new IncompleteRepositories().customers).toThrow(
+      'IncompleteRepositories muss customers umsetzen.',
+    );
+  });
+
+  it('verlangt, dass eine Unterklasse timeEntries umsetzt', () => {
+    expect(() => new IncompleteRepositories().timeEntries).toThrow(
+      'IncompleteRepositories muss timeEntries umsetzen.',
+    );
+  });
+
   it('verlangt, dass eine Unterklasse close() umsetzt', async () => {
     await expect(new IncompleteRepositories().close()).rejects.toThrow('IncompleteRepositories muss close() umsetzen.');
   });

@@ -1,6 +1,8 @@
 import { Repositories } from './Repositories.js';
 import { InMemoryUserRepository } from './InMemoryUserRepository.js';
 import { InMemoryCustomerRepository } from './InMemoryCustomerRepository.js';
+import { InMemoryProjectRepository } from './projects/InMemoryProjectRepository.js';
+import { InMemoryTimeEntryRepository } from './timeEntries/InMemoryTimeEntryRepository.js';
 
 /**
  * Datenablage im Arbeitsspeicher für Unit-Tests und Integrationstests der API.
@@ -9,14 +11,16 @@ import { InMemoryCustomerRepository } from './InMemoryCustomerRepository.js';
 export class InMemoryRepositories extends Repositories {
   #users = new InMemoryUserRepository();
   #customers = new InMemoryCustomerRepository();
+  #projects = new InMemoryProjectRepository();
 
-  get users() {
-    return this.#users;
-  }
+  #timeEntries = new InMemoryTimeEntryRepository({
+    findProject: (userId, projectId) => this.#projects.findById(userId, projectId),
+  });
 
-  get customers() {
-    return this.#customers;
-  }
+  get users() { return this.#users; }
+  get customers() { return this.#customers; }
+  get projects() { return this.#projects; }
+  get timeEntries() { return this.#timeEntries; }
 
   async isAvailable() {
     return true;

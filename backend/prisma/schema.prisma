@@ -24,6 +24,7 @@ model User {
   username     String     @unique
   passwordHash String
   customers    Customer[]
+  projects     Project[]
 }
 
 // Kunde (L3, Klassen Customer, CompanyCustomer, PrivateCustomer und Address).
@@ -45,6 +46,39 @@ model Customer {
   country       String
   demoKey       String? @unique
   user          User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projects      Project[]
 
+  @@unique([id, userId])
   @@index([userId])
+}
+
+model Project {
+  demoKey     String?     @unique
+  id          Int         @id @default(autoincrement())
+  userId      Int
+  customerId  Int         // Kunde, dem das Projekt zugeordnet ist.
+  name        String
+  description String      @default("")
+  targetHours Int
+  status      String      @default("ACTIVE")
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  customer    Customer    @relation(fields: [customerId, userId], references: [id, userId], onDelete: Restrict)
+  timeEntries TimeEntry[]
+
+  @@unique([id, userId])
+  @@index([userId, status])
+}
+
+model TimeEntry {
+  demoKey     String?   @unique
+  id          Int       @id @default(autoincrement())
+  userId      Int
+  projectId   Int
+  description String
+  start       DateTime
+  end         DateTime?
+  project     Project   @relation(fields: [projectId, userId], references: [id, userId], onDelete: Cascade)
+
+  @@index([userId, projectId, end])
+  @@index([userId, start])
 }
