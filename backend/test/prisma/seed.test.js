@@ -34,6 +34,15 @@ describe('seedDemoData auf einer frischen Datenbank', () => {
     expect(DEMO_USER).toEqual({ id: 1, username: 'demo' });
   });
 
+  it('#78: legt die Demo-Zeit mit dem richtigen Benutzer an, ohne sie beim zweiten Seed zu verdoppeln', async () => {
+    await seedDemoData({ prisma, demoUserPassword: DEMO_USER_PASSWORD });
+    await seedDemoData({ prisma, demoUserPassword: DEMO_USER_PASSWORD });
+
+    const rows = await prisma.timeEntry.findMany({ where: { userId: DEMO_USER.id }, include: { project: true } });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ description: 'Startseite umgesetzt', project: { userId: DEMO_USER.id } });
+  });
+
   it('NFR-04: speichert das Passwort nur als bcrypt-Hash mit Kostenfaktor ab 10', async () => {
     await seedDemoData({ prisma, demoUserPassword: DEMO_USER_PASSWORD });
 

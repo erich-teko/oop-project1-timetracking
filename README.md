@@ -186,6 +186,12 @@ Die Projektdokumentation liegt im Ordner [`docs`](docs/README.md).
 
 Die Anleitung zur Installation und zum Starten des Frontends steht in der [Frontend-README](frontend/README.md).
 
+## Zeiteinträge
+
+Die Datenbank speichert Zeiteinträge mit Benutzer- und Projektbezug.
+Repository-Abfragen begrenzen den Zugriff auf den jeweiligen Benutzer.
+Die Projektverwaltung und die Erfassung über die API folgen in separaten Issues.
+
 ## KI-Vorgaben
 
 Die Vorgaben für KI-Assistenten stehen in [`AGENTS.md`](AGENTS.md).  

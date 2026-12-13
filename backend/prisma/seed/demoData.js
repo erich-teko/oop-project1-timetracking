@@ -1,4 +1,5 @@
 import bcrypt from 'bcryptjs';
+import { seedTimeEntryDemo } from './timeEntryDemo.js';
 
 /**
  * Demo-Benutzer für die lokale Entwicklung.
@@ -28,6 +29,7 @@ export async function seedDemoData({ prisma, demoUserPassword }) {
 
   await prisma.$transaction(async (transaction) => {
     await seedDemoUser(transaction, passwordHash);
+    await seedTimeEntryDemo(transaction, DEMO_USER.id);
   });
 }
 
