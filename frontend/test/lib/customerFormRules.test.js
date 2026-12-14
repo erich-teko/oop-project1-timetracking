@@ -48,7 +48,7 @@ describe("validateCustomer", () => {
     expect(validateCustomer({ ...MUSTER_AG, zip: "600" })).toEqual({ zip: "PLZ muss 4 Ziffern haben" });
   });
 
-  it("FR-09: prüft die Schweizer PLZ auch bei \"schweiz\" klein geschrieben", () => {
+  it("A-11: prüft die Schweizer PLZ auch bei \" schweiz \" klein und mit Leerzeichen am Rand", () => {
     expect(validateCustomer({ ...MUSTER_AG, zip: "600", country: " schweiz " }).zip).toBe("PLZ muss 4 Ziffern haben");
   });
 

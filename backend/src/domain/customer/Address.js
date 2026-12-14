@@ -18,7 +18,8 @@ const COUNTRY = { field: 'country', message: 'Bitte ein Land eingeben.' };
  *
  * FR-09: Strasse, PLZ, Ort und Land sind Pflicht, beim Erfassen und beim Bearbeiten.
  * Das Backend setzt kein Land von selbst. "Schweiz" ist nur im Formular vorbelegt (A-10).
- * Bei "Schweiz" hat die PLZ genau 4 Ziffern. Gross- und Kleinschreibung zählt dabei nicht (A-11).
+ * Bei "Schweiz" hat die PLZ genau 4 Ziffern. Das Land ist eine Eingabe des Benutzers,
+ * darum zählen Gross- und Kleinschreibung und Leerzeichen am Rand nicht (A-11).
  */
 export class Address {
   #street;

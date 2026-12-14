@@ -31,7 +31,7 @@ describe('Address', () => {
     expect(error.field).toBe('zip');
   });
 
-  it('A-11: prüft die Schweizer PLZ auch bei "schweiz" in Kleinbuchstaben', () => {
+  it('A-11: prüft die Schweizer PLZ auch bei " schweiz " klein und mit Leerzeichen am Rand', () => {
     const error = captureError(() => new Address({ ...LUZERN, zip: '600', country: ' schweiz ' }));
 
     expect(error.message).toBe('PLZ muss 4 Ziffern haben');

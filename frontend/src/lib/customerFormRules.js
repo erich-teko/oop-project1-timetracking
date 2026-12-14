@@ -157,7 +157,7 @@ function isBlank(value) {
   return typeof value !== "string" || value.trim() === "";
 }
 
-/** "Schweiz" gilt auch klein geschrieben oder mit Leerzeichen am Rand, wie im Backend (A-11). */
+/** Eingaben des Benutzers vergleicht das System ohne Gross- und Kleinschreibung und ohne Leerzeichen am Rand, wie im Backend (A-11). */
 function isSwitzerland(country) {
   if (typeof country !== "string") {
     return false;

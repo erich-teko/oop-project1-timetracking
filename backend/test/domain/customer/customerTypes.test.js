@@ -22,7 +22,7 @@ describe('createCustomer', () => {
     expect(customer.displayName()).toBe('Meier Hans');
   });
 
-  it.each([undefined, '', 'COMPANY', 'firma', 'constructor'])('lehnt die Art "%s" beim Feld type ab', (type) => {
+  it.each([undefined, '', 'COMPANY', 'firma', 'constructor'])('A-11: lehnt die Art "%s" beim Feld type ab, eine feste Auswahl muss genau stimmen', (type) => {
     const error = captureError(() => createCustomer({ type, userId: 1, companyName: 'Muster AG', ...ADDRESS }));
 
     expect(error).toBeInstanceOf(ValidationError);

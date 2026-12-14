@@ -813,7 +813,7 @@ Das Team bestätigt sie mit der Freigabe.
 | **A-08** | Die Sitzung läuft nach 8 Stunden ab. | NFR-05 |
 | **A-09** | Die Anmeldung wird nach 5 Fehlversuchen in 15 Minuten für 15 Minuten gesperrt. Die Zähler liegen im Speicher und gehen bei einem Neustart verloren. | FR-06 |
 | **A-10** | Beim Erfassen eines Kunden ist im Formular das Land "Schweiz" vorbelegt. Das Backend setzt kein Land von selbst, weder beim Erfassen noch beim Bearbeiten. Fehlt das Land oder ist es leer, wird nicht gespeichert. | FR-09, US-05, US-06, US-07 |
-| **A-11** | Die Prüfung der Schweizer PLZ gilt auch für "schweiz" in Kleinbuchstaben und mit Leerzeichen am Rand. | FR-09 |
+| **A-11** | Vergleicht das System einen Text, den der Benutzer eingegeben hat, zählen Gross- und Kleinschreibung und Leerzeichen am Rand nicht. Das gilt zum Beispiel für das Land "Schweiz" bei der Prüfung der PLZ, wie beim Benutzernamen (FR-02). Werte mit fester Auswahl wie die Art des Kunden müssen genau stimmen. | FR-02, FR-09 |
 | **A-12** | Nennt eine Änderung eine andere Art des Kunden, lehnt das System sie ab. Die Meldung lautet "Die Art des Kunden lässt sich nicht ändern." | US-07 |
 | **A-13** | Eine ungültige Kunden-ID und der Kunde eines anderen Benutzers ergeben dieselbe Meldung "Kunde nicht gefunden." So verrät das System nicht, ob es eine ID gibt. | NFR-06, US-07, US-09 |
 | **A-14** | Leere Pflichtfelder eines Kunden melden "Bitte einen Firmennamen eingeben.", "Bitte einen Vornamen eingeben.", "Bitte einen Nachnamen eingeben.", "Bitte eine Strasse eingeben.", "Bitte eine PLZ eingeben.", "Bitte einen Ort eingeben." und "Bitte ein Land eingeben." Ist ein Feld zu lang (A-15), lautet die Meldung "Bitte höchstens 100 Zeichen eingeben." | NFR-03, US-05, US-06, US-07 |
