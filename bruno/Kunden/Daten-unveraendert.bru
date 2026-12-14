@@ -1,0 +1,23 @@
+meta {
+  name: AK-07.2 Bisherige Daten bleiben
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{baseUrl}}/api/customers
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Muster AG liegt weiterhin in Zug, Schweiz", function () {
+    const muster = res.getBody().find((customer) => customer.displayName === "Muster AG");
+    expect(muster.city).to.equal("Zug");
+    expect(muster.country).to.equal("Schweiz");
+  });
+}

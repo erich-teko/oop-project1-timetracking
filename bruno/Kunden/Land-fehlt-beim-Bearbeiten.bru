@@ -1,0 +1,37 @@
+meta {
+  name: A-10 Land fehlt beim Bearbeiten
+  type: http
+  seq: 11
+}
+
+put {
+  url: {{baseUrl}}/api/customers/{{companyCustomerId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "type": "company",
+    "companyName": "Muster AG",
+    "street": "Bahnhofstrasse 1",
+    "zip": "6300",
+    "city": "Zug"
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.error.field: eq country
+}
+
+tests {
+  test("verlangt das Land, statt \"Schweiz\" zu setzen", function () {
+    expect(res.getBody().error.message).to.equal("Bitte ein Land eingeben.");
+  });
+}
+
+docs {
+  Das Land ist Pflicht. Das Backend setzt kein Land von selbst (A-10).
+  Die bisherigen Daten bleiben. Der nächste Eintrag zeigt das.
+}

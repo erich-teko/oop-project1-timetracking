@@ -17,6 +17,7 @@ Jeder Endpunkt hat mindestens einen Eintrag mit Tests für Status und Antwort.
 | `System` | Infoseite, Weiterleitung von `/` und Health |
 | `Fehlerfaelle` | Einheitliches Fehlerformat: unbekannte Adresse, ungültiges JSON, zu grosser und unlesbarer Inhalt |
 | `Benutzerkonto` | Registrieren, Anmelden, Abmelden und Zugriffsschutz (US-01 bis US-04) |
+| `Kunden` | Kunden erfassen, auflisten, bearbeiten und löschen (US-05 bis US-09), mit eigenem Konto |
 | `environments` | Umgebung `local` mit `baseUrl` und `userId` |
 
 Neue Pakete legen pro Fachbereich einen eigenen Ordner an, zum Beispiel `Kunden` oder `Projekte`.  
@@ -61,5 +62,7 @@ bru.setEnvVar("userId", res.body.id);
 ```
 "Registrieren" erzeugt bei jedem Lauf einen neuen Benutzernamen in der Laufzeitvariablen `username`.  
 So lässt sich der Ordner beliebig oft ausführen, ohne das Backend neu zu starten.
+Der Ordner `Kunden` macht es gleich mit `customerUsername`. Seine Liste beginnt darum immer leer.  
+Die IDs der erfassten Kunden merkt er sich in `companyCustomerId` und `privateCustomerId`.
 
 Im Frontend darf das Token nie im localStorage liegen, sonst verliert das HttpOnly-Cookie seinen Schutz.

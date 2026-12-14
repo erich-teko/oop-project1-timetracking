@@ -1,0 +1,33 @@
+meta {
+  name: AK-05.2 Firmenname leer
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/customers
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "type": "company",
+    "companyName": "",
+    "street": "Bahnhofstrasse 1",
+    "zip": "6003",
+    "city": "Luzern",
+    "country": "Schweiz"
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.error.field: eq companyName
+}
+
+tests {
+  test("meldet den fehlenden Firmennamen", function () {
+    expect(res.getBody().error.message).to.equal("Bitte einen Firmennamen eingeben.");
+  });
+}

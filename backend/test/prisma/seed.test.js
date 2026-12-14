@@ -2,6 +2,8 @@ import bcrypt from 'bcryptjs';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createPrismaClient } from '../../src/repositories/prisma/createPrismaClient.js';
 import { DEMO_USER, seedDemoData } from '../../prisma/seed/demoData.js';
+import { DEMO_CUSTOMERS } from '../../prisma/seed/customerDemo.js';
+import { CustomerMapper } from '../../src/repositories/prisma/CustomerMapper.js';
 import { createTestDatabase } from '../support/createTestDatabase.js';
 
 const DEMO_USER_PASSWORD = 'kaffeetasseblau';
@@ -26,7 +28,7 @@ describe('seedDemoData auf einer frischen Datenbank', () => {
     await database.remove();
   });
 
-  it('legt den Demo-Benutzer mit der ID 1 an, die die API bis #64 verwendet', async () => {
+  it('legt den Demo-Benutzer mit der ID 1 an', async () => {
     await seedDemoData({ prisma, demoUserPassword: DEMO_USER_PASSWORD });
 
     const user = await prisma.user.findUnique({ where: { id: 1 } });
@@ -75,5 +77,50 @@ describe('seedDemoData auf einer frischen Datenbank', () => {
       'Das Konto "demo" mit der ID 7 ist nicht der Demo-Benutzer.',
     );
     expect(await prisma.user.count()).toBe(1);
+  });
+
+  describe('Demo-Kunden', () => {
+    async function customerNames() {
+      const records = await prisma.customer.findMany({ where: { userId: DEMO_USER.id }, orderBy: { id: 'asc' } });
+      const mapper = new CustomerMapper();
+      return records.map((record) => mapper.toDomain(record).displayName());
+    }
+
+    it('AK-05.1, AK-06.1: legt "Muster AG" und "Meier Hans" als gültige Kunden des Demo-Benutzers an', async () => {
+      await seedDemoData({ prisma, demoUserPassword: DEMO_USER_PASSWORD });
+
+      expect(await customerNames()).toEqual(['Muster AG', 'Meier Hans']);
+    });
+
+    it('lässt sich mehrmals ausführen, ohne die Demo-Kunden zu verdoppeln', async () => {
+      await seedDemoData({ prisma, demoUserPassword: DEMO_USER_PASSWORD });
+      await seedDemoData({ prisma, demoUserPassword: DEMO_USER_PASSWORD });
+
+      expect(await prisma.customer.count()).toBe(DEMO_CUSTOMERS.length);
+    });
+
+    it('setzt einen bearbeiteten Demo-Kunden nicht zurück', async () => {
+      await seedDemoData({ prisma, demoUserPassword: DEMO_USER_PASSWORD });
+      await prisma.customer.update({ where: { demoKey: 'muster-ag' }, data: { city: 'Zug', zip: '6300' } });
+
+      await seedDemoData({ prisma, demoUserPassword: DEMO_USER_PASSWORD });
+
+      expect(await prisma.customer.findUnique({ where: { demoKey: 'muster-ag' } })).toMatchObject({ city: 'Zug' });
+    });
+
+    it('legt einen gelöschten Demo-Kunden wieder an', async () => {
+      await seedDemoData({ prisma, demoUserPassword: DEMO_USER_PASSWORD });
+      await prisma.customer.delete({ where: { demoKey: 'meier-hans' } });
+
+      await seedDemoData({ prisma, demoUserPassword: DEMO_USER_PASSWORD });
+
+      expect(await customerNames()).toEqual(['Muster AG', 'Meier Hans']);
+    });
+
+    it('schreibt keine Kunden, wenn das Passwort fehlt', async () => {
+      await expect(seedDemoData({ prisma, demoUserPassword: '' })).rejects.toThrow();
+
+      expect(await prisma.customer.count()).toBe(0);
+    });
   });
 });

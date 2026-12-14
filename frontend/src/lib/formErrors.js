@@ -29,3 +29,11 @@ export function formErrorsFrom(error, fieldNames) {
 
   return { [GENERAL_ERROR]: error.message };
 }
+
+/**
+ * @param {Record<string, string>} errors Ergebnis einer Prüfung, Meldung pro Feld
+ * @returns {boolean} true, wenn das Ergebnis keine Meldung enthält
+ */
+export function hasNoErrors(errors) {
+  return Object.keys(errors).length === 0;
+}
