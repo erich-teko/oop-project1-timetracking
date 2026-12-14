@@ -43,6 +43,7 @@ const REQUIRED_ADDRESS = [
 ];
 
 const TYPE_MESSAGE = "Bitte Firma oder Privatperson wählen.";
+const MISSING_FIELDS_PREFIX = "Bitte alle Pflichtfelder ausfüllen:";
 const TOO_LONG_MESSAGE = `Bitte höchstens ${MAX_TEXT_LENGTH} Zeichen eingeben.`;
 const SWISS_ZIP_PATTERN = /^\d{4}$/;
 const SWISS_ZIP_MESSAGE = "PLZ muss 4 Ziffern haben";
@@ -113,7 +114,7 @@ export function validateCustomer(values) {
   }
 
   const errors = {};
-  for (const [field, message] of [...REQUIRED_BY_TYPE.get(values.type), ...REQUIRED_ADDRESS]) {
+  for (const [field, message] of [...requiredOwnFields(values.type), ...REQUIRED_ADDRESS]) {
     if (isBlank(values[field])) {
       errors[field] = message;
     }
@@ -130,6 +131,38 @@ export function validateCustomer(values) {
   }
 
   return errors;
+}
+
+/**
+ * Sammelmeldung über dem Formular mit allen leeren Pflichtfeldern (A-14).
+ * Sie ergänzt die Meldungen bei den Feldern, damit man auf einen Blick sieht, was fehlt.
+ * Zählt nur leere Felder, nicht zu lange Texte oder eine falsche PLZ.
+ * Auch ein leeres Feld, das erst das Backend meldet, erscheint hier, weil die Meldung dieselbe ist.
+ *
+ * @param {Record<string, string>} errors Meldung pro Feld, wie validateCustomer oder formErrorsFrom sie liefern
+ * @param {string} type "company" oder "private"
+ * @param {(field: string) => string} labelOf Beschriftung eines Felds im Formular
+ * @returns {string | null} die Meldung oder null, wenn kein Pflichtfeld leer ist
+ */
+export function missingFieldsMessage(errors, type, labelOf) {
+  const labels = [];
+  for (const [field, message] of [...requiredOwnFields(type), ...REQUIRED_ADDRESS]) {
+    if (errors[field] === message) {
+      labels.push(labelOf(field));
+    }
+  }
+
+  if (labels.length === 0) {
+    return null;
+  }
+  return `${MISSING_FIELDS_PREFIX} ${labels.join(", ")}.`;
+}
+
+function requiredOwnFields(type) {
+  if (!REQUIRED_BY_TYPE.has(type)) {
+    return [];
+  }
+  return REQUIRED_BY_TYPE.get(type);
 }
 
 function ownFields(type) {

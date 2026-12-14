@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import ErrorBanner from "@/components/ErrorBanner";
 import FormField from "@/components/FormField";
+import MissingFieldsNotice from "@/components/MissingFieldsNotice";
 import { GENERAL_ERROR } from "@/lib/formErrors";
 import { submitForm } from "@/lib/submitForm";
 import {
@@ -9,6 +10,7 @@ import {
   MAX_TEXT_LENGTH,
   customerFieldNames,
   emptyCustomerValues,
+  missingFieldsMessage,
   validateCustomer,
   valuesFromCustomer,
   withCustomerType,
@@ -39,6 +41,7 @@ const FIELD_SETTINGS = new Map([
  * Ohne customer erfasst es einen neuen Kunden. Die Art ist wählbar, das Land mit "Schweiz" vorbelegt (FR-09).
  * Mit customer bearbeitet es diesen Kunden. Die Art ist dann fest (AK-07.3).
  * Jeder Fehler erscheint beim betroffenen Feld (AK-05.2, AK-06.2, NFR-03), andere über dem Formular.
+ * Sind Pflichtfelder leer, nennt eine Sammelmeldung über dem Formular alle auf einmal (A-14).
  *
  * @param {{
  *   customer?: object,
@@ -101,6 +104,7 @@ function CustomerForm({ customer, onSubmit, onSaved, onCancel }) {
       <h3 className="mb-4 text-xl font-semibold">{title}</h3>
 
       <ErrorBanner message={errors[GENERAL_ERROR]} onClose={closeGeneralError} />
+      <MissingFieldsNotice message={missingFieldsMessage(errors, values.type, labelOf)} />
 
       <form noValidate onSubmit={handleSubmit} className="grid gap-4">
         <TypeChoice
@@ -179,6 +183,10 @@ function TypeChoice({ isEditing, type, error, onChange }) {
       )}
     </fieldset>
   );
+}
+
+function labelOf(field) {
+  return FIELD_SETTINGS.get(field).label;
 }
 
 function initialValues(customer) {

@@ -5,6 +5,7 @@ import {
   MAX_TEXT_LENGTH,
   customerFieldNames,
   emptyCustomerValues,
+  missingFieldsMessage,
   validateCustomer,
   valuesFromCustomer,
   withCustomerType,
@@ -179,5 +180,61 @@ describe("Formularwerte", () => {
       "country",
     ]);
     expect(customerFieldNames("unbekannt")).toEqual(["type", "street", "zip", "city", "country"]);
+  });
+});
+
+describe("missingFieldsMessage", () => {
+  const LABELS = new Map([
+    ["companyName", "Firmenname"],
+    ["firstName", "Vorname"],
+    ["lastName", "Nachname"],
+    ["street", "Strasse"],
+    ["zip", "PLZ"],
+    ["city", "Ort"],
+    ["country", "Land"],
+  ]);
+
+  function labelOf(field) {
+    return LABELS.get(field);
+  }
+
+  it("A-14: nennt alle leeren Pflichtfelder in der Reihenfolge des Formulars", () => {
+    const errors = validateCustomer({ ...MUSTER_AG, zip: "", companyName: " " });
+
+    expect(missingFieldsMessage(errors, CUSTOMER_TYPE.COMPANY, labelOf)).toBe(
+      "Bitte alle Pflichtfelder ausfüllen: Firmenname, PLZ.",
+    );
+  });
+
+  it("A-14: nennt bei einer Privatperson Vorname und Nachname", () => {
+    const errors = validateCustomer({ ...HANS_MEIER, firstName: "", lastName: "", country: "" });
+
+    expect(missingFieldsMessage(errors, CUSTOMER_TYPE.PRIVATE, labelOf)).toBe(
+      "Bitte alle Pflichtfelder ausfüllen: Vorname, Nachname, Land.",
+    );
+  });
+
+  it("A-14: nennt nur leere Felder, nicht zu lange oder eine falsche PLZ", () => {
+    const errors = validateCustomer({ ...MUSTER_AG, zip: "600", city: "x".repeat(MAX_TEXT_LENGTH + 1) });
+
+    expect(missingFieldsMessage(errors, CUSTOMER_TYPE.COMPANY, labelOf)).toBeNull();
+  });
+
+  it("A-14: gibt ohne Fehler keine Meldung", () => {
+    expect(missingFieldsMessage({}, CUSTOMER_TYPE.COMPANY, labelOf)).toBeNull();
+  });
+
+  it("A-14: nennt auch ein leeres Feld, das erst das Backend meldet", () => {
+    const errors = { country: "Bitte ein Land eingeben." };
+
+    expect(missingFieldsMessage(errors, CUSTOMER_TYPE.COMPANY, labelOf)).toBe(
+      "Bitte alle Pflichtfelder ausfüllen: Land.",
+    );
+  });
+
+  it("A-14: gibt bei einer unbekannten Art nur die Felder der Adresse an", () => {
+    const errors = { companyName: "Bitte einen Firmennamen eingeben.", street: "Bitte eine Strasse eingeben." };
+
+    expect(missingFieldsMessage(errors, "unbekannt", labelOf)).toBe("Bitte alle Pflichtfelder ausfüllen: Strasse.");
   });
 });
