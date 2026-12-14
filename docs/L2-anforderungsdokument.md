@@ -812,7 +812,7 @@ Das Team bestätigt sie mit der Freigabe.
 | **A-07** | Der Kunde eines Projekts ist nach dem Anlegen fest. | US-10, US-11 |
 | **A-08** | Die Sitzung läuft nach 8 Stunden ab. | NFR-05 |
 | **A-09** | Die Anmeldung wird nach 5 Fehlversuchen in 15 Minuten für 15 Minuten gesperrt. Die Zähler liegen im Speicher und gehen bei einem Neustart verloren. | FR-06 |
-| **A-10** | Fehlt beim Erfassen eines Kunden das Land, gilt "Schweiz". Beim Bearbeiten ist das Land Pflicht wie alle Felder der Adresse. Ein leeres Land ist immer ein Fehler. | FR-09, US-05, US-06, US-07 |
+| **A-10** | Beim Erfassen eines Kunden ist im Formular das Land "Schweiz" vorbelegt. Das Backend setzt kein Land von selbst, weder beim Erfassen noch beim Bearbeiten. Fehlt das Land oder ist es leer, wird nicht gespeichert. | FR-09, US-05, US-06, US-07 |
 | **A-11** | Die Prüfung der Schweizer PLZ gilt auch für "schweiz" in Kleinbuchstaben und mit Leerzeichen am Rand. | FR-09 |
 | **A-12** | Nennt eine Änderung eine andere Art des Kunden, lehnt das System sie ab. Die Meldung lautet "Die Art des Kunden lässt sich nicht ändern." | US-07 |
 | **A-13** | Eine ungültige Kunden-ID und der Kunde eines anderen Benutzers ergeben dieselbe Meldung "Kunde nicht gefunden." So verrät das System nicht, ob es eine ID gibt. | NFR-06, US-07, US-09 |

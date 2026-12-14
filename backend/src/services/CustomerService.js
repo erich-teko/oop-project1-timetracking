@@ -1,5 +1,4 @@
 import { createCustomer } from '../domain/customer/customerTypes.js';
-import { SWITZERLAND } from '../domain/customer/Address.js';
 import { BusinessRuleError } from '../domain/errors/BusinessRuleError.js';
 import { NotFoundError } from '../domain/errors/NotFoundError.js';
 
@@ -51,7 +50,7 @@ export class CustomerService {
   /**
    * Erfasst einen Firmen- oder Privatkunden (US-05, US-06).
    * ID und Benutzer kommen nie aus den Eingaben (FR-01).
-   * Fehlt das Land, gilt "Schweiz" (A-10). Ein leeres Land bleibt ein Fehler.
+   * Alle Felder der Adresse sind Pflicht, auch das Land. Das Backend setzt kein Land von selbst (A-10).
    *
    * @param {number} userId angemeldeter Benutzer
    * @param {object} values Eingaben des Formulars mit type
@@ -59,14 +58,14 @@ export class CustomerService {
    * @throws {ValidationError} wenn ein Feld ungültig ist. Dann wird nichts gespeichert.
    */
   async create(userId, values) {
-    const customer = createCustomer({ ...withDefaultCountry(values), id: null, userId });
+    const customer = createCustomer({ ...values, id: null, userId });
     return this.#customerRepository.create(customer);
   }
 
   /**
    * Ändert einen Kunden (US-07).
    * Ist ein Feld ungültig, wird nichts gespeichert und die bisherigen Daten bleiben (AK-07.2).
-   * Alle Felder der Adresse sind Pflicht, auch das Land. Ein Standard gilt nur beim Erfassen (A-10).
+   * Alle Felder der Adresse sind Pflicht, auch das Land (A-10).
    *
    * @param {number} userId angemeldeter Benutzer
    * @param {number} customerId zu ändernder Kunde
@@ -120,17 +119,6 @@ export class CustomerService {
     }
     return customer;
   }
-}
-
-/**
- * A-10: Beim Erfassen gilt "Schweiz", wenn das Land fehlt.
- * Nur ein fehlendes Land wird ergänzt. Ein leeres Land prüft danach die Adresse und lehnt es ab.
- */
-function withDefaultCountry(values) {
-  if (values.country !== undefined) {
-    return values;
-  }
-  return { ...values, country: SWITZERLAND };
 }
 
 /**

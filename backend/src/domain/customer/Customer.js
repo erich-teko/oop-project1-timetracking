@@ -16,7 +16,7 @@ export class Customer {
   #address;
 
   /**
-   * @param {{ id?: number | null, userId: number, street: string, zip: string, city: string, country?: string }} values
+   * @param {{ id?: number | null, userId: number, street: string, zip: string, city: string, country: string }} values
    * @throws {ValidationError} wenn die Adresse ungültig ist
    */
   constructor({ id = null, userId, street, zip, city, country }) {

@@ -164,14 +164,15 @@ describe('Kunden-API', () => {
       expect(await response.json()).toEqual({ error: { message: 'PLZ muss 4 Ziffern haben', field: 'zip' } });
     });
 
-    it('A-10: setzt beim Erfassen "Schweiz", wenn das Land fehlt', async () => {
+    it('A-10: verlangt auch beim Erfassen das Land, 400 beim Feld country', async () => {
       const withoutCountry = { ...MUSTER_AG };
       delete withoutCountry.country;
 
       const response = await request('POST', '', { body: withoutCountry });
 
-      expect(response.status).toBe(201);
-      expect((await response.json()).country).toBe('Schweiz');
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({ error: { message: 'Bitte ein Land eingeben.', field: 'country' } });
+      expect(await listCustomers()).toEqual([]);
     });
 
     it('AK-05.4: speichert ohne Kontaktperson und UID-Nummer', async () => {

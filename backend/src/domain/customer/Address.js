@@ -1,7 +1,7 @@
 import { ValidationError } from '../errors/ValidationError.js';
 import { requiredText } from './textFields.js';
 
-/** Land mit der Regel für vierstellige PLZ (FR-09). Beim Erfassen gilt es, wenn kein Land angegeben ist (A-10). */
+/** Land mit der Regel für vierstellige PLZ (FR-09). */
 export const SWITZERLAND = 'Schweiz';
 
 /** Eine Schweizer PLZ besteht aus genau 4 Ziffern (FR-09). */
@@ -16,8 +16,8 @@ const COUNTRY = { field: 'country', message: 'Bitte ein Land eingeben.' };
 /**
  * Adresse eines Kunden als Wertobjekt (L3). Unveränderlich, ein Objekt ist nach dem Konstruktor gültig.
  *
- * FR-09: Strasse, PLZ, Ort und Land sind Pflicht, auch beim Bearbeiten (A-10).
- * "Schweiz" als Standard beim Erfassen setzt der CustomerService, nicht die Adresse.
+ * FR-09: Strasse, PLZ, Ort und Land sind Pflicht, beim Erfassen und beim Bearbeiten.
+ * Das Backend setzt kein Land von selbst. "Schweiz" ist nur im Formular vorbelegt (A-10).
  * Bei "Schweiz" hat die PLZ genau 4 Ziffern. Gross- und Kleinschreibung zählt dabei nicht (A-11).
  */
 export class Address {

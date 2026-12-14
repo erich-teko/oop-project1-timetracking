@@ -125,23 +125,16 @@ describe('CustomerService', () => {
       expect(error.field).toBe('type');
     });
 
-    it('A-10: setzt beim Erfassen "Schweiz", wenn das Land fehlt', async () => {
+    it('A-10: verlangt auch beim Erfassen das Land und setzt nicht "Schweiz"', async () => {
       const withoutCountry = { ...MUSTER_AG };
-      delete withoutCountry.country;
-
-      const saved = await service.create(USER_ID, withoutCountry);
-
-      expect(saved.address.country).toBe('Schweiz');
-    });
-
-    it('A-10: prüft beim Erfassen ohne Land die Schweizer PLZ', async () => {
-      const withoutCountry = { ...MUSTER_AG, zip: '600' };
       delete withoutCountry.country;
 
       const error = await captureAsyncError(() => service.create(USER_ID, withoutCountry));
 
-      expect(error.field).toBe('zip');
-      expect(error.message).toBe('PLZ muss 4 Ziffern haben');
+      expect(error).toBeInstanceOf(ValidationError);
+      expect(error.field).toBe('country');
+      expect(error.message).toBe('Bitte ein Land eingeben.');
+      expect(await service.list(USER_ID)).toEqual([]);
     });
 
     it('A-10: lehnt beim Erfassen ein leeres Land ab', async () => {

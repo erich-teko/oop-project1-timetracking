@@ -9,7 +9,7 @@
 /** Arten von Kunden, wie die API sie kennt. */
 export const CUSTOMER_TYPE = Object.freeze({ COMPANY: "company", PRIVATE: "private" });
 
-/** Vorbelegtes Land im Formular (FR-09). */
+/** Vorbelegtes Land im Formular (FR-09, A-10). Nur hier, das Backend setzt kein Land von selbst. */
 export const DEFAULT_COUNTRY = "Schweiz";
 
 /** Höchstlänge jedes Textfelds, ohne Leerzeichen am Rand, wie im Backend (A-15). */
