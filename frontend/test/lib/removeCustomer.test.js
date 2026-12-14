@@ -60,24 +60,4 @@ describe("removeCustomer", () => {
 
     expect(reload).toHaveBeenCalledTimes(1);
   });
-
-  it("US-09: wirft nicht, wenn das Neuladen scheitert, damit die Seite die Knöpfe wieder freigibt", async () => {
-    const remove = vi.fn().mockResolvedValue(undefined);
-    const reload = vi.fn().mockRejectedValue(new TypeError("Failed to fetch"));
-
-    const outcome = await removeCustomer({ customer: MUSTER_AG, remove, reload });
-
-    expect(outcome.error).toBe("Ein unerwarteter Fehler ist aufgetreten. Bitte später erneut versuchen.");
-  });
-
-  it("AK-09.2: behält die Meldung des Löschens, wenn danach auch das Neuladen scheitert", async () => {
-    const remove = vi.fn().mockRejectedValue(
-      new ApiError("Kunde hat noch Projekte und kann nicht gelöscht werden", { status: 409 }),
-    );
-    const reload = vi.fn().mockRejectedValue(new TypeError("Failed to fetch"));
-
-    const outcome = await removeCustomer({ customer: MUSTER_AG, remove, reload });
-
-    expect(outcome.error).toBe("Kunde hat noch Projekte und kann nicht gelöscht werden");
-  });
 });

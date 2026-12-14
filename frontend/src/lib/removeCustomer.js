@@ -11,9 +11,8 @@ import { GENERAL_ERROR, formErrorsFrom } from "./formErrors.js";
  * Die Seite gibt die Knöpfe erst danach wieder frei. Sonst stünde der gelöschte Kunde
  * bis zum Neuladen noch da und liesse sich ein zweites Mal löschen.
  *
- * Der Ablauf wirft nie. Scheitert das Neuladen, kommt eine Meldung zurück.
- * So gibt die Seite die Knöpfe in jedem Fall wieder frei.
- * Die Meldung des Löschens hat Vorrang, weil sie für den Benutzer wichtiger ist.
+ * reload() ist mutate() von SWR und wirft nicht. Scheitert das Neuladen, legt SWR den Fehler
+ * in useCustomers() ab, und die Seite zeigt ihn anstelle der Liste. Darum braucht es hier kein catch.
  *
  * @param {{
  *   customer: { id: number },
@@ -30,13 +29,7 @@ export async function removeCustomer({ customer, remove, reload }) {
     error = formErrorsFrom(caught, [])[GENERAL_ERROR];
   }
 
-  try {
-    await reload();
-  } catch (caught) {
-    if (error === null) {
-      error = formErrorsFrom(caught, [])[GENERAL_ERROR];
-    }
-  }
+  await reload();
 
   return { error };
 }
