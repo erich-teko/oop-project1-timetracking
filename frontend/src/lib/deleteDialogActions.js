@@ -7,6 +7,10 @@
  *
  * Den Wechsel auf "geschlossen" meldet Base UI über onOpenChange. Darum geht er hier über changeOpen().
  *
+ * Die Tests prüfen nur diese Funktionen: Wer changeOpen(false) aufruft, löscht nichts.
+ * Dass Base UI bei "Abbrechen", Escape und einem Klick daneben wirklich changeOpen(false) aufruft,
+ * prüfen sie nicht, weil die Tests ohne DOM laufen. Das ist im Browser durchgeklickt.
+ *
  * @param {{
  *   customer: object,
  *   onConfirm: (customer: object) => void,

@@ -1,6 +1,10 @@
 import { ValidationError } from '../errors/ValidationError.js';
 
-/** Höchstlänge jedes Textfelds eines Kunden, gezählt ohne Leerzeichen am Rand (A-15). */
+/**
+ * Höchstlänge jedes Textfelds eines Kunden, gezählt ohne Leerzeichen am Rand (A-15).
+ * Derselbe Wert steht als Eingabehilfe in frontend/src/lib/customerFormRules.js.
+ * Ändert er sich, müssen beide Stellen gleich nachgeführt werden.
+ */
 export const MAX_TEXT_LENGTH = 100;
 
 const TOO_LONG_MESSAGE = `Bitte höchstens ${MAX_TEXT_LENGTH} Zeichen eingeben.`;
@@ -49,8 +53,9 @@ export function optionalText(value, { field, message }) {
 }
 
 /**
- * A-15: Ein Textfeld hat höchstens MAX_TEXT_LENGTH Zeichen.
- * Gezählt wird wie bei maxLength im Browser, damit Eingabehilfe und Backend gleich zählen.
+ * A-15: Ein Textfeld hat höchstens MAX_TEXT_LENGTH Zeichen, gezählt nach dem Entfernen der Leerzeichen am Rand.
+ * Gezählt wird mit String.length, also in UTF-16-Einheiten wie bei maxLength im Browser.
+ * Anders als hier zählt maxLength die Leerzeichen am Rand mit. Das Formular nimmt darum nie mehr an als das Backend.
  */
 function withinMaxLength(trimmed, field) {
   if (trimmed.length > MAX_TEXT_LENGTH) {

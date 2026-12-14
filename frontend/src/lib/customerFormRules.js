@@ -12,7 +12,10 @@ export const CUSTOMER_TYPE = Object.freeze({ COMPANY: "company", PRIVATE: "priva
 /** Vorbelegtes Land im Formular (FR-09, A-10). Nur hier, das Backend setzt kein Land von selbst. */
 export const DEFAULT_COUNTRY = "Schweiz";
 
-/** Höchstlänge jedes Textfelds, ohne Leerzeichen am Rand, wie im Backend (A-15). */
+/**
+ * Höchstlänge jedes Textfelds, ohne Leerzeichen am Rand (A-15).
+ * Spiegelt MAX_TEXT_LENGTH in backend/src/domain/customer/textFields.js. Beide Werte müssen gleich bleiben.
+ */
 export const MAX_TEXT_LENGTH = 100;
 
 const ADDRESS_FIELDS = ["street", "zip", "city", "country"];
@@ -45,6 +48,7 @@ const REQUIRED_ADDRESS = [
 const TYPE_MESSAGE = "Bitte Firma oder Privatperson wählen.";
 const MISSING_FIELDS_PREFIX = "Bitte alle Pflichtfelder ausfüllen:";
 const TOO_LONG_MESSAGE = `Bitte höchstens ${MAX_TEXT_LENGTH} Zeichen eingeben.`;
+/** Spiegelt die Schweizer PLZ-Regel aus backend/src/domain/customer/Address.js (FR-09). Beide gleich halten. */
 const SWISS_ZIP_PATTERN = /^\d{4}$/;
 const SWISS_ZIP_MESSAGE = "PLZ muss 4 Ziffern haben";
 

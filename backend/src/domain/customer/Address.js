@@ -4,7 +4,10 @@ import { requiredText } from './textFields.js';
 /** Land mit der Regel für vierstellige PLZ (FR-09). */
 export const SWITZERLAND = 'Schweiz';
 
-/** Eine Schweizer PLZ besteht aus genau 4 Ziffern (FR-09). */
+/**
+ * Eine Schweizer PLZ besteht aus genau 4 Ziffern (FR-09).
+ * Regel und Meldung stehen als Eingabehilfe auch in frontend/src/lib/customerFormRules.js. Beide gleich halten.
+ */
 const SWISS_ZIP_PATTERN = /^\d{4}$/;
 const SWISS_ZIP_MESSAGE = 'PLZ muss 4 Ziffern haben';
 
