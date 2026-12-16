@@ -99,7 +99,6 @@ Weitere Regeln:
 - Format: Conventional Commits auf Deutsch, `<typ>(<bereich>): <beschreibung>`. Typen: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`.
 - Die Nachricht nennt die betroffenen IDs, zum Beispiel `feat(zeiterfassung): Zeit stoppen (US-15, FR-19)`.
 - Nachbesserungen gehören in den bestehenden Commit, nicht in einen neuen "Fix"-Commit. Vor dem Push mit `git commit --fixup` und `git rebase --autosquash`.
-- Ist der Branch schon gepusht, braucht das Umschreiben einen Force-Push. Dafür vorher im Team nachfragen und `--force-with-lease` verwenden.
 - Keine `Co-Authored-By`-Zeile und kein anderer KI-Vermerk in Commits. Der KI-Einsatz steht im KI-Logbuch.
 - Nie Geheimnisse committen: keine `.env`, keine Passwörter, keine Schlüssel, keine Datenbankdatei.
 

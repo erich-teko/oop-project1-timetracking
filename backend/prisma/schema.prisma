@@ -20,7 +20,31 @@ datasource db {
 // Darum speichert das Repository den Benutzernamen in Kleinbuchstaben (Wertobjekt Username aus #64).
 // Den Test dazu bringt #64 mit.
 model User {
-  id           Int    @id @default(autoincrement())
-  username     String @unique
+  id           Int        @id @default(autoincrement())
+  username     String     @unique
   passwordHash String
+  customers    Customer[]
+}
+
+// Kunde (L3, Klassen Customer, CompanyCustomer, PrivateCustomer und Address).
+// Eine Tabelle für beide Arten. type ("company" oder "private") sagt dem Mapper, welche Klasse er erzeugt.
+// Die Felder der anderen Art bleiben leer (NULL). Die Pflichtfelder prüft die Domäne, nicht die Datenbank.
+// demoKey kennzeichnet die Demo-Kunden aus dem Seed, damit er sie nicht verdoppelt. Sonst bleibt er leer.
+model Customer {
+  id            Int     @id @default(autoincrement())
+  userId        Int
+  type          String
+  companyName   String?
+  contactPerson String?
+  uidNumber     String?
+  firstName     String?
+  lastName      String?
+  street        String
+  zip           String
+  city          String
+  country       String
+  demoKey       String? @unique
+  user          User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

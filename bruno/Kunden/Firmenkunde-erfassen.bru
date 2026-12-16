@@ -1,0 +1,49 @@
+meta {
+  name: AK-05.1 Firmenkunde erfassen
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/customers
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "type": "company",
+    "companyName": "Muster AG",
+    "street": "Bahnhofstrasse 1",
+    "zip": "6003",
+    "city": "Luzern",
+    "country": "Schweiz"
+  }
+}
+
+script:post-response {
+  bru.setVar("companyCustomerId", res.body.id);
+}
+
+assert {
+  res.status: eq 201
+}
+
+tests {
+  test("erscheint als Muster AG", function () {
+    expect(res.getBody().displayName).to.equal("Muster AG");
+  });
+
+  test("speichert ohne Kontaktperson und UID-Nummer (AK-05.4)", function () {
+    expect(res.getBody().contactPerson).to.equal("");
+    expect(res.getBody().uidNumber).to.equal("");
+  });
+
+  test("gibt die ID des Benutzers nicht heraus", function () {
+    expect(res.getBody()).to.not.have.property("userId");
+  });
+}
+
+docs {
+  Speichert die ID in der Laufzeitvariablen `companyCustomerId`.
+}

@@ -1,0 +1,33 @@
+meta {
+  name: AK-05.3 PLZ mit 3 Ziffern
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/customers
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "type": "company",
+    "companyName": "Muster AG",
+    "street": "Bahnhofstrasse 1",
+    "zip": "600",
+    "city": "Luzern",
+    "country": "Schweiz"
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.error.field: eq zip
+}
+
+tests {
+  test("meldet die Schweizer PLZ", function () {
+    expect(res.getBody().error.message).to.equal("PLZ muss 4 Ziffern haben");
+  });
+}

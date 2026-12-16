@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  hasNoErrors,
-  validateLogin,
-  validateRegistration,
-} from "../../src/lib/authFormRules.js";
+import { validateLogin, validateRegistration } from "../../src/lib/authFormRules.js";
+import { hasNoErrors } from "../../src/lib/formErrors.js";
 
 const VALID_USERNAME = "anna.muster";
 const VALID_PASSWORD = "kaffeetasseblau";

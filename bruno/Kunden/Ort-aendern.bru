@@ -1,0 +1,28 @@
+meta {
+  name: AK-07.1 Ort ändern
+  type: http
+  seq: 9
+}
+
+put {
+  url: {{baseUrl}}/api/customers/{{companyCustomerId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "type": "company",
+    "companyName": "Muster AG",
+    "street": "Bahnhofstrasse 1",
+    "zip": "6300",
+    "city": "Zug",
+    "country": "Schweiz"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.city: eq Zug
+  res.body.zip: eq "6300"
+}
