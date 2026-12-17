@@ -818,6 +818,7 @@ Das Team bestätigt sie mit der Freigabe.
 | **A-13** | Eine ungültige Kunden-ID und der Kunde eines anderen Benutzers ergeben dieselbe Meldung "Kunde nicht gefunden." So verrät das System nicht, ob es eine ID gibt. | NFR-06, US-07, US-09 |
 | **A-14** | Leere Pflichtfelder eines Kunden melden "Bitte einen Firmennamen eingeben.", "Bitte einen Vornamen eingeben.", "Bitte einen Nachnamen eingeben.", "Bitte eine Strasse eingeben.", "Bitte eine PLZ eingeben.", "Bitte einen Ort eingeben." und "Bitte ein Land eingeben." Ist ein Feld zu lang (A-15), lautet die Meldung "Bitte höchstens 100 Zeichen eingeben." Zusätzlich nennt das Formular über den Feldern alle leeren Pflichtfelder auf einmal, zum Beispiel "Bitte alle Pflichtfelder ausfüllen: Firmenname, PLZ." | NFR-03, US-05, US-06, US-07 |
 | **A-15** | Jedes Textfeld eines Kunden hat höchstens 100 Zeichen, ohne Leerzeichen am Rand. Für die UID-Nummer gibt es kein vorgeschriebenes Format. | FR-07, FR-08, FR-09 |
+| **A-16** | Die Oberfläche hat ein helles und ein dunkles Theme. Ein Knopf wechselt zwischen beiden. Die letzte Wahl liegt lokal im Browser. Ohne gespeicherte Wahl gilt die Einstellung des Betriebssystems. Das Theme ist eine optionale Ergänzung und kein Abnahmekriterium. | – |
 
 ---
 
