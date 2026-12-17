@@ -819,6 +819,7 @@ Das Team bestätigt sie mit der Freigabe.
 | **A-14** | Leere Pflichtfelder eines Kunden melden "Bitte einen Firmennamen eingeben.", "Bitte einen Vornamen eingeben.", "Bitte einen Nachnamen eingeben.", "Bitte eine Strasse eingeben.", "Bitte eine PLZ eingeben.", "Bitte einen Ort eingeben." und "Bitte ein Land eingeben." Ist ein Feld zu lang (A-15), lautet die Meldung "Bitte höchstens 100 Zeichen eingeben." Zusätzlich nennt das Formular über den Feldern alle leeren Pflichtfelder auf einmal, zum Beispiel "Bitte alle Pflichtfelder ausfüllen: Firmenname, PLZ." | NFR-03, US-05, US-06, US-07 |
 | **A-15** | Jedes Textfeld eines Kunden hat höchstens 100 Zeichen, ohne Leerzeichen am Rand. Für die UID-Nummer gibt es kein vorgeschriebenes Format. | FR-07, FR-08, FR-09 |
 | **A-16** | Die Oberfläche hat ein helles und ein dunkles Theme. Ein Knopf wechselt zwischen beiden. Die letzte Wahl liegt lokal im Browser. Ohne gespeicherte Wahl gilt die Einstellung des Betriebssystems. Das Theme ist eine optionale Ergänzung und kein Abnahmekriterium. | – |
+| **A-17** | Die Oberfläche zeigt neben dem Knopf für das Theme, ob die API erreichbar ist: ein grüner Leuchtpunkt mit "Online" oder ein roter mit "Offline". Die Anzeige ist auch vor der Anmeldung sichtbar. Sie prüft die API alle 10 Sekunden von selbst. Ist die Datenbank nicht erreichbar, gilt das auch als "Offline". Die Anzeige ist eine optionale Ergänzung und kein Abnahmekriterium. | NFR-03 |
 
 ---
 
