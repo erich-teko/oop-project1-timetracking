@@ -49,6 +49,7 @@ export class Project {
   }
 
   close() {
+    // FR-15 (US-12): Der ProjectService aus #60 prüft vor dem Abschluss offene Zeiteinträge.
     this.#status = PROJECT_STATUS.CLOSED;
   }
 }
