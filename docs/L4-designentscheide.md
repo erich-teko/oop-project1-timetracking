@@ -118,7 +118,7 @@ Wir verwenden [SWR](https://swr.vercel.app) von Vercel als Fetcher im Frontend.
 ### Im Code
 
 - `frontend/src/hooks/useSession.js`
-- `frontend/src/components/ApiConnectionTest.jsx`
+- `frontend/src/hooks/useApiStatus.js`
 - `frontend/src/api/client.js`
 
 ---
