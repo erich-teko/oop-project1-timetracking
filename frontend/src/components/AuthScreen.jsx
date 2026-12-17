@@ -1,4 +1,5 @@
 import { useState } from "react";
+import ApiStatus from "@/components/ApiStatus";
 import ErrorBanner from "@/components/ErrorBanner";
 import ThemeToggle from "@/components/ThemeToggle";
 import LoginPage from "@/pages/LoginPage";
@@ -12,14 +13,15 @@ const REGISTER = "register";
  * auf Wunsch die Registrierung.
  *
  * @param {{ sessionError?: Error, onSignIn: (user: object) => void }} props
- *   sessionError: Fehler bei der Prüfung der Sitzung, zum Beispiel Backend nicht erreichbar
+ *   sessionError: Fehler bei der Prüfung der Sitzung. Ist nur die API nicht erreichbar,
+ *   zeigt das schon ApiStatus mit "Offline". Dann erscheint keine zusätzliche Meldung.
  */
 function AuthScreen({ sessionError, onSignIn }) {
   const [view, setView] = useState(LOGIN);
   const [isSessionErrorClosed, setIsSessionErrorClosed] = useState(false);
 
   let sessionErrorMessage = null;
-  if (sessionError && !isSessionErrorClosed) {
+  if (sessionError && !sessionError.isUnreachable && !isSessionErrorClosed) {
     sessionErrorMessage = sessionError.message;
   }
 
@@ -32,7 +34,8 @@ function AuthScreen({ sessionError, onSignIn }) {
 
   return (
     <>
-      <div className="mb-6 flex justify-end">
+      <div className="mb-6 flex items-center justify-end gap-2">
+        <ApiStatus />
         <ThemeToggle />
       </div>
       <ErrorBanner

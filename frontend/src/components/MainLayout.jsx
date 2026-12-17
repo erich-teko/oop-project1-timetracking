@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import ApiConnectionTest from "@/components/ApiConnectionTest";
+import ApiStatus from "@/components/ApiStatus";
 import ErrorBanner from "@/components/ErrorBanner";
 import ThemeToggle from "@/components/ThemeToggle";
 import { GENERAL_ERROR, formErrorsFrom } from "@/lib/formErrors";
@@ -53,6 +53,7 @@ function MainLayout({ onLogout }) {
       <div className="mb-6 flex items-center justify-between gap-4">
         <h1 className="text-3xl font-bold">Freelancer Zeiterfassung</h1>
         <div className="flex items-center gap-2">
+          <ApiStatus />
           <ThemeToggle />
           <Button variant="outline" disabled={isLoggingOut} onClick={handleLogout}>
             <LogOut aria-hidden="true" data-icon="inline-start" />
@@ -62,8 +63,6 @@ function MainLayout({ onLogout }) {
       </div>
 
       <ErrorBanner message={logoutError} onClose={() => setLogoutError(null)} />
-
-      <ApiConnectionTest />
 
       <nav className="mb-8 flex flex-wrap gap-3">
         {pages.map((page) => (

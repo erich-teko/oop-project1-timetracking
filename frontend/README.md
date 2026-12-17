@@ -26,7 +26,7 @@ Die Datei `.env.example` als `.env.local` kopieren.
 ## Frontend starten
 
 Zuerst das Backend starten, wie im [Haupt-README](../README.md#installation-und-start) beschrieben.  
-Ohne Backend zeigt die Anmeldeseite die Meldung, dass die API nicht erreichbar ist.
+Ohne Backend zeigt die Anmeldeseite oben rechts "Offline".
 
 Danach im Ordner `frontend`:
 
@@ -87,6 +87,13 @@ Die letzte Wahl liegt im `localStorage` des Browsers und gilt nach dem Neuladen 
 Ohne gespeicherte Wahl gilt die Einstellung des Betriebssystems.  
 Die Logik steht in `src/lib/theme.js`, die Farben stehen in `src/index.css` unter `:root` und `.dark`.
 
+## Status der API
+
+Neben dem Knopf für das Theme steht ein grüner Leuchtpunkt mit "Online" oder ein roter mit "Offline" (A-17).  
+Er ist auch auf der Anmeldeseite sichtbar.  
+Die App fragt dafür alle 10 Sekunden `GET /api/health` ab. "Offline" erscheint auch, wenn nur die Datenbank fehlt.  
+Die Abfrage steht in `src/hooks/useApiStatus.js`, die Anzeige in `src/components/ApiStatus.jsx`.
+
 ## Konfiguration
 
 Die Variable `VITE_API_BASE_URL` legt den API-Pfad fest.
@@ -112,8 +119,8 @@ npm test
 - Vier React-Seiten mit Navigation, nur mit Anmeldung sichtbar
 - Zentraler API-Client
 - Zentrale Fehleranzeige
-- API-Testkomponente mit Lade-, Erfolgs- und Fehleranzeige
-- SWR für die Sitzung, die Kundenliste und den manuellen API-Verbindungstest
+- Automatische Anzeige "Online" oder "Offline" für die Verbindung zur API
+- SWR für die Sitzung, die Kundenliste und den Status der API
 
 Projekte, Zeiten und Auswertungen zeigen noch Platzhalter.  
 API-Client, Formularprüfungen, Fehlerzuordnung und Seiten werden mit Vitest getestet.
