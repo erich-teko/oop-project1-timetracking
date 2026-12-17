@@ -112,6 +112,10 @@ Die InMemory-Variante gibt nie dasselbe Objekt heraus, das sie speichert, sonder
 Sonst würde ein Test eine Änderung sehen, die nie gespeichert wurde.  
 `InMemoryUserRepository` darf das gespeicherte Objekt herausgeben, weil `User` unveränderlich ist.
 
+Die `TimeEntry`-Repositories verhalten sich beim Start gleich. `add()` liefert `{ entry, previousEntry }`.
+
+`previousEntry` ist `null`, wenn keine laufende Zeit betroffen war. Andernfalls enthält es die Aktion (`stopped` oder `discarded`) und den betroffenen Eintrag.
+
 Die Prisma-Variante filtert jede Abfrage nach `userId` (FR-01).  
 Ändern und Löschen laufen über `updateMany` und `deleteMany`, weil die Bedingung neben der ID auch den Benutzer enthält.  
 Die Anzahl betroffener Zeilen zeigt, ob der Eintrag da war:

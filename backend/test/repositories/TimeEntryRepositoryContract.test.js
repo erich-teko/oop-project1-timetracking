@@ -54,7 +54,10 @@ describe.each(['InMemory', 'Prisma'])('Repository-Vertrag mit %s (#78)', (backen
 
   it('#78 / NFR-06: mappt Zeiteinträge und begrenzt Lesen und Bearbeiten auf ihren Besitzer', async () => {
     const project = await repositories.projects.add(projectFor(1));
-    const entry = await repositories.timeEntries.add(TimeEntry.start(1, project, 'Arbeit', time('08:00')));
+    const { entry, previousEntry } = await repositories.timeEntries.add(
+      TimeEntry.start(1, project, 'Arbeit', time('08:00')),
+    );
+    expect(previousEntry).toBeNull();
     expect((await repositories.timeEntries.findById(1, entry.id)).range.start).toEqual(time('08:00'));
     expect(await repositories.timeEntries.findById(2, entry.id)).toBeNull();
     expect(await repositories.timeEntries.list(2)).toEqual([]);
@@ -78,11 +81,16 @@ describe.each(['InMemory', 'Prisma'])('Repository-Vertrag mit %s (#78)', (backen
   it('#78 / FR-20 / AK-14.2: stoppt die bisherige Zeit beim Start einer weiteren Zeit am selben Tag', async () => {
     const project = await repositories.projects.add(projectFor(1));
     const another = await repositories.projects.add(projectFor(1));
-    const entry = await repositories.timeEntries.add(TimeEntry.start(1, project, 'Arbeit', time('09:00')));
-    const next = await repositories.timeEntries.add(TimeEntry.start(1, another, 'Neue Arbeit', time('09:10')));
+    const { entry } = await repositories.timeEntries.add(TimeEntry.start(1, project, 'Arbeit', time('09:00')));
+    const { entry: next, previousEntry } = await repositories.timeEntries.add(
+      TimeEntry.start(1, another, 'Neue Arbeit', time('09:10')),
+    );
     const stopped = await repositories.timeEntries.findById(1, entry.id);
     expect(stopped.range.end).toEqual(time('09:10'));
     expect(next.isOpen()).toBe(true);
+    expect(previousEntry.action).toBe('stopped');
+    expect(previousEntry.entry.id).toBe(entry.id);
+    expect(previousEntry.entry.range.end).toEqual(time('09:10'));
     expect(await repositories.timeEntries.hasOpenEntry(1, project.id)).toBe(false);
     expect(await repositories.timeEntries.hasOpenEntry(1, another.id)).toBe(true);
   });
@@ -105,18 +113,26 @@ describe.each(['InMemory', 'Prisma'])('Repository-Vertrag mit %s (#78)', (backen
   it('#78 / FR-19 / AK-14.5: verwirft die bisherige Zeit, wenn sie unter einer Minute dauerte', async () => {
     const project = await repositories.projects.add(projectFor(1));
     const another = await repositories.projects.add(projectFor(1));
-    const entry = await repositories.timeEntries.add(TimeEntry.start(1, project, 'Arbeit', time('09:00')));
+    const { entry } = await repositories.timeEntries.add(TimeEntry.start(1, project, 'Arbeit', time('09:00')));
 
-    await repositories.timeEntries.add(TimeEntry.start(1, another, 'Neue Arbeit', time('09:00')));
+    const { entry: next, previousEntry } = await repositories.timeEntries.add(
+      TimeEntry.start(1, another, 'Neue Arbeit', time('09:00')),
+    );
 
     expect(await repositories.timeEntries.findById(1, entry.id)).toBeNull();
+    expect(previousEntry.action).toBe('discarded');
+    expect(previousEntry.entry.id).toBe(entry.id);
+    expect(previousEntry.entry.description).toBe('Arbeit');
+    expect(next.isOpen()).toBe(true);
     expect(await repositories.timeEntries.hasOpenEntry(1, another.id)).toBe(true);
   });
 
   it('#78 / FR-20: verhindert, dass eine Änderung eine zweite offene Zeit erzeugt', async () => {
     const project = await repositories.projects.add(projectFor(1));
     const another = await repositories.projects.add(projectFor(1));
-    const first = await repositories.timeEntries.add(TimeEntry.start(1, project, 'Erste Zeit', time('09:00')));
+    const { entry: first } = await repositories.timeEntries.add(
+      TimeEntry.start(1, project, 'Erste Zeit', time('09:00')),
+    );
     await repositories.timeEntries.add(TimeEntry.start(1, another, 'Zweite Zeit', time('09:10')));
 
     await expect(repositories.timeEntries.update(new TimeEntry({
@@ -142,7 +158,7 @@ describe.each(['InMemory', 'Prisma'])('Repository-Vertrag mit %s (#78)', (backen
   it('#78 / FR-16: Änderungen an Zeiteinträgen abgeschlossener Projekte werden abgelehnt', async () => {
     const project = await repositories.projects.add(projectFor(1));
     const range = new TimeRange(time('09:00'), time('09:30'));
-    const entry = await repositories.timeEntries.add(new TimeEntry({
+    const { entry } = await repositories.timeEntries.add(new TimeEntry({
       userId: 1, projectId: project.id, description: 'Arbeit', range,
     }));
     project.close();
@@ -159,7 +175,7 @@ describe.each(['InMemory', 'Prisma'])('Repository-Vertrag mit %s (#78)', (backen
   it('#78 / AK-17.2: ändert Projekt und Beschreibung gemeinsam', async () => {
     const project = await repositories.projects.add(projectFor(1));
     const otherProject = await repositories.projects.add(projectFor(1));
-    const entry = await repositories.timeEntries.add(new TimeEntry({
+    const { entry } = await repositories.timeEntries.add(new TimeEntry({
       userId: 1, projectId: project.id, description: 'Alt', range: new TimeRange(time('09:00'), time('09:30')),
     }));
     const updated = await repositories.timeEntries.update(new TimeEntry({
@@ -174,7 +190,7 @@ describe.each(['InMemory', 'Prisma'])('Repository-Vertrag mit %s (#78)', (backen
   it('#78 / FR-16: verhindert das Verschieben einer Zeit aus einem abgeschlossenen Projekt', async () => {
     const project = await repositories.projects.add(projectFor(1));
     const otherProject = await repositories.projects.add(projectFor(1));
-    const entry = await repositories.timeEntries.add(new TimeEntry({
+    const { entry } = await repositories.timeEntries.add(new TimeEntry({
       userId: 1, projectId: project.id, description: 'Arbeit', range: new TimeRange(time('09:00'), time('09:30')),
     }));
     project.close();
@@ -188,7 +204,7 @@ describe.each(['InMemory', 'Prisma'])('Repository-Vertrag mit %s (#78)', (backen
   it('#78 / FR-16: verhindert das Verschieben auf ein abgeschlossenes Projekt', async () => {
     const project = await repositories.projects.add(projectFor(1));
     const closedProject = await repositories.projects.add(projectFor(1));
-    const entry = await repositories.timeEntries.add(new TimeEntry({
+    const { entry } = await repositories.timeEntries.add(new TimeEntry({
       userId: 1, projectId: project.id, description: 'Arbeit', range: new TimeRange(time('09:00'), time('09:30')),
     }));
     closedProject.close();

@@ -25,13 +25,17 @@ export class InMemoryTimeEntryRepository {
     return [...this.#rows.values()].some((row) => row.userId === userId && row.projectId === projectId && row.isOpen());
   }
 
+  /**
+   * @param {TimeEntry} entry
+   * @returns {Promise<{ entry: TimeEntry, previousEntry: { action: 'stopped' | 'discarded', entry: TimeEntry } | null }>}
+   */
   async add(entry) {
     return this.#serialize(async () => {
       await this.#requireActiveProject(entry.userId, entry.projectId);
-      if (entry.isOpen()) await this.#stopExistingOpenEntry(entry);
+      const previousEntry = entry.isOpen() ? await this.#stopExistingOpenEntry(entry) : null;
       const id = this.#nextId++;
       this.#rows.set(id, copy(entry, id));
-      return copy(entry, id);
+      return { entry: copy(entry, id), previousEntry };
     });
   }
 
@@ -60,11 +64,16 @@ export class InMemoryTimeEntryRepository {
 
   async #stopExistingOpenEntry(entry) {
     const current = [...this.#rows.values()].find((row) => row.userId === entry.userId && row.isOpen());
-    if (!current) return;
+    if (!current) return null;
     await this.#requireActiveProject(current.userId, current.projectId);
     const shouldSave = current.stopForNewEntry(entry);
-    if (shouldSave) this.#rows.set(current.id, copy(current));
-    else this.#rows.delete(current.id);
+    if (shouldSave) {
+      const stopped = copy(current);
+      this.#rows.set(current.id, stopped);
+      return { action: 'stopped', entry: stopped };
+    }
+    this.#rows.delete(current.id);
+    return { action: 'discarded', entry: current };
   }
 
   #requireNoOtherOpenEntry(entry) {

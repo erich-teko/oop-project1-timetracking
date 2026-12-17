@@ -28,14 +28,24 @@ export class PrismaTimeEntryRepository {
     return (await this.#prisma.timeEntry.count({ where: { userId, projectId, end: null } })) > 0;
   }
 
+  /**
+   * @param {TimeEntry} entry
+   * @returns {Promise<{ entry: TimeEntry, previousEntry: { action: 'stopped' | 'discarded', entry: TimeEntry } | null }>}
+   */
   async add(entry) {
     const data = this.#mapper.toPersistence(entry);
-    const row = await this.#prisma.$transaction(async (db) => {
+    const result = await this.#prisma.$transaction(async (db) => {
       await requireActiveProject(db, entry.userId, entry.projectId, this.#projectMapper);
-      if (entry.isOpen()) await stopExistingOpenEntry(db, entry, this.#mapper, this.#projectMapper);
-      return db.timeEntry.create({ data });
+      const previousEntry = entry.isOpen()
+        ? await stopExistingOpenEntry(db, entry, this.#mapper, this.#projectMapper)
+        : null;
+      const row = await db.timeEntry.create({ data });
+      return { row, previousEntry };
     });
-    return this.#mapper.toDomain(row);
+    return {
+      entry: this.#mapper.toDomain(result.row),
+      previousEntry: result.previousEntry,
+    };
   }
 
   async update(entry) {
@@ -76,13 +86,14 @@ async function requireActiveProject(db, userId, id, projectMapper) {
 
 async function stopExistingOpenEntry(db, entry, entryMapper, projectMapper) {
   const row = await db.timeEntry.findFirst({ where: { userId: entry.userId, end: null } });
-  if (!row) return;
+  if (!row) return null;
   await requireActiveProject(db, row.userId, row.projectId, projectMapper);
   const current = entryMapper.toDomain(row);
   const shouldSave = current.stopForNewEntry(entry);
   if (shouldSave) {
     await db.timeEntry.update({ where: { id: current.id }, data: { end: current.range.end } });
-    return;
+    return { action: 'stopped', entry: current };
   }
   await db.timeEntry.delete({ where: { id: current.id } });
+  return { action: 'discarded', entry: current };
 }

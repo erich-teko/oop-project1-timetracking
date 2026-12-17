@@ -82,7 +82,7 @@ describe.each(implementations)('Vertrag von Repositories: $name', ({ setUp }) =>
       targetHours: 40,
     }));
     const startedAt = new Date('2026-12-15T09:00:00+01:00');
-    const entry = await context.repositories.timeEntries.add(
+    const { entry } = await context.repositories.timeEntries.add(
       TimeEntry.start(user.id, project, 'Arbeit', startedAt),
     );
 
