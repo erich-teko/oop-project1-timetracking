@@ -3,6 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import AuthScreen from "../../src/components/AuthScreen.jsx";
 import MainLayout from "../../src/components/MainLayout.jsx";
 
+const THEME_LABEL = "Helles oder dunkles Theme wählen";
+
 function noop() {}
 
 describe("AuthScreen", () => {
@@ -11,6 +13,12 @@ describe("AuthScreen", () => {
 
     expect(html).toContain("Anmelden</h2>");
     expect(html).not.toContain("Registrieren</h2>");
+  });
+
+  it("bietet den Wechsel des Themes schon vor der Anmeldung", () => {
+    const html = renderToStaticMarkup(<AuthScreen onSignIn={noop} />);
+
+    expect(html).toContain(THEME_LABEL);
   });
 
   it("zeigt einen Fehler bei der Prüfung der Sitzung", () => {
@@ -29,6 +37,10 @@ describe("MainLayout", () => {
 
   it("AK-03.1: bietet den Knopf Abmelden", () => {
     expect(html).toContain("Abmelden");
+  });
+
+  it("bietet den Wechsel des Themes", () => {
+    expect(html).toContain(THEME_LABEL);
   });
 
   it("AK-01.1: zeigt die Startseite mit der Navigation", () => {

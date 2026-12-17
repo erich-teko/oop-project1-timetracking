@@ -1,5 +1,6 @@
 import { useState } from "react";
 import ErrorBanner from "@/components/ErrorBanner";
+import ThemeToggle from "@/components/ThemeToggle";
 import LoginPage from "@/pages/LoginPage";
 import RegisterPage from "@/pages/RegisterPage";
 
@@ -31,6 +32,9 @@ function AuthScreen({ sessionError, onSignIn }) {
 
   return (
     <>
+      <div className="mb-6 flex justify-end">
+        <ThemeToggle />
+      </div>
       <ErrorBanner
         message={sessionErrorMessage}
         onClose={() => setIsSessionErrorClosed(true)}
