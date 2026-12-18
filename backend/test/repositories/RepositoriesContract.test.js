@@ -6,6 +6,11 @@ import { InMemoryRepositories } from '../../src/repositories/InMemoryRepositorie
 import { PrismaRepositories } from '../../src/repositories/prisma/PrismaRepositories.js';
 import { createPrismaClient } from '../../src/repositories/prisma/createPrismaClient.js';
 import { createTestDatabase } from '../support/createTestDatabase.js';
+import { User } from '../../src/domain/user/User.js';
+import { Username } from '../../src/domain/user/Username.js';
+import { createCustomer } from '../../src/domain/customer/customerTypes.js';
+import { Project } from '../../src/domain/projects/Project.js';
+import { TimeEntry } from '../../src/domain/timeEntries/TimeEntry.js';
 
 /**
  * Vertragstest: Dieselben Tests laufen gegen jede Umsetzung von Repositories.
@@ -54,6 +59,40 @@ describe.each(implementations)('Vertrag von Repositories: $name', ({ setUp }) =>
 
   it('bietet die Kunden als CustomerRepository an', () => {
     expect(context.repositories.customers).toBeInstanceOf(CustomerRepository);
+  });
+
+  it('#78 / #82: verknüpft Benutzer-, Kunden-, Projekt- und Zeiteintrags-Repositories', async () => {
+    const user = await context.repositories.users.create(new User({
+      username: new Username('repository.integration'),
+      passwordHash: 'test-hash',
+    }));
+    const customer = await context.repositories.customers.create(createCustomer({
+      userId: user.id,
+      type: 'company',
+      companyName: 'Muster AG',
+      street: 'Bahnhofstrasse 1',
+      zip: '6003',
+      city: 'Luzern',
+      country: 'Schweiz',
+    }));
+    const project = await context.repositories.projects.add(new Project({
+      userId: user.id,
+      customerId: customer.id,
+      name: 'Website',
+      targetHours: 40,
+    }));
+    const startedAt = new Date('2026-12-15T09:00:00+01:00');
+    const { entry } = await context.repositories.timeEntries.add(
+      TimeEntry.start(user.id, project, 'Arbeit', startedAt),
+    );
+
+    expect(await context.repositories.users.findByUsername(user.username)).toMatchObject({ id: user.id });
+    expect(await context.repositories.customers.findById(user.id, customer.id))
+      .toMatchObject({ id: customer.id, userId: user.id });
+    expect(await context.repositories.projects.findById(user.id, project.id))
+      .toMatchObject({ id: project.id, customerId: customer.id, userId: user.id });
+    expect(await context.repositories.timeEntries.findById(user.id, entry.id))
+      .toMatchObject({ id: entry.id, projectId: project.id, userId: user.id });
   });
 
   it('meldet eine erreichbare Datenablage', async () => {

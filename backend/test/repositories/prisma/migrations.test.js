@@ -23,6 +23,43 @@ describe('Migrationen auf einer frischen Datenbank', () => {
     expect(user).toEqual({ id: expect.any(Number), username: 'anna.muster', passwordHash: '$2b$12$platzhalter' });
   });
 
+  it('#78 / FR-11: bindet Projekte an einen Kunden desselben Benutzers', async () => {
+    const user = await prisma.user.create({ data: { username: 'timeentry.owner', passwordHash: 'test-hash' } });
+    const customer = await prisma.customer.create({
+      data: {
+        userId: user.id, type: 'company', companyName: 'Muster AG',
+        street: 'Bahnhofstrasse 1', zip: '6003', city: 'Luzern', country: 'Schweiz',
+      },
+    });
+    const project = await prisma.project.create({
+      data: { userId: user.id, customerId: customer.id, name: 'Website', targetHours: 40 },
+    });
+    const entry = await prisma.timeEntry.create({
+      data: {
+        userId: user.id,
+        projectId: project.id,
+        description: 'Umsetzung',
+        start: new Date('2026-12-08T08:00:00Z'),
+        end: new Date('2026-12-08T09:00:00Z'),
+      },
+    });
+
+    expect(entry).toMatchObject({ userId: user.id, projectId: project.id, description: 'Umsetzung' });
+
+    const otherUser = await prisma.user.create({ data: { username: 'timeentry.other', passwordHash: 'test-hash' } });
+    const otherCustomer = await prisma.customer.create({
+      data: {
+        userId: otherUser.id, type: 'company', companyName: 'Fremde AG',
+        street: 'Bahnhofstrasse 2', zip: '6003', city: 'Luzern', country: 'Schweiz',
+      },
+    });
+    await expect(prisma.project.create({
+      data: { userId: user.id, customerId: otherCustomer.id, name: 'Fremdes Projekt', targetHours: 40 },
+    })).rejects.toMatchObject({ code: 'P2003' });
+    await expect(prisma.customer.delete({ where: { id: customer.id } }))
+      .rejects.toMatchObject({ code: 'P2003' });
+  });
+
   it('FR-02 (Unique-Index): lassen denselben Benutzernamen nicht doppelt zu', async () => {
     await prisma.user.create({ data: { username: 'max.muster', passwordHash: 'a' } });
 
