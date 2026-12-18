@@ -80,6 +80,13 @@ Die Prüfungen in `src/lib/customerFormRules.js` sind nur eine Eingabehilfe mit 
 | `src/lib/removeCustomer.js` | Ablauf nach der Bestätigung "Löschen": löschen, Liste neu laden, erst dann zurückmelden |
 | `src/lib/deleteDialogActions.js` | Was "Löschen" und "Abbrechen" in der Rückfrage tun (AK-09.1, AK-09.3) |
 
+## Helles und dunkles Theme
+
+Der Knopf mit Mond oder Sonne oben rechts wechselt das Theme. Er ist auch auf der Anmeldeseite sichtbar.  
+Die letzte Wahl liegt im `localStorage` des Browsers und gilt nach dem Neuladen weiter.  
+Ohne gespeicherte Wahl gilt die Einstellung des Betriebssystems.  
+Die Logik steht in `src/lib/theme.js`, die Farben stehen in `src/index.css` unter `:root` und `.dark`.
+
 ## Konfiguration
 
 Die Variable `VITE_API_BASE_URL` legt den API-Pfad fest.
