@@ -2,7 +2,8 @@ import { ValidationError } from '../errors/ValidationError.js';
 import { isSameCalendarDay } from './timeEntryCalendar.js';
 
 const MS_PER_MINUTE = 60_000;
-const MINUTES_PER_DAY = 24 * 60;
+/** Höchstdauer eines abgeschlossenen Eintrags in Minuten (FR-23). */
+export const MAX_DURATION_MINUTES = 24 * 60;
 
 export class TimeRange {
   #startMs;
@@ -15,7 +16,7 @@ export class TimeRange {
     if (this.#endMs !== null) {
       const minutes = this.durationMinutes();
       if (minutes <= 0) throw new ValidationError('Ende muss nach dem Beginn liegen', { field: 'end' });
-      if (minutes > MINUTES_PER_DAY) throw new ValidationError('Ein Eintrag darf höchstens 24 Stunden dauern', { field: 'end' });
+      if (minutes > MAX_DURATION_MINUTES) throw new ValidationError('Ein Eintrag darf höchstens 24 Stunden dauern', { field: 'end' });
     }
     Object.freeze(this);
   }
