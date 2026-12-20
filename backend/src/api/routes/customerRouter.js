@@ -1,13 +1,13 @@
 import { Router } from 'express';
 import { ValidationError } from '../../domain/errors/ValidationError.js';
 import { NotFoundError } from '../../domain/errors/NotFoundError.js';
+import { CUSTOMER_NOT_FOUND_MESSAGE } from '../../domain/customer/customerMessages.js';
 
 const CREATED = 201;
 const NO_CONTENT = 204;
 
 /** Eine ID besteht nur aus Ziffern und beginnt nicht mit 0. */
 const ID_PATTERN = /^[1-9]\d*$/;
-const NOT_FOUND_MESSAGE = 'Kunde nicht gefunden.';
 const INVALID_BODY_MESSAGE = 'Bitte gültige Kundendaten senden.';
 
 /**
@@ -58,12 +58,12 @@ export function createCustomerRouter({ customerService }) {
 function customerIdFrom(req) {
   const { id } = req.params;
   if (!ID_PATTERN.test(id)) {
-    throw new NotFoundError(NOT_FOUND_MESSAGE);
+    throw new NotFoundError(CUSTOMER_NOT_FOUND_MESSAGE);
   }
 
   const customerId = Number(id);
   if (!Number.isSafeInteger(customerId)) {
-    throw new NotFoundError(NOT_FOUND_MESSAGE);
+    throw new NotFoundError(CUSTOMER_NOT_FOUND_MESSAGE);
   }
   return customerId;
 }

@@ -48,8 +48,14 @@ export class Project {
     }
   }
 
+  update({ customerId = this.#customerId, name, description = '', targetHours }) {
+    if (this.isClosed()) throw new BusinessRuleError('Abgeschlossene Projekte lassen sich nicht bearbeiten.');
+    if (customerId !== this.#customerId) throw new BusinessRuleError('Der Kunde eines Projekts lässt sich nicht ändern.');
+    this.#details = validateDetails({ name, description, targetHours });
+  }
+
+  /** FR-15: Ändert nur den Zustand. Das Repository prüft atomar; der Service wertet aus und meldet den Fehler. */
   close() {
-    // FR-15 (US-12): Der ProjectService aus #60 prüft vor dem Abschluss offene Zeiteinträge.
     this.#status = PROJECT_STATUS.CLOSED;
   }
 }

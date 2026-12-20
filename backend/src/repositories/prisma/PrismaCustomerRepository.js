@@ -1,4 +1,7 @@
 import { CustomerRepository } from '../CustomerRepository.js';
+import { BusinessRuleError } from '../../domain/errors/BusinessRuleError.js';
+import { CUSTOMER_HAS_PROJECTS_MESSAGE } from '../../domain/customer/customerMessages.js';
+import { isForeignKeyConstraintViolation } from './prismaErrors.js';
 
 /**
  * Speichert Kunden in SQLite über Prisma (NFR-12).
@@ -50,7 +53,14 @@ export class PrismaCustomerRepository extends CustomerRepository {
   }
 
   async delete(userId, customerId) {
-    const { count } = await this.#prisma.customer.deleteMany({ where: { id: customerId, userId } });
-    return count > 0;
+    try {
+      const { count } = await this.#prisma.customer.deleteMany({ where: { id: customerId, userId } });
+      return count > 0;
+    } catch (error) {
+      if (isForeignKeyConstraintViolation(error)) {
+        throw new BusinessRuleError(CUSTOMER_HAS_PROJECTS_MESSAGE);
+      }
+      throw error;
+    }
   }
 }

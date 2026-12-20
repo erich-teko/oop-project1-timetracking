@@ -1,10 +1,9 @@
 import { createCustomer } from '../domain/customer/customerTypes.js';
 import { BusinessRuleError } from '../domain/errors/BusinessRuleError.js';
 import { NotFoundError } from '../domain/errors/NotFoundError.js';
+import { CUSTOMER_HAS_PROJECTS_MESSAGE, CUSTOMER_NOT_FOUND_MESSAGE } from '../domain/customer/customerMessages.js';
 
-const NOT_FOUND_MESSAGE = 'Kunde nicht gefunden.';
 const TYPE_CHANGE_MESSAGE = 'Die Art des Kunden lässt sich nicht ändern.';
-const HAS_PROJECTS_MESSAGE = 'Kunde hat noch Projekte und kann nicht gelöscht werden';
 
 /** Sortierung der Kundenliste nach Schweizer Regeln, ohne Gross- und Kleinschreibung (AK-08.2). */
 const DISPLAY_NAME_COLLATOR = new Intl.Collator('de-CH', { sensitivity: 'base' });
@@ -84,7 +83,7 @@ export class CustomerService {
     const saved = await this.#customerRepository.update(existing.withDetails(values));
     if (saved === null) {
       // Der Kunde wurde zwischen Laden und Speichern gelöscht.
-      throw new NotFoundError(NOT_FOUND_MESSAGE);
+      throw new NotFoundError(CUSTOMER_NOT_FOUND_MESSAGE);
     }
     return saved;
   }
@@ -103,19 +102,19 @@ export class CustomerService {
 
     const counts = await this.#projectCounts.byCustomer(userId);
     if (countFor(counts, customerId) > 0) {
-      throw new BusinessRuleError(HAS_PROJECTS_MESSAGE);
+      throw new BusinessRuleError(CUSTOMER_HAS_PROJECTS_MESSAGE);
     }
 
     const deleted = await this.#customerRepository.delete(userId, customerId);
     if (!deleted) {
-      throw new NotFoundError(NOT_FOUND_MESSAGE);
+      throw new NotFoundError(CUSTOMER_NOT_FOUND_MESSAGE);
     }
   }
 
   async #load(userId, customerId) {
     const customer = await this.#customerRepository.findById(userId, customerId);
     if (customer === null) {
-      throw new NotFoundError(NOT_FOUND_MESSAGE);
+      throw new NotFoundError(CUSTOMER_NOT_FOUND_MESSAGE);
     }
     return customer;
   }

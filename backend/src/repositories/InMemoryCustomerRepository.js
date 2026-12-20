@@ -1,5 +1,8 @@
 import { CustomerRepository } from './CustomerRepository.js';
 import { createCustomer } from '../domain/customer/customerTypes.js';
+import { BusinessRuleError } from '../domain/errors/BusinessRuleError.js';
+import { CUSTOMER_HAS_PROJECTS_MESSAGE } from '../domain/customer/customerMessages.js';
+import { InMemoryWriteLock } from './InMemoryWriteLock.js';
 
 /**
  * Hält Kunden im Speicher. Für Tests ohne Datenbank (NFR-11).
@@ -10,6 +13,14 @@ import { createCustomer } from '../domain/customer/customerTypes.js';
 export class InMemoryCustomerRepository extends CustomerRepository {
   #valuesById = new Map();
   #nextId = 1;
+  #byCustomer;
+  #writeLock;
+
+  constructor({ byCustomer = async () => new Map(), writeLock = new InMemoryWriteLock() } = {}) {
+    super();
+    this.#byCustomer = byCustomer;
+    this.#writeLock = writeLock;
+  }
 
   async listByUser(userId) {
     const customers = [];
@@ -46,10 +57,15 @@ export class InMemoryCustomerRepository extends CustomerRepository {
   }
 
   async delete(userId, customerId) {
-    const existing = this.#valuesById.get(customerId);
-    if (existing === undefined || existing.userId !== userId) {
-      return false;
-    }
-    return this.#valuesById.delete(customerId);
+    return this.#writeLock.run(async () => {
+      const existing = this.#valuesById.get(customerId);
+      if (existing === undefined || existing.userId !== userId) {
+        return false;
+      }
+      if ((await this.#byCustomer(userId)).get(customerId) > 0) {
+        throw new BusinessRuleError(CUSTOMER_HAS_PROJECTS_MESSAGE);
+      }
+      return this.#valuesById.delete(customerId);
+    });
   }
 }

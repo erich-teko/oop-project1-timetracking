@@ -1,14 +1,16 @@
 import { TimeEntry } from '../../domain/timeEntries/TimeEntry.js';
 import { NotFoundError } from '../../domain/errors/NotFoundError.js';
+import { InMemoryWriteLock } from '../InMemoryWriteLock.js';
 
 export class InMemoryTimeEntryRepository {
   #rows = new Map();
   #nextId = 1;
   #findProject;
-  #lastWrite = Promise.resolve();
+  #writeLock;
 
-  constructor({ findProject }) {
+  constructor({ findProject, writeLock = new InMemoryWriteLock() }) {
     this.#findProject = findProject;
+    this.#writeLock = writeLock;
   }
 
   async findById(userId, id) {
@@ -109,15 +111,7 @@ export class InMemoryTimeEntryRepository {
   }
 
   async #serialize(action) {
-    const previousWrite = this.#lastWrite;
-    let release;
-    this.#lastWrite = new Promise((resolve) => { release = resolve; });
-    await previousWrite;
-    try {
-      return await action();
-    } finally {
-      release();
-    }
+    return this.#writeLock.run(action);
   }
 
   async #requireActiveProject(userId, projectId) {

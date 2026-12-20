@@ -8,6 +8,7 @@ import { TimeEntry } from '../../src/domain/timeEntries/TimeEntry.js';
 import { TimeRange } from '../../src/domain/timeEntries/TimeRange.js';
 import { BusinessRuleError } from '../../src/domain/errors/BusinessRuleError.js';
 import { NotFoundError } from '../../src/domain/errors/NotFoundError.js';
+import { createCustomer } from '../../src/domain/customer/customerTypes.js';
 
 const projectFor = (userId) => new Project({ userId, customerId: userId, name: 'Website', targetHours: 40 });
 const time = (value) => new Date(`2026-12-08T${value}:00Z`);
@@ -30,6 +31,12 @@ describe.each(['InMemory', 'Prisma'])('Repository-Vertrag mit %s (#78)', (backen
   beforeEach(async () => {
     if (backend === 'InMemory') {
       repositories = new InMemoryRepositories();
+      for (const userId of [1, 2]) {
+        await repositories.customers.create(createCustomer({
+          userId, type: 'company', companyName: 'Muster AG',
+          street: 'Bahnhofstrasse 1', zip: '6003', city: 'Luzern', country: 'Schweiz',
+        }));
+      }
       return;
     }
     await prisma.timeEntry.deleteMany();
@@ -162,7 +169,7 @@ describe.each(['InMemory', 'Prisma'])('Repository-Vertrag mit %s (#78)', (backen
       userId: 1, projectId: project.id, description: 'Arbeit', range,
     }));
     project.close();
-    await repositories.projects.update(project);
+    await repositories.projects.close(project);
     const moved = new TimeEntry({
       id: entry.id, userId: 1, projectId: (await repositories.projects.add(projectFor(1))).id,
       description: 'Geändert', range,
@@ -194,7 +201,7 @@ describe.each(['InMemory', 'Prisma'])('Repository-Vertrag mit %s (#78)', (backen
       userId: 1, projectId: project.id, description: 'Arbeit', range: new TimeRange(time('09:00'), time('09:30')),
     }));
     project.close();
-    await repositories.projects.update(project);
+    await repositories.projects.close(project);
 
     await expect(repositories.timeEntries.update(new TimeEntry({
       id: entry.id, userId: 1, projectId: otherProject.id, description: 'Arbeit', range: entry.range,
@@ -208,7 +215,7 @@ describe.each(['InMemory', 'Prisma'])('Repository-Vertrag mit %s (#78)', (backen
       userId: 1, projectId: project.id, description: 'Arbeit', range: new TimeRange(time('09:00'), time('09:30')),
     }));
     closedProject.close();
-    await repositories.projects.update(closedProject);
+    await repositories.projects.close(closedProject);
 
     await expect(repositories.timeEntries.update(new TimeEntry({
       id: entry.id, userId: 1, projectId: closedProject.id, description: 'Arbeit', range: entry.range,

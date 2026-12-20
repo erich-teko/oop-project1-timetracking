@@ -12,13 +12,14 @@ ESLint meldet einen Fehler, wenn Prisma ausserhalb dieser Schicht importiert wir
 | `InMemoryRepositories.js` | Datenablage im Speicher für Tests, ohne Datenbank |
 | `prisma/PrismaRepositories.js` | Datenablage in SQLite über Prisma |
 | `prisma/createPrismaClient.js` | Einzige Stelle, die einen `PrismaClient` erzeugt |
-| `prisma/prismaErrors.js` | Erkennt Prisma-Fehler, zum Beispiel einen verletzten Unique-Index |
+| `prisma/prismaErrors.js` | Erkennt Prisma-Fehler, zum Beispiel verletzte Unique- und Fremdschlüssel |
 | `UserRepository.js`, `CustomerRepository.js` | Abstrakte Schnittstellen, die die Services kennen |
 | `InMemoryUserRepository.js`, `InMemoryCustomerRepository.js` | Umsetzungen im Speicher für Tests |
 | `prisma/PrismaUserRepository.js`, `prisma/PrismaCustomerRepository.js` | Umsetzungen in SQLite |
 | `prisma/UserMapper.js`, `prisma/CustomerMapper.js` | Übersetzen zwischen Tabelle und Domänenklasse |
 | `ProjectCounts.js` | Abstrakt: Anzahl Projekte je Kunde für AK-08.1 und FR-10 |
-| `EmptyProjectCounts.js` | Übergang bis zu den Projekten aus #60: jeder Kunde hat 0 Projekte |
+| `projects/InMemoryProjectRepository.js`, `prisma/projects/PrismaProjectRepository.js` | Projekte speichern und Projektzahlen je Kunde liefern |
+| `timeEntries/InMemoryTimeEntryRepository.js`, `prisma/timeEntries/PrismaTimeEntryRepository.js` | Zeiteinträge speichern und offene Einträge prüfen |
 | `../../prisma/schema.prisma` | Datenbankschema |
 | `../../prisma/migrations` | Migrationen, kommen ins Repository |
 | `../../prisma/seed/demoData.js` | Demo-Daten für die lokale Entwicklung |
@@ -125,6 +126,12 @@ Die Anzahl betroffener Zeilen zeigt, ob der Eintrag da war:
 const { count } = await this.#prisma.customer.deleteMany({ where: { id: customerId, userId } });
 return count > 0;
 ```
+
+`ProjectRepository.byCustomer(userId)` erfüllt `ProjectCounts`. Der Kundenservice verwendet die Zahlen für AK-08.1 und FR-10.
+
+Die InMemory-Löschsperre bildet die `ON DELETE RESTRICT`-Wirkung des Fremdschlüssels nach. Beide Umsetzungen werfen bei einem Kunden mit Projekten denselben `BusinessRuleError`. Zusätzlich schützt der zusammengesetzte Fremdschlüssel das Löschen eines Kunden in SQLite.
+
+Beim Projektabschluss prüft nur das Projekt-Repository atomar, ob ein offener Zeiteintrag den Abschluss verhindert. Der Service wertet das Ergebnis aus und meldet den Fehler. Das Repository-`close()` liefert `null`, wenn ein offener Zeiteintrag den Abschluss verhindert. `Project.close()` ändert nur den Zustand.
 
 Prisma-Fehler übersetzt sie in Fehler der Domäne, wie `PrismaUserRepository` beim vergebenen Benutzernamen:
 

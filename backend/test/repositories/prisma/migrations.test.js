@@ -1,6 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createPrismaClient } from '../../../src/repositories/prisma/createPrismaClient.js';
 import { isUniqueConstraintViolation } from '../../../src/repositories/prisma/prismaErrors.js';
+import { PrismaCustomerRepository } from '../../../src/repositories/prisma/PrismaCustomerRepository.js';
+import { CustomerMapper } from '../../../src/repositories/prisma/CustomerMapper.js';
+import { BusinessRuleError } from '../../../src/domain/errors/BusinessRuleError.js';
 import { createTestDatabase } from '../../support/createTestDatabase.js';
 
 describe('Migrationen auf einer frischen Datenbank', () => {
@@ -58,6 +61,10 @@ describe('Migrationen auf einer frischen Datenbank', () => {
     })).rejects.toMatchObject({ code: 'P2003' });
     await expect(prisma.customer.delete({ where: { id: customer.id } }))
       .rejects.toMatchObject({ code: 'P2003' });
+    const customerRepository = new PrismaCustomerRepository({ prisma, mapper: new CustomerMapper() });
+    await expect(customerRepository.delete(user.id, customer.id))
+      .rejects.toThrow(BusinessRuleError);
+    expect(await prisma.customer.findUnique({ where: { id: customer.id } })).not.toBeNull();
   });
 
   it('FR-02 (Unique-Index): lassen denselben Benutzernamen nicht doppelt zu', async () => {
