@@ -1,7 +1,7 @@
 import { BusinessRuleError } from '../errors/BusinessRuleError.js';
 import { ValidationError } from '../errors/ValidationError.js';
 import { TimeRange } from './TimeRange.js';
-import { formatCalendarDate } from './timeEntryCalendar.js';
+import { formatCalendarDate, isSameCalendarDay } from './timeEntryCalendar.js';
 
 const MAX_DESCRIPTION_LENGTH = 200;
 
@@ -51,6 +51,20 @@ export class TimeEntry {
   isOpen() { return this.#range.isOpen(); }
 
   isEmpty(now) { return this.#range.durationMinutes(now) === 0; }
+
+  /**
+   * Läuft diese Zeit seit einem früheren Tag? Dann muss der Benutzer sie zuerst
+   * korrekt abschliessen (FR-21). Die Startseite weist darauf hin (US-19).
+   *
+   * @param {Date} now aktuelle Zeit
+   * @returns {boolean} false bei einem gestoppten Eintrag
+   */
+  isOpenSinceEarlierDay(now) {
+    if (!this.isOpen()) {
+      return false;
+    }
+    return this.#range.start < now && !isSameCalendarDay(this.#range.start, now);
+  }
 
   stop(now) {
     if (!this.isOpen()) throw new BusinessRuleError('Dieser Zeiteintrag wurde bereits gestoppt.');

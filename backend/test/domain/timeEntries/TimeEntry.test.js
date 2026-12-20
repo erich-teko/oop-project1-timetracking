@@ -58,3 +58,34 @@ describe('TimeEntry (#78)', () => {
     expect(() => TimeEntry.start(2, project(), 'Umsetzung', new Date('2026-12-08T10:00+01:00'))).toThrow('gültiges Projekt');
   });
 });
+
+describe('TimeEntry.isOpenSinceEarlierDay (#75)', () => {
+  const startAt = (value) => TimeEntry.start(1, project(), 'Umsetzung', new Date(value));
+
+  it('AK-19.1 / FR-21: Gegeben eine Zeit läuft seit dem 22.11.2026 17:00, dann ist sie am 23.11. offen seit einem früheren Tag', () => {
+    const entry = startAt('2026-11-22T17:00+01:00');
+
+    expect(entry.isOpenSinceEarlierDay(new Date('2026-11-23T08:00+01:00'))).toBe(true);
+  });
+
+  it('FR-21: Gegeben eine Zeit läuft seit heute 08:00, dann ist sie nicht von einem früheren Tag', () => {
+    const entry = startAt('2026-11-23T08:00+01:00');
+
+    expect(entry.isOpenSinceEarlierDay(new Date('2026-11-23T23:59+01:00'))).toBe(false);
+  });
+
+  it('FR-21 / FR-26: Gegeben eine Zeit seit 23:30 Ortszeit, dann zählt erst ab 00:00 Ortszeit der nächste Tag', () => {
+    const entry = startAt('2026-11-22T23:30+01:00');
+
+    expect(entry.isOpenSinceEarlierDay(new Date('2026-11-22T23:59+01:00'))).toBe(false);
+    expect(entry.isOpenSinceEarlierDay(new Date('2026-11-23T00:00+01:00'))).toBe(true);
+  });
+
+  it('AK-19.3: Gegeben die offene Zeit ist abgeschlossen, dann gilt sie nicht mehr als offen', () => {
+    const entry = startAt('2026-11-22T17:00+01:00');
+
+    entry.stop(new Date('2026-11-22T18:00+01:00'));
+
+    expect(entry.isOpenSinceEarlierDay(new Date('2026-11-23T08:00+01:00'))).toBe(false);
+  });
+});

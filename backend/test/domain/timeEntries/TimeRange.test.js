@@ -73,3 +73,57 @@ describe('TimeRange (#78)', () => {
     expect(laterEvening.isOnSameCalendarDay(afterMidnight)).toBe(false);
   });
 });
+
+describe('TimeRange.minutesWithin (#75)', () => {
+  const dayOf23Nov = [new Date('2026-11-23T00:00+01:00'), new Date('2026-11-24T00:00+01:00')];
+  const dayOf24Nov = [new Date('2026-11-24T00:00+01:00'), new Date('2026-11-25T00:00+01:00')];
+
+  it('AK-23.2: Gegeben ein Eintrag ganz im Tag, dann zählt er ganz', () => {
+    const morning = range('2026-11-23T08:00+01:00', '2026-11-23T09:30+01:00');
+
+    expect(morning.minutesWithin(...dayOf23Nov)).toBe(90);
+  });
+
+  it('AK-23.3 / FR-24: Gegeben 23.11. 22:00 bis 24.11. 02:00, dann zählen je 2:00 zu beiden Tagen', () => {
+    const overnight = range('2026-11-23T22:00+01:00', '2026-11-24T02:00+01:00');
+
+    expect(overnight.minutesWithin(...dayOf23Nov)).toBe(120);
+    expect(overnight.minutesWithin(...dayOf24Nov)).toBe(120);
+  });
+
+  it('FR-24: Gegeben ein Eintrag an einem anderen Tag, dann zählt er 0 Minuten', () => {
+    const otherDay = range('2026-11-25T08:00+01:00', '2026-11-25T09:00+01:00');
+
+    expect(otherDay.minutesWithin(...dayOf23Nov)).toBe(0);
+  });
+
+  it('FR-28: Gegeben ein Eintrag, der um 24:00 endet, dann zählt für den nächsten Tag nichts', () => {
+    const untilMidnight = range('2026-11-23T23:00+01:00', '2026-11-24T00:00+01:00');
+
+    expect(untilMidnight.minutesWithin(...dayOf23Nov)).toBe(60);
+    expect(untilMidnight.minutesWithin(...dayOf24Nov)).toBe(0);
+  });
+
+  it('AK-24.4 / FR-26: Gegeben Sonntag 29.03.2026 01:00–04:00 mit Umstellung auf Sommerzeit, dann zählen 2:00', () => {
+    const day = [new Date('2026-03-29T00:00+01:00'), new Date('2026-03-30T00:00+02:00')];
+    const night = range('2026-03-29T01:00+01:00', '2026-03-29T04:00+02:00');
+
+    expect(night.minutesWithin(...day)).toBe(120);
+  });
+
+  it('A-18 / AK-23.4: Gegeben eine laufende Zeit seit 08:00 und es ist 10:30, dann zählt sie 2:30', () => {
+    const running = range('2026-11-23T08:00+01:00');
+
+    expect(running.minutesWithin(...dayOf23Nov, new Date('2026-11-23T10:30:45+01:00'))).toBe(150);
+  });
+
+  it('A-18: Gegeben eine laufende Zeit seit dem Vortag, dann zählt heute nur der Teil ab 00:00 bis jetzt', () => {
+    const running = range('2026-11-22T17:00+01:00');
+
+    expect(running.minutesWithin(...dayOf23Nov, new Date('2026-11-23T09:00+01:00'))).toBe(540);
+  });
+
+  it('FR-29: Gegeben eine laufende Zeit ohne aktuelle Zeit, dann meldet er einen Programmierfehler', () => {
+    expect(() => range('2026-11-23T08:00+01:00').minutesWithin(...dayOf23Nov)).toThrow(TypeError);
+  });
+});
