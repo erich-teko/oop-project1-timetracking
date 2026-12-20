@@ -21,6 +21,32 @@ export class InMemoryTimeEntryRepository {
       .sort((a, b) => a.range.start - b.range.start || a.id - b.id).map((row) => copy(row));
   }
 
+  /**
+   * Einträge des Benutzers, die ab from und vor to beginnen, nach Beginn sortiert (US-23).
+   * @param {number} userId
+   * @param {Date} from inklusive
+   * @param {Date} to exklusive
+   * @returns {Promise<TimeEntry[]>}
+   */
+  async listStartingBetween(userId, from, to) {
+    const entries = await this.list(userId);
+    return entries.filter((entry) => entry.range.start >= from && entry.range.start < to);
+  }
+
+  /**
+   * Die offene Zeit des Benutzers (US-19). Es gibt höchstens eine (FR-20).
+   * @param {number} userId
+   * @returns {Promise<TimeEntry | null>}
+   */
+  async findOpen(userId) {
+    const entries = await this.list(userId);
+    const open = entries.find((entry) => entry.isOpen());
+    if (open === undefined) {
+      return null;
+    }
+    return open;
+  }
+
   async hasOpenEntry(userId, projectId) {
     return [...this.#rows.values()].some((row) => row.userId === userId && row.projectId === projectId && row.isOpen());
   }

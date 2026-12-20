@@ -214,4 +214,69 @@ describe.each(['InMemory', 'Prisma'])('Repository-Vertrag mit %s (#78)', (backen
       id: entry.id, userId: 1, projectId: closedProject.id, description: 'Arbeit', range: entry.range,
     }))).rejects.toThrow(BusinessRuleError);
   });
+
+  /** Legt einen abgeschlossenen Eintrag in Schweizer Winterzeit an. */
+  async function addClosed(userId, project, start, end) {
+    const { entry } = await repositories.timeEntries.add(new TimeEntry({
+      userId, projectId: project.id, description: 'Arbeit',
+      range: new TimeRange(dateTime(`${start}+01:00`), dateTime(`${end}+01:00`)),
+    }));
+    return entry;
+  }
+
+  it('#75 / AK-23.1: liefert die Einträge mit Beginn im Zeitraum, sortiert nach Beginn', async () => {
+    const project = await repositories.projects.add(projectFor(1));
+    const afternoon = await addClosed(1, project, '2026-11-23T13:00', '2026-11-23T15:15');
+    const morning = await addClosed(1, project, '2026-11-23T08:00', '2026-11-23T09:30');
+    await addClosed(1, project, '2026-11-22T08:00', '2026-11-22T09:00');
+    await addClosed(1, project, '2026-11-24T00:00', '2026-11-24T01:00');
+
+    const entries = await repositories.timeEntries.listStartingBetween(
+      1, dateTime('2026-11-23T00:00+01:00'), dateTime('2026-11-24T00:00+01:00'),
+    );
+
+    expect(entries.map((entry) => entry.id)).toEqual([morning.id, afternoon.id]);
+    expect(entries[0].range.end).toEqual(dateTime('2026-11-23T09:30+01:00'));
+  });
+
+  it('#75 / FR-01 / NFR-06: liefert im Zeitraum keine Einträge eines anderen Benutzers', async () => {
+    const project = await repositories.projects.add(projectFor(2));
+    await addClosed(2, project, '2026-11-23T08:00', '2026-11-23T09:30');
+
+    const entries = await repositories.timeEntries.listStartingBetween(
+      1, dateTime('2026-11-23T00:00+01:00'), dateTime('2026-11-24T00:00+01:00'),
+    );
+
+    expect(entries).toEqual([]);
+  });
+
+  it('#75 / AK-19.1: findet die offene Zeit des Benutzers', async () => {
+    const project = await repositories.projects.add(projectFor(1));
+    await addClosed(1, project, '2026-11-22T08:00', '2026-11-22T09:00');
+    const { entry: open } = await repositories.timeEntries.add(
+      TimeEntry.start(1, project, 'Vergessen', dateTime('2026-11-22T17:00+01:00')),
+    );
+
+    const found = await repositories.timeEntries.findOpen(1);
+
+    expect(found.id).toBe(open.id);
+    expect(found.isOpen()).toBe(true);
+    expect(found.range.start).toEqual(dateTime('2026-11-22T17:00+01:00'));
+  });
+
+  it('#75 / AK-19.3 / NFR-06: liefert null ohne offene Zeit und nie die offene Zeit eines anderen Benutzers', async () => {
+    const project = await repositories.projects.add(projectFor(1));
+    const otherProject = await repositories.projects.add(projectFor(2));
+    const { entry } = await repositories.timeEntries.add(
+      TimeEntry.start(1, project, 'Arbeit', dateTime('2026-11-22T17:00+01:00')),
+    );
+    await repositories.timeEntries.add(
+      TimeEntry.start(2, otherProject, 'Fremd', dateTime('2026-11-22T17:00+01:00')),
+    );
+
+    entry.stop(dateTime('2026-11-22T18:00+01:00'));
+    await repositories.timeEntries.update(entry);
+
+    expect(await repositories.timeEntries.findOpen(1)).toBeNull();
+  });
 });

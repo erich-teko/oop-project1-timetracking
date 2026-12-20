@@ -24,6 +24,38 @@ export class PrismaTimeEntryRepository {
     return rows.map((row) => this.#mapper.toDomain(row));
   }
 
+  /**
+   * Einträge des Benutzers, die ab from und vor to beginnen, nach Beginn sortiert (US-23).
+   * Nutzt den Index auf userId und start.
+   * @param {number} userId
+   * @param {Date} from inklusive
+   * @param {Date} to exklusive
+   * @returns {Promise<TimeEntry[]>}
+   */
+  async listStartingBetween(userId, from, to) {
+    const rows = await this.#prisma.timeEntry.findMany({
+      where: { userId, start: { gte: from, lt: to } },
+      orderBy: [{ start: 'asc' }, { id: 'asc' }],
+    });
+    return rows.map((row) => this.#mapper.toDomain(row));
+  }
+
+  /**
+   * Die offene Zeit des Benutzers (US-19). Es gibt höchstens eine (FR-20).
+   * @param {number} userId
+   * @returns {Promise<TimeEntry | null>}
+   */
+  async findOpen(userId) {
+    const row = await this.#prisma.timeEntry.findFirst({
+      where: { userId, end: null },
+      orderBy: [{ start: 'asc' }, { id: 'asc' }],
+    });
+    if (row === null) {
+      return null;
+    }
+    return this.#mapper.toDomain(row);
+  }
+
   async hasOpenEntry(userId, projectId) {
     return (await this.#prisma.timeEntry.count({ where: { userId, projectId, end: null } })) > 0;
   }
