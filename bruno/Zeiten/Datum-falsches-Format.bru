@@ -1,0 +1,24 @@
+meta {
+  name: NFR-02 Datum im Format TT.MM.JJJJ
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/time-entries/day?date=23.11.2026
+  body: none
+  auth: none
+}
+
+params:query {
+  date: 23.11.2026
+}
+
+assert {
+  res.status: eq 400
+  res.body.error.field: eq date
+}
+
+docs {
+  Die API erwartet das Datum im Format JJJJ-MM-TT. Die Anzeige als TT.MM.JJJJ macht das Frontend (NFR-08).
+}

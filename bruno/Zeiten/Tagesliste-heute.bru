@@ -1,0 +1,39 @@
+meta {
+  name: US-23 Tagesliste von heute
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/time-entries/day
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  // Meldet das Konto aus dem Ordner Benutzerkonto wieder an. Bruno übernimmt das Cookie.
+  await bru.runRequest("Benutzerkonto/Anmelden");
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("nennt den Tag und die Nachbartage im Format JJJJ-MM-TT (AK-23.5)", function () {
+    const body = res.getBody();
+    expect(body.date).to.match(/^\d{4}-\d{2}-\d{2}$/);
+    expect(body.previousDate).to.match(/^\d{4}-\d{2}-\d{2}$/);
+    expect(body.nextDate).to.match(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  test("liefert ohne Zeiten eine leere Liste und die Tagessumme 0", function () {
+    expect(res.getBody().entries).to.deep.equal([]);
+    expect(res.getBody().totalMinutes).to.equal(0);
+  });
+}
+
+docs {
+  Meldet vorher das Konto aus dem Ordner Benutzerkonto wieder an.
+  Ohne `date` gilt der heutige Tag in Europe/Zurich (FR-26).
+}

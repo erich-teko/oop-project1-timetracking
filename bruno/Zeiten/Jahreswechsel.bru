@@ -1,0 +1,21 @@
+meta {
+  name: AK-23.5 Blättern über den Jahreswechsel
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/time-entries/day?date=2026-12-31
+  body: none
+  auth: none
+}
+
+params:query {
+  date: 2026-12-31
+}
+
+assert {
+  res.status: eq 200
+  res.body.previousDate: eq 2026-12-30
+  res.body.nextDate: eq 2027-01-01
+}
