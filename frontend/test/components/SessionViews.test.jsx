@@ -66,4 +66,8 @@ describe("MainLayout", () => {
     expect(html).toContain("Kunden");
     expect(html).toContain("Auswertungen");
   });
+
+  it("AK-19.3: zeigt ohne offene Zeit vom Vortag keinen Hinweis", () => {
+    expect(html).not.toContain("Offene Zeit seit");
+  });
 });
