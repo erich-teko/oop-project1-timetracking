@@ -1,0 +1,22 @@
+meta {
+  name: AK-10.1 Projektkunden
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/customers
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("liefert den Kunden mit Anzeigename für die Projektauswahl", function () {
+    const customer = res.getBody().find((item) => item.id === Number(bru.getVar("projectCustomerId")));
+    expect(customer.displayName).to.equal("Projekt Bruno AG");
+  });
+}

@@ -12,14 +12,15 @@ Jeder Endpunkt hat mindestens einen Eintrag mit Tests für Status und Antwort.
 
 ## Aufbau
 
-| Ordner | Inhalt |
-|---|---|
-| `System` | Infoseite, Weiterleitung von `/` und Health |
-| `Fehlerfaelle` | Einheitliches Fehlerformat: unbekannte Adresse, ungültiges JSON, zu grosser und unlesbarer Inhalt |
-| `Benutzerkonto` | Registrieren, Anmelden, Abmelden und Zugriffsschutz (US-01 bis US-04) |
-| `Kunden` | Kunden erfassen, auflisten, bearbeiten und löschen (US-05 bis US-09), mit eigenem Konto |
-| `Zeiten` | Tagesliste und Hinweis auf eine offene Zeit (US-19, US-23), mit dem Konto aus `Benutzerkonto` |
-| `environments` | Umgebung `local` mit `baseUrl` und `userId` |
+| Ordner          | Inhalt                                                                                                                                     |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `System`        | Infoseite, Weiterleitung von `/` und Health                                                                                                |
+| `Fehlerfaelle`  | Einheitliches Fehlerformat: unbekannte Adresse, ungültiges JSON, zu grosser und unlesbarer Inhalt                                          |
+| `Benutzerkonto` | Registrieren, Anmelden, Abmelden und Zugriffsschutz (US-01 bis US-04)                                                                      |
+| `Kunden`        | Kunden erfassen, auflisten, bearbeiten und löschen (US-05 bis US-09), mit eigenem Konto                                                    |
+| `Zeiten`        | Tagesliste und Hinweis auf eine offene Zeit (US-19, US-23), mit dem Konto aus `Benutzerkonto`                                              |
+| `Projekte`      | Projekte verwalten und FR-10-Kundensperre prüfen (US-10 bis US-12), mit eigenem Konto und Kunden; Projektauswahl über `GET /api/customers` |
+| `environments`  | Umgebung `local` mit `baseUrl` und `userId`                                                                                                |
 
 Neue Pakete legen pro Fachbereich einen eigenen Ordner an, zum Beispiel `Kunden` oder `Projekte`.  
 Pro Endpunkt gibt es einen Eintrag für den Erfolgsfall und einen für jeden Fehlerfall (400, 401, 404, 409).  
@@ -31,10 +32,10 @@ Ein Eintrag verwendet eine Variable mit doppelten geschweiften Klammern, zum Bei
 Alle Variablen stehen an einem einzigen Ort: in der Umgebung `local`, Datei `environments/local.bru`.  
 Die Sammlung selbst definiert keine Variablen. So gibt es keine doppelten Werte.
 
-| Variable | Wert | Zweck |
-|---|---|---|
-| `baseUrl` | `http://localhost:3000` | Adresse des Backends, Anfang jeder URL |
-| `userId` | geheim | ID des angemeldeten Benutzers, gesetzt durch "Anmelden" |
+| Variable  | Wert                    | Zweck                                                   |
+| --------- | ----------------------- | ------------------------------------------------------- |
+| `baseUrl` | `http://localhost:3000` | Adresse des Backends, Anfang jeder URL                  |
+| `userId`  | geheim                  | ID des angemeldeten Benutzers, gesetzt durch "Anmelden" |
 
 **Wichtig:** Ohne gewählte Umgebung ist `{{baseUrl}}` unbekannt und jede Anfrage schlägt fehl.  
 Darum immer zuerst rechts oben die Umgebung `local` wählen.
@@ -61,6 +62,7 @@ Der Eintrag "Anmelden" speichert darum nur die Benutzer-ID, im Block `script:pos
 ```js
 bru.setEnvVar("userId", res.body.id);
 ```
+
 "Registrieren" erzeugt bei jedem Lauf einen neuen Benutzernamen in der Laufzeitvariablen `username`.  
 So lässt sich der Ordner beliebig oft ausführen, ohne das Backend neu zu starten.
 Der Ordner `Kunden` macht es gleich mit `customerUsername`. Seine Liste beginnt darum immer leer.  
@@ -68,3 +70,12 @@ Die IDs der erfassten Kunden merkt er sich in `companyCustomerId` und `privateCu
 Der Ordner `Zeiten` meldet das Konto aus `Benutzerkonto` mit `bru.runRequest` wieder an. Er läuft darum nur in der ganzen Sammlung.
 
 Im Frontend darf das Token nie im localStorage liegen, sonst verliert das HttpOnly-Cookie seinen Schutz.
+
+## Projektverwaltung
+
+- `Projektkunden.bru` verwendet `GET /api/customers` und prüft den Anzeigenamen des eigenen Kunden.
+- Eine Projektbearbeitung verwendet `PUT /api/projects/:id` mit Name und Zielstunden sowie der optionalen Beschreibung.
+- Die Fehlerfälle senden ebenfalls vollständige Pflichtfelder, damit der jeweilige Fehlergrund geprüft wird.
+- `US-10-404-Kunde-nicht-gefunden.bru` prüft den 404-Fehler bei einer nicht vorhandenen Kunden-ID.
+- Fremde und nicht vorhandene Kunden erhalten dieselbe Meldung. Die Besitzprüfung ist zusätzlich durch API-Tests abgesichert.
+- Der Zugriffsschutz für `GET /api/customers` wird bereits im Ordner `Kunden` geprüft; der doppelte 401-Request wurde darum aus `Projekte` entfernt.

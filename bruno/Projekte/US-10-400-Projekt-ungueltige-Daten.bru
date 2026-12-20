@@ -1,0 +1,29 @@
+meta {
+  name: US-10 400 Projekt mit ungültigen Daten
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/api/projects
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "customerId": {{projectCustomerId}},
+    "name": "Ungültiges Projekt",
+    "targetHours": 0
+  }
+}
+
+assert {
+  res.status: eq 400
+}
+
+tests {
+  test("weist ungültige Zielstunden zurück", function () {
+    expect(res.getBody().error.field).to.equal("targetHours");
+  });
+}

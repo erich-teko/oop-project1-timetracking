@@ -1,0 +1,29 @@
+meta {
+  name: NFR-06 401 Projekt ohne Anmeldung ändern
+  type: http
+  seq: 20
+}
+
+put {
+  url: {{baseUrl}}/api/projects/{{projectId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Website",
+    "description": "Neue Website",
+    "targetHours": 70
+  }
+}
+
+assert {
+  res.status: eq 401
+}
+
+tests {
+  test("verlangt eine Anmeldung", function () {
+    expect(res.getBody().error.message).to.equal("Bitte zuerst anmelden.");
+  });
+}

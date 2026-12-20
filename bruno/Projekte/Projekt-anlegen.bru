@@ -1,0 +1,39 @@
+meta {
+  name: AK-10.1 Projekt anlegen
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/projects
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "customerId": {{projectCustomerId}},
+    "name": "Website",
+    "description": "Neue Website mit 5 Seiten und Kontaktformular",
+    "targetHours": 40
+  }
+}
+
+script:post-response {
+  bru.setVar("projectId", res.body.id);
+}
+
+assert {
+  res.status: eq 201
+}
+
+tests {
+  test("legt ein aktives Projekt mit dem gewählten Kunden an (AK-10.1)", function () {
+    expect(res.getBody()).to.include({
+      customerId: Number(bru.getVar("projectCustomerId")),
+      name: "Website",
+      targetHours: 40,
+      status: "ACTIVE",
+    });
+  });
+}

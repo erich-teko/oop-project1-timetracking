@@ -1,0 +1,29 @@
+meta {
+  name: US-11 409 abgeschlossenes Projekt ändern
+  type: http
+  seq: 15
+}
+
+put {
+  url: {{baseUrl}}/api/projects/{{projectId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Website",
+    "description": "Neue Website",
+    "targetHours": 60
+  }
+}
+
+assert {
+  res.status: eq 409
+}
+
+tests {
+  test("verhindert die Bearbeitung eines abgeschlossenen Projekts", function () {
+    expect(res.getBody().error.message).to.equal("Abgeschlossene Projekte lassen sich nicht bearbeiten.");
+  });
+}
