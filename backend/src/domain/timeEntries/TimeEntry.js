@@ -89,6 +89,17 @@ export class TimeEntry {
     return this.#range.start < now && !isSameCalendarDay(this.#range.start, now);
   }
 
+  /**
+   * A-20: Eine laufende Zeit hat schon begonnen. Ein Eintrag mit Ende darf in der Zukunft liegen.
+   * @param {Date} now aktuelle Zeit
+   * @throws {ValidationError} wenn der Beginn einer laufenden Zeit in der Zukunft liegt
+   */
+  assertOpenEntryHasStarted(now) {
+    if (this.isOpen() && this.#range.start > now) {
+      throw new ValidationError('Der Beginn einer laufenden Zeit darf nicht in der Zukunft liegen.', { field: 'start' });
+    }
+  }
+
   stop(now) {
     if (!this.isOpen()) throw new BusinessRuleError('Dieser Zeiteintrag wurde bereits gestoppt.');
     this.#range = new TimeRange(this.#range.start, now);

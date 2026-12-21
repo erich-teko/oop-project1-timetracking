@@ -104,3 +104,26 @@ describe('TimeEntry.isOpenSinceEarlierDay (#75)', () => {
     expect(entry.isOpenSinceEarlierDay(new Date('2026-11-23T08:00+01:00'))).toBe(false);
   });
 });
+
+describe('TimeEntry.assertOpenEntryHasStarted (A-20)', () => {
+  const entryWith = (start, end = null) => new TimeEntry({
+    userId: 1, projectId: 1, description: 'Umsetzung', range: new TimeRange(new Date(start), end),
+  });
+  const now = new Date('2026-11-23T11:00:30+01:00');
+
+  it('A-20: lehnt eine laufende Zeit ab, die erst in der Zukunft beginnt', () => {
+    const entry = entryWith('2026-11-23T11:01+01:00');
+    expect(() => entry.assertOpenEntryHasStarted(now)).toThrow(ValidationError);
+    expect(() => entry.assertOpenEntryHasStarted(now)).toThrow('Der Beginn einer laufenden Zeit darf nicht in der Zukunft liegen.');
+  });
+
+  it('A-20: erlaubt eine laufende Zeit, die in dieser Minute oder früher beginnt', () => {
+    expect(() => entryWith('2026-11-23T11:00+01:00').assertOpenEntryHasStarted(now)).not.toThrow();
+    expect(() => entryWith('2026-11-23T10:00+01:00').assertOpenEntryHasStarted(now)).not.toThrow();
+  });
+
+  it('A-20: erlaubt einen Eintrag mit Ende in der Zukunft', () => {
+    const planned = entryWith('2026-11-23T13:00+01:00', new Date('2026-11-23T14:00+01:00'));
+    expect(() => planned.assertOpenEntryHasStarted(now)).not.toThrow();
+  });
+});
