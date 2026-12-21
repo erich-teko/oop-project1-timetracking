@@ -3,6 +3,10 @@ import { PrismaUserRepository } from './PrismaUserRepository.js';
 import { UserMapper } from './UserMapper.js';
 import { PrismaCustomerRepository } from './PrismaCustomerRepository.js';
 import { CustomerMapper } from './CustomerMapper.js';
+import { ProjectMapper } from './projects/ProjectMapper.js';
+import { PrismaProjectRepository } from './projects/PrismaProjectRepository.js';
+import { TimeEntryMapper } from './timeEntries/TimeEntryMapper.js';
+import { PrismaTimeEntryRepository } from './timeEntries/PrismaTimeEntryRepository.js';
 
 /**
  * Datenablage in SQLite über Prisma.
@@ -18,6 +22,8 @@ export class PrismaRepositories extends Repositories {
   #prisma;
   #users;
   #customers;
+  #projects;
+  #timeEntries;
 
   /** @param {{ prisma: import('../../generated/prisma/client.ts').PrismaClient }} dependencies */
   constructor({ prisma }) {
@@ -25,15 +31,17 @@ export class PrismaRepositories extends Repositories {
     this.#prisma = prisma;
     this.#users = new PrismaUserRepository({ prisma, mapper: new UserMapper() });
     this.#customers = new PrismaCustomerRepository({ prisma, mapper: new CustomerMapper() });
+    const projectMapper = new ProjectMapper();
+    this.#projects = new PrismaProjectRepository({ prisma, mapper: projectMapper });
+    this.#timeEntries = new PrismaTimeEntryRepository({
+      prisma, mapper: new TimeEntryMapper(), projectMapper,
+    });
   }
 
-  get users() {
-    return this.#users;
-  }
-
-  get customers() {
-    return this.#customers;
-  }
+  get users() { return this.#users; }
+  get customers() { return this.#customers; }
+  get projects() { return this.#projects; }
+  get timeEntries() { return this.#timeEntries; }
 
   /**
    * Prüft, ob die Datenbank eingerichtet ist, nicht ob sie aktuell ist.

@@ -60,6 +60,13 @@ describe('Fehler-Middleware', () => {
     expect(response.body).toEqual({ error: { message: 'Benutzername oder Passwort falsch' } });
   });
 
+  it('#78: übersetzt einen NotFoundError in HTTP 404', () => {
+    const { response } = handle(new NotFoundError('Nicht gefunden.'));
+
+    expect(response.statusCode).toBe(404);
+    expect(response.body).toEqual({ error: { message: 'Nicht gefunden.' } });
+  });
+
   it('antwortet bei einem unerwarteten Fehler mit HTTP 500 ohne technische Details (NFR-03)', () => {
     const { response, logger } = handle(new TypeError('Cannot read properties of undefined'));
 

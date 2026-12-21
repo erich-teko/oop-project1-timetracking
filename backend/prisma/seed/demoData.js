@@ -1,5 +1,6 @@
 import bcrypt from 'bcryptjs';
 import { seedCustomerDemo } from './customerDemo.js';
+import { seedTimeEntryDemo } from './timeEntryDemo.js';
 
 /**
  * Demo-Benutzer für die lokale Entwicklung.
@@ -17,7 +18,7 @@ const BCRYPT_COST_FACTOR = 12;
  * Das Passwort des Demo-Benutzers setzt er jedes Mal neu. Bestehende Demo-Kunden lässt er, wie sie sind.
  * Alle Schreibvorgänge laufen in einer Transaktion: Entweder ist alles gespeichert oder nichts.
  *
- * Ein Feature-Issue ergänzt hier seine Daten in einer eigenen Datei, wie customerDemo.js.
+ * Features ergänzen ihre Daten in eigenen Dateien, zum Beispiel customerDemo.js und timeEntryDemo.js.
  *
  * @param {object} options
  * @param {import('../../src/generated/prisma/client.ts').PrismaClient} options.prisma
@@ -30,6 +31,7 @@ export async function seedDemoData({ prisma, demoUserPassword }) {
   await prisma.$transaction(async (transaction) => {
     await seedDemoUser(transaction, passwordHash);
     await seedCustomerDemo(transaction, DEMO_USER.id);
+    await seedTimeEntryDemo(transaction, DEMO_USER.id);
   });
 }
 

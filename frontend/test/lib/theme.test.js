@@ -26,7 +26,13 @@ function createBrowser({ stored, prefersDark = false, storageBlocked = false } =
       documentElement: {
         classList: {
           contains: (name) => classes.has(name),
-          toggle: (name, isOn) => (isOn ? classes.add(name) : classes.delete(name)),
+          toggle: (name, isOn) => {
+            if (isOn) {
+              classes.add(name);
+            } else {
+              classes.delete(name);
+            }
+          },
         },
       },
     },
@@ -34,27 +40,27 @@ function createBrowser({ stored, prefersDark = false, storageBlocked = false } =
 }
 
 describe("initialTheme", () => {
-  it("nimmt ohne gespeicherte Wahl die Einstellung des Systems", () => {
+  it("A-16: nimmt ohne gespeicherte Wahl die Einstellung des Systems", () => {
     expect(initialTheme(createBrowser({ prefersDark: true }))).toBe("dark");
     expect(initialTheme(createBrowser({ prefersDark: false }))).toBe("light");
   });
 
-  it("zieht die gespeicherte Wahl der Einstellung des Systems vor", () => {
+  it("A-16: zieht die gespeicherte Wahl der Einstellung des Systems vor", () => {
     expect(initialTheme(createBrowser({ stored: "light", prefersDark: true }))).toBe("light");
     expect(initialTheme(createBrowser({ stored: "dark", prefersDark: false }))).toBe("dark");
   });
 
-  it("ignoriert einen unbekannten gespeicherten Wert", () => {
+  it("A-16: ignoriert einen unbekannten gespeicherten Wert", () => {
     expect(initialTheme(createBrowser({ stored: "blau", prefersDark: true }))).toBe("dark");
   });
 
-  it("funktioniert auch mit gesperrtem Speicher", () => {
+  it("A-16: funktioniert auch mit gesperrtem Speicher", () => {
     expect(initialTheme(createBrowser({ storageBlocked: true, prefersDark: true }))).toBe("dark");
   });
 });
 
 describe("toggleTheme", () => {
-  it("wechselt hin und zurück und speichert jede Wahl", () => {
+  it("A-16: wechselt hin und zurück und speichert jede Wahl", () => {
     const browser = createBrowser();
 
     toggleTheme(browser);
@@ -66,7 +72,7 @@ describe("toggleTheme", () => {
     expect(browser.items.get("theme")).toBe("light");
   });
 
-  it("stellt die letzte Wahl beim nächsten Start wieder her", () => {
+  it("A-16: stellt die letzte Wahl beim nächsten Start wieder her", () => {
     const browser = createBrowser();
     toggleTheme(browser);
     browser.classes.clear();
@@ -76,7 +82,7 @@ describe("toggleTheme", () => {
     expect(browser.classes.has("dark")).toBe(true);
   });
 
-  it("wechselt auch mit gesperrtem Speicher", () => {
+  it("A-16: wechselt auch mit gesperrtem Speicher", () => {
     const browser = createBrowser({ storageBlocked: true });
 
     toggleTheme(browser);
