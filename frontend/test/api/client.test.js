@@ -73,19 +73,38 @@ describe("API-Client", () => {
   it("zeigt bei einer ungültigen Fehlerantwort den HTTP-Status", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
       ok: false,
-      status: 502,
+      status: 500,
       json: async () => { throw new SyntaxError("Kein JSON"); },
     }));
     const { apiGet } = await getClient();
-    await expect(apiGet("/health")).rejects.toThrow("API-Fehler: 502");
+    const error = await apiGet("/health").catch((caught) => caught);
+    expect(error.message).toBe("API-Fehler: 500");
+    expect(error.isUnreachable).toBe(false);
+  });
+
+  it.each([502, 504])("meldet bei Status %i des Proxys, dass die API nicht erreichbar ist", async (status) => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+      ok: false,
+      status,
+      json: async () => { throw new SyntaxError("Kein JSON"); },
+    }));
+    const { apiGet } = await getClient();
+    const error = await apiGet("/health").catch((caught) => caught);
+    expect(error.message).toBe(
+      "Die API ist nicht erreichbar. Bitte Verbindung prüfen und erneut versuchen.",
+    );
+    expect(error.status).toBe(status);
+    expect(error.isUnreachable).toBe(true);
   });
 
   it("übersetzt einen Netzwerkfehler in eine deutsche Meldung", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
     const { apiGet } = await getClient();
-    await expect(apiGet("/health")).rejects.toThrow(
+    const error = await apiGet("/health").catch((caught) => caught);
+    expect(error.message).toBe(
       "Die API ist nicht erreichbar. Bitte Verbindung prüfen und erneut versuchen.",
     );
+    expect(error.isUnreachable).toBe(true);
   });
 
   it("meldet eine erfolgreiche Antwort ohne gültiges JSON", async () => {

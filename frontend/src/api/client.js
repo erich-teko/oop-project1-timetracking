@@ -2,6 +2,9 @@ import { ApiError } from "./ApiError.js";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 const NO_CONTENT = 204;
+// So antwortet der Proxy vor dem Backend (zum Beispiel Vite), wenn das Backend nicht läuft.
+const BAD_GATEWAY = 502;
+const GATEWAY_TIMEOUT = 504;
 
 export async function apiGet(path) {
   return request(path, { method: "GET" });
@@ -61,13 +64,22 @@ async function send(url, options) {
     // Das Sitzungs-Cookie ist HttpOnly. Der Browser sendet es selbst mit (NFR-05).
     return await fetch(url, { ...options, credentials: "same-origin" });
   } catch {
-    throw new ApiError(
-      "Die API ist nicht erreichbar. Bitte Verbindung prüfen und erneut versuchen.",
-    );
+    throw unreachableError();
   }
 }
 
+function unreachableError(status) {
+  return new ApiError(
+    "Die API ist nicht erreichbar. Bitte Verbindung prüfen und erneut versuchen.",
+    { status, isUnreachable: true },
+  );
+}
+
 async function errorFrom(response) {
+  if (response.status === BAD_GATEWAY || response.status === GATEWAY_TIMEOUT) {
+    return unreachableError(response.status);
+  }
+
   let message = `API-Fehler: ${response.status}`;
   let field;
   try {
