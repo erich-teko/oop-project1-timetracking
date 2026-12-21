@@ -1,5 +1,6 @@
 import { NotFoundError } from '../../../domain/errors/NotFoundError.js';
 import { TimeEntry } from '../../../domain/timeEntries/TimeEntry.js';
+import { PROJECT_STATUS } from '../../../domain/projects/Project.js';
 
 export class PrismaTimeEntryRepository {
   #prisma;
@@ -99,6 +100,39 @@ export class PrismaTimeEntryRepository {
     return this.#mapper.toDomain(row);
   }
 
+  /**
+   * Speichert eine bearbeitete Zeit mit allen Korrekturen ganz oder gar nicht (FR-33, AK-21.3).
+   * `plan` erhält den aktuellen Stand aus derselben Transaktion. So beruht der Änderungssatz
+   * nie auf einem veralteten Stand (AK-21.4).
+   *
+   * @param {number} userId angemeldeter Benutzer. Fremde Einträge ergeben NotFoundError (NFR-06).
+   * @param {(state: { entries: TimeEntry[], closedProjectIds: number[] }) =>
+   *   import('../../../domain/overlaps/EntryChangeSet.js').EntryChangeSet} plan
+   * @returns {Promise<TimeEntry>} die gespeicherte bearbeitete Zeit, mit ID
+   */
+  async applyChanges(userId, plan) {
+    const row = await this.#prisma.$transaction(async (db) => {
+      const changes = plan(await this.#loadState(db, userId));
+      const writer = new ChangeWriter(db, userId, this.#mapper, this.#projectMapper);
+      for (const entry of changes.removed) await writer.remove(entry);
+      for (const entry of changes.updated) await writer.update(entry);
+      for (const entry of changes.added) await writer.add(entry);
+      if (changes.edited.id === null) {
+        return writer.add(changes.edited);
+      }
+      return writer.update(changes.edited);
+    });
+    return this.#mapper.toDomain(row);
+  }
+
+  async #loadState(db, userId) {
+    const rows = await db.timeEntry.findMany({ where: { userId }, orderBy: [{ start: 'asc' }, { id: 'asc' }] });
+    const closed = await db.project.findMany({
+      where: { userId, status: PROJECT_STATUS.CLOSED }, select: { id: true }, orderBy: { id: 'asc' },
+    });
+    return { entries: rows.map((row) => this.#mapper.toDomain(row)), closedProjectIds: closed.map(({ id }) => id) };
+  }
+
   async remove(userId, id) {
     return this.#prisma.$transaction(async (db) => {
       const current = await db.timeEntry.findFirst({ where: { id, userId } });
@@ -128,4 +162,52 @@ async function stopExistingOpenEntry(db, entry, entryMapper, projectMapper) {
   }
   await db.timeEntry.delete({ where: { id: current.id } });
   return { action: 'discarded', entry: current };
+}
+
+/** Schreibt die Teile eines Änderungssatzes innerhalb einer Transaktion und prüft jeden Teil (FR-16, NFR-06). */
+class ChangeWriter {
+  #db;
+  #userId;
+  #mapper;
+  #projectMapper;
+
+  constructor(db, userId, mapper, projectMapper) {
+    this.#db = db;
+    this.#userId = userId;
+    this.#mapper = mapper;
+    this.#projectMapper = projectMapper;
+  }
+
+  async add(entry) {
+    this.#requireOwnEntry(entry);
+    await requireActiveProject(this.#db, this.#userId, entry.projectId, this.#projectMapper);
+    return this.#db.timeEntry.create({ data: this.#mapper.toPersistence(entry) });
+  }
+
+  async update(entry) {
+    const where = await this.#requireStored(entry);
+    await requireActiveProject(this.#db, this.#userId, entry.projectId, this.#projectMapper);
+    const { projectId, description, start, end } = this.#mapper.toPersistence(entry);
+    await this.#db.timeEntry.updateMany({ where, data: { projectId, description, start, end } });
+    return this.#db.timeEntry.findFirstOrThrow({ where });
+  }
+
+  async remove(entry) {
+    const where = await this.#requireStored(entry);
+    await this.#db.timeEntry.deleteMany({ where });
+  }
+
+  /** Der Eintrag gehört dem Benutzer, ist noch gespeichert und liegt auf einem aktiven Projekt. */
+  async #requireStored(entry) {
+    this.#requireOwnEntry(entry);
+    const where = { id: entry.id, userId: this.#userId };
+    const current = await this.#db.timeEntry.findFirst({ where });
+    if (!current) throw new NotFoundError('Zeiteintrag nicht gefunden.');
+    await requireActiveProject(this.#db, this.#userId, current.projectId, this.#projectMapper);
+    return where;
+  }
+
+  #requireOwnEntry(entry) {
+    if (entry.userId !== this.#userId) throw new NotFoundError('Zeiteintrag nicht gefunden.');
+  }
 }
