@@ -15,7 +15,7 @@ describe("AuthScreen", () => {
     expect(html).not.toContain("Registrieren</h2>");
   });
 
-  it("bietet den Wechsel des Themes schon vor der Anmeldung", () => {
+  it("A-16: bietet den Wechsel des Themes schon vor der Anmeldung", () => {
     const html = renderToStaticMarkup(<AuthScreen onSignIn={noop} />);
 
     expect(html).toContain(THEME_LABEL);
@@ -39,7 +39,7 @@ describe("MainLayout", () => {
     expect(html).toContain("Abmelden");
   });
 
-  it("bietet den Wechsel des Themes", () => {
+  it("A-16: bietet den Wechsel des Themes", () => {
     expect(html).toContain(THEME_LABEL);
   });
 

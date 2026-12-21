@@ -45,7 +45,11 @@ export function initialTheme(browser) {
   return LIGHT;
 }
 
-/** Setzt das Theme vor dem ersten Rendern, damit die Seite nicht kurz im falschen Theme erscheint. */
+/**
+ * Setzt das Theme so früh wie möglich, noch vor dem ersten Rendern von React.
+ * Im Build kann die Seite trotzdem kurz im hellen Theme erscheinen,
+ * weil das Modul-Skript erst nach dem Parsen der Seite läuft.
+ */
 export function applyInitialTheme(browser = window) {
   showTheme(initialTheme(browser), browser);
 }
