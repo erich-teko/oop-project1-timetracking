@@ -50,6 +50,29 @@ export class TimeEntry {
 
   isOpen() { return this.#range.isOpen(); }
 
+  /**
+   * Derselbe Eintrag mit einer anderen Zeitspanne, zum Beispiel gekürzt (Fall A und C).
+   * Der Eintrag selbst bleibt unverändert.
+   * @param {TimeRange} range
+   * @returns {TimeEntry}
+   */
+  copyWithRange(range) {
+    return new TimeEntry({ ...this.#fields(), id: this.#id, range });
+  }
+
+  /**
+   * Ein neuer Eintrag mit demselben Projekt und derselben Beschreibung (Fall D).
+   * @param {TimeRange} range
+   * @returns {TimeEntry} ohne ID, bis das Repository ihn speichert
+   */
+  newEntryWithRange(range) {
+    return new TimeEntry({ ...this.#fields(), range });
+  }
+
+  #fields() {
+    return { userId: this.#userId, projectId: this.#projectId, description: this.#description };
+  }
+
   isEmpty(now) { return this.#range.durationMinutes(now) === 0; }
 
   /**

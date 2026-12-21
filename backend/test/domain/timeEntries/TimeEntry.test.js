@@ -57,6 +57,21 @@ describe('TimeEntry (#78)', () => {
   it('NFR-06: startet keinen Eintrag auf dem Projekt eines anderen Benutzers', () => {
     expect(() => TimeEntry.start(2, project(), 'Umsetzung', new Date('2026-12-08T10:00+01:00'))).toThrow('gültiges Projekt');
   });
+  it('FR-31 / AK-21.5: kopiert einen Eintrag mit neuer Zeitspanne, mit oder ohne ID', () => {
+    const range = new TimeRange(new Date('2026-11-23T08:00+01:00'), new Date('2026-11-23T12:00+01:00'));
+    const entry = new TimeEntry({ id: 7, userId: 1, projectId: 3, description: 'Umsetzung', range });
+    const shorter = new TimeRange(new Date('2026-11-23T08:00+01:00'), new Date('2026-11-23T09:00+01:00'));
+    const rest = new TimeRange(new Date('2026-11-23T10:00+01:00'), new Date('2026-11-23T12:00+01:00'));
+
+    const copy = entry.copyWithRange(shorter);
+    const part = entry.newEntryWithRange(rest);
+
+    expect([copy.id, copy.userId, copy.projectId, copy.description]).toEqual([7, 1, 3, 'Umsetzung']);
+    expect(copy.range).toBe(shorter);
+    expect([part.id, part.userId, part.projectId, part.description]).toEqual([null, 1, 3, 'Umsetzung']);
+    expect(part.range).toBe(rest);
+    expect(entry.range).toBe(range);
+  });
 });
 
 describe('TimeEntry.isOpenSinceEarlierDay (#75)', () => {
