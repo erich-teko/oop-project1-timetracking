@@ -28,4 +28,14 @@ export class CorrectionConfirmationRequiredError extends BusinessRuleError {
   }
 
   get proposal() { return this.#proposal; }
+
+  /** Korrekturen für den Bestätigungsdialog und der Fingerabdruck, den der Benutzer damit bestätigt. */
+  get details() {
+    return {
+      corrections: this.#proposal.actions.map((action) => ({
+        kind: action.kind, entryId: action.entry.id, description: action.describe(),
+      })),
+      fingerprint: this.#proposal.fingerprint(),
+    };
+  }
 }
