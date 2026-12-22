@@ -1,4 +1,4 @@
-import { apiGet } from "./client.js";
+import { apiDelete, apiGet, apiPost, apiPut } from "./client.js";
 
 const TIME_ENTRIES_PATH = "/time-entries";
 
@@ -6,6 +6,7 @@ const TIME_ENTRIES_PATH = "/time-entries";
  * Eine Zeile der Tagesliste, wie sie die API liefert (AK-23.1).
  * Datum und Uhrzeit sind schon lokale Werte in Europe/Zurich. Das Frontend rechnet nicht mit Zeitzonen.
  * Bei einer laufenden Zeit sind endDate und endTime null (AK-23.4).
+ * Mit projectClosed lässt sich der Eintrag weder ändern noch löschen (AK-17.3, AK-18.3).
  *
  * @typedef {{
  *   id: number,
@@ -17,6 +18,7 @@ const TIME_ENTRIES_PATH = "/time-entries";
  *   durationMinutes: number,
  *   customerName: string,
  *   projectName: string,
+ *   projectClosed: boolean,
  *   description: string,
  * }} DayListEntry
  */
@@ -59,4 +61,55 @@ export async function getDayList(date) {
 export async function getOpenReminder() {
   const { reminder } = await apiGet(`${TIME_ENTRIES_PATH}/open-reminder`);
   return reminder;
+}
+
+/**
+ * Angaben zum Speichern einer Zeit (US-16, US-17). Datum und Uhrzeit sind lokale Werte (ADR-05).
+ * Bleibt eine laufende Zeit offen, sind endDate und endTime null.
+ *
+ * @typedef {{
+ *   projectId: number,
+ *   description: string,
+ *   startDate: string,
+ *   startTime: string,
+ *   endDate: string | null,
+ *   endTime: string | null,
+ * }} TimeEntryValues
+ */
+
+/**
+ * Gespeicherte Zeit und die dabei ausgeführten Korrekturen in Worten.
+ * @typedef {{ entry: TimeEntryValues & { id: number }, corrections: string[] }} SavedTimeEntry
+ */
+
+/**
+ * Erfasst eine Zeit nachträglich (US-16).
+ * @param {TimeEntryValues} values
+ * @param {string} [confirmedFingerprint] bestätigter Korrekturvorschlag (AK-21.1)
+ * @returns {Promise<SavedTimeEntry>}
+ * @throws {ApiError} mit dem Korrekturvorschlag in details, wenn sich die Zeit überschneidet (US-20)
+ */
+export async function createTimeEntry(values, confirmedFingerprint) {
+  return apiPost(TIME_ENTRIES_PATH, { ...values, confirmedFingerprint });
+}
+
+/**
+ * Ändert eine Zeit (US-17).
+ * @param {number} id
+ * @param {TimeEntryValues} values alle Felder des Formulars
+ * @param {string} [confirmedFingerprint] bestätigter Korrekturvorschlag (AK-17.4)
+ * @returns {Promise<SavedTimeEntry>}
+ * @throws {ApiError} mit dem Korrekturvorschlag in details, wenn sich die Zeit überschneidet (US-20)
+ */
+export async function updateTimeEntry(id, values, confirmedFingerprint) {
+  return apiPut(`${TIME_ENTRIES_PATH}/${id}`, { ...values, confirmedFingerprint });
+}
+
+/**
+ * Löscht eine Zeit (US-18).
+ * @param {number} id
+ * @returns {Promise<void>}
+ */
+export async function deleteTimeEntry(id) {
+  await apiDelete(`${TIME_ENTRIES_PATH}/${id}`);
 }

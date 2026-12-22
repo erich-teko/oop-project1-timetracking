@@ -84,3 +84,51 @@ describe("timeEntryApi (#75)", () => {
     await expect(getOpenReminder()).resolves.toBeNull();
   });
 });
+
+describe("timeEntryApi: erfassen, bearbeiten, löschen (#63)", () => {
+  const VALUES = Object.freeze({
+    projectId: 1, description: "Analyse",
+    startDate: "2026-11-23", startTime: "13:00", endDate: "2026-11-23", endTime: "15:15",
+  });
+
+  function sentBody() {
+    return JSON.parse(fetch.mock.calls[0][1].body);
+  }
+
+  it("AK-16.1: erfasst eine Zeit mit lokalen Werten und ohne Bestätigung", async () => {
+    const saved = { entry: { id: 5, ...VALUES }, corrections: [] };
+    respondWith({ ok: true, status: 201, body: saved });
+    const { createTimeEntry } = await getTimeEntryApi();
+
+    await expect(createTimeEntry(VALUES)).resolves.toEqual(saved);
+    expect(sentRequest()).toEqual({ url: "/api/time-entries", method: "POST" });
+    expect(sentBody()).toEqual(VALUES);
+  });
+
+  it("AK-17.1: ändert eine Zeit über ihre ID", async () => {
+    respondWith({ ok: true, status: 200, body: { entry: { id: 5, ...VALUES }, corrections: [] } });
+    const { updateTimeEntry } = await getTimeEntryApi();
+
+    await updateTimeEntry(5, VALUES);
+
+    expect(sentRequest()).toEqual({ url: "/api/time-entries/5", method: "PUT" });
+    expect(sentBody()).toEqual(VALUES);
+  });
+
+  it("AK-21.1: sendet beim Übernehmen den Fingerabdruck des Vorschlags mit", async () => {
+    respondWith({ ok: true, status: 201, body: { entry: { id: 5, ...VALUES }, corrections: [] } });
+    const { createTimeEntry } = await getTimeEntryApi();
+
+    await createTimeEntry(VALUES, "abc");
+
+    expect(sentBody()).toEqual({ ...VALUES, confirmedFingerprint: "abc" });
+  });
+
+  it("AK-18.1: löscht eine Zeit über ihre ID", async () => {
+    respondWith({ ok: true, status: 204 });
+    const { deleteTimeEntry } = await getTimeEntryApi();
+
+    await expect(deleteTimeEntry(5)).resolves.toBeUndefined();
+    expect(sentRequest()).toEqual({ url: "/api/time-entries/5", method: "DELETE" });
+  });
+});
