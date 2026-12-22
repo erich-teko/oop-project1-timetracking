@@ -40,12 +40,14 @@ export class DayListService {
    *   totalMinutes: number,
    *   rows: Array<{
    *     entry: import('../domain/timeEntries/TimeEntry.js').TimeEntry,
+   *     dayMinutes: number,
    *     durationMinutes: number,
    *     projectName: string,
    *     customerName: string,
    *     projectClosed: boolean,
    *   }>,
-   * }>} rows nach Beginn sortiert (AK-23.1), projectClosed sperrt das Ändern und Löschen (FR-16)
+   * }>} rows nach Beginn sortiert (AK-23.1). dayMinutes ist der Anteil dieses Tages (AK-23.3),
+   *   durationMinutes die ganze Dauer. projectClosed sperrt das Ändern und Löschen (FR-16)
    * @throws {ValidationError} mit field "date", wenn das Datum ungültig ist (NFR-02)
    */
   async dayList(userId, isoDate) {
@@ -58,7 +60,9 @@ export class DayListService {
     const rows = [];
     for (const entry of list.entries()) {
       const project = await projects.find(entry.projectId);
-      rows.push({ entry, durationMinutes: list.durationOf(entry), ...project });
+      rows.push({
+        entry, dayMinutes: list.minutesOf(entry), durationMinutes: list.durationOf(entry), ...project,
+      });
     }
 
     return { day, totalMinutes: list.totalMinutes(), rows };

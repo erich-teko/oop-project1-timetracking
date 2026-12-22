@@ -88,12 +88,12 @@ describe('seedDemoData auf einer frischen Datenbank', () => {
       expect(totalMinutes).toBe(345);
     });
 
-    it('AK-23.3: zählt den Eintrag über Mitternacht am 24.11.2026 mit 2:00, ohne ihn dort aufzulisten', async () => {
+    it('AK-23.3: zeigt den Eintrag über Mitternacht auch am 24.11.2026, mit 2:00', async () => {
       await seedDemoData({ prisma, demoUserPassword: DEMO_USER_PASSWORD });
 
       const { rows, totalMinutes } = await dayListService().dayList(DEMO_USER.id, '2026-11-24');
 
-      expect(rows).toEqual([]);
+      expect(rows.map((row) => [row.entry.description, row.dayMinutes])).toEqual([['Datenbank migriert', 120]]);
       expect(totalMinutes).toBe(120);
     });
 
