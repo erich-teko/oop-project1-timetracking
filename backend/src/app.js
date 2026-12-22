@@ -8,6 +8,7 @@ import { notFoundHandler } from './api/middleware/notFoundHandler.js';
 import { createErrorHandler } from './api/middleware/errorHandler.js';
 import { createHealthRouter } from './api/routes/healthRouter.js';
 import { ProjectService } from './services/ProjectService.js';
+import { ProjectOverviewService } from './services/ProjectOverviewService.js';
 import { createProjectsRouter } from './api/routes/projectsRouter.js';
 import { createInfoRouter } from './api/routes/infoRouter.js';
 import { PasswordPolicy } from './domain/user/PasswordPolicy.js';
@@ -100,6 +101,11 @@ export function createApp({
     customerRepository: repositories.customers,
     clock,
   });
+  const projectOverviewService = new ProjectOverviewService({
+    projects: repositories.projects,
+    timeEntries: repositories.timeEntries,
+    clock,
+  });
   const openEntryReminderService = new OpenEntryReminderService({
     timeEntryRepository: repositories.timeEntries,
     clock,
@@ -117,7 +123,7 @@ export function createApp({
   app.use(cookieParser());
 
   app.get('/', (req, res) => res.redirect(ENDPOINTS.info));
-  app.use(ENDPOINTS.projects, authenticate, createProjectsRouter({ projectService }));
+  app.use(ENDPOINTS.projects, authenticate, createProjectsRouter({ projectService, projectOverviewService }));
   app.use('/api/health', createHealthRouter({ clock, database: repositories }));
   app.use('/api/auth', createAuthRouter({ registrationService, loginService, tokenService, authenticate }));
   app.use('/api/customers', authenticate, createCustomerRouter({ customerService }));
