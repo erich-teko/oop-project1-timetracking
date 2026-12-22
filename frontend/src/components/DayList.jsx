@@ -2,7 +2,7 @@ import { Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import DeleteTimeEntryDialog from "@/components/DeleteTimeEntryDialog";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatDuration, formatEntryEnd } from "@/lib/timeFormat";
+import { formatDuration, formatEntryEnd, formatEntryStart, isPartOfEntry } from "@/lib/timeFormat";
 
 const EMPTY_MESSAGE = "Keine Zeiten an diesem Tag";
 
@@ -10,8 +10,9 @@ const EMPTY_MESSAGE = "Keine Zeiten an diesem Tag";
  * Tagesliste (US-23) mit Beginn, Ende, Dauer, Kunde, Projekt und Beschreibung (AK-23.1).
  *
  * Die Reihenfolge kommt sortiert vom Backend. Die Liste übernimmt sie unverändert.
- * Die Tagessumme erscheint immer, auch ohne Einträge. Ein Eintrag vom Vortag über Mitternacht
- * zählt in der Summe mit, steht aber nicht in der Liste (AK-23.3).
+ * Die Tagessumme erscheint immer, auch ohne Einträge.
+ * Ein Eintrag über Mitternacht steht an beiden Tagen, mit dem Anteil des Tages und der ganzen Dauer (AK-23.3).
+ * So ergibt die Spalte "Dauer" immer die Tagessumme.
  *
  * Zeiten abgeschlossener Projekte bieten keine Aktionen an (AK-17.3, AK-18.3).
  *
@@ -50,14 +51,16 @@ function DayList({ dayList, onEdit, onDelete, disabled = false }) {
       <TableBody>
         {dayList.entries.map((entry) => (
           <TableRow key={entry.id}>
-            <TableCell>{entry.startTime}</TableCell>
+            <TableCell>{formatEntryStart(entry, dayList.date)}</TableCell>
             <TableCell>{formatEntryEnd(entry, dayList.date)}</TableCell>
-            <TableCell className="text-right">{formatDuration(entry.durationMinutes)}</TableCell>
+            <TableCell className="text-right">
+              <EntryDuration entry={entry} />
+            </TableCell>
             <TableCell>{entry.customerName}</TableCell>
             <TableCell>{entry.projectName}</TableCell>
             <TableCell className="min-w-40 whitespace-pre-wrap wrap-anywhere">{entry.description}</TableCell>
             <TableCell>
-              <EntryActions entry={entry} onEdit={onEdit} onDelete={onDelete} disabled={disabled} />
+              <EntryActions entry={entry} listDate={dayList.date} onEdit={onEdit} onDelete={onDelete} disabled={disabled} />
             </TableCell>
           </TableRow>
         ))}
@@ -73,8 +76,20 @@ function DayList({ dayList, onEdit, onDelete, disabled = false }) {
   );
 }
 
+/** Anteil des Tages. Die ganze Dauer steht darunter, wenn sie davon abweicht (AK-23.3). */
+function EntryDuration({ entry }) {
+  return (
+    <>
+      {formatDuration(entry.dayMinutes)}
+      {isPartOfEntry(entry) && (
+        <span className="block text-xs text-muted-foreground">gesamt {formatDuration(entry.durationMinutes)}</span>
+      )}
+    </>
+  );
+}
+
 /** Knöpfe einer Zeile. Ob das Projekt abgeschlossen ist, bestimmt das Backend (FR-16). */
-function EntryActions({ entry, onEdit, onDelete, disabled }) {
+function EntryActions({ entry, listDate, onEdit, onDelete, disabled }) {
   if (entry.projectClosed) {
     return null;
   }
@@ -86,13 +101,13 @@ function EntryActions({ entry, onEdit, onDelete, disabled }) {
         variant="outline"
         size="sm"
         disabled={disabled}
-        aria-label={`${entry.projectName} ab ${entry.startTime} bearbeiten`}
+        aria-label={`${entry.projectName} ab ${formatEntryStart(entry, listDate)} bearbeiten`}
         onClick={() => onEdit(entry)}
       >
         <Pencil aria-hidden="true" data-icon="inline-start" />
         Bearbeiten
       </Button>
-      <DeleteTimeEntryDialog entry={entry} onConfirm={onDelete} disabled={disabled} />
+      <DeleteTimeEntryDialog entry={entry} listDate={listDate} onConfirm={onDelete} disabled={disabled} />
     </div>
   );
 }

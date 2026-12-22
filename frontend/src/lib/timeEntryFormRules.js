@@ -41,17 +41,17 @@ export function emptyTimeEntryValues(isoDate) {
 }
 
 /**
- * Werte zum Bearbeiten (US-17). Bei einer laufenden Zeit ist das Datum des Endes mit dem Tag vorbelegt,
+ * Werte zum Bearbeiten (US-17). Bei einer laufenden Zeit ist das Datum des Endes mit dem Tag der Liste vorbelegt,
  * damit zum Abschliessen nur noch die Uhrzeit fehlt.
  * @param {import("@/api/timeEntryApi.js").DayListEntry} entry Eintrag aus der Tagesliste
- * @param {string} isoDate Tag der Liste. Ein Eintrag gehört zum Tag seines Beginns (FR-24).
+ * @param {string} isoDate Tag der Liste. Der Eintrag kann am Vortag begonnen haben (AK-23.3).
  * @returns {TimeEntryFormValues}
  */
 export function valuesFromTimeEntry(entry, isoDate) {
   return {
     projectId: String(entry.projectId),
     description: entry.description,
-    startDate: isoDate,
+    startDate: entry.startDate,
     startTime: entry.startTime,
     endDate: entry.endDate ?? isoDate,
     endTime: entry.endTime ?? "",

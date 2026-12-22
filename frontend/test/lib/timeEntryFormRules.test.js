@@ -26,17 +26,20 @@ describe("timeEntryFormRules (#63)", () => {
   it("US-17 / FR-24: übernimmt einen Eintrag über Mitternacht mit beiden Daten", () => {
     const entry = {
       id: 4, projectId: 2, description: "Datenbank migriert",
-      startTime: "22:00", endDate: "2026-11-24", endTime: "02:00", isRunning: false,
+      startDate: "2026-11-23", startTime: "22:00", endDate: "2026-11-24", endTime: "02:00", isRunning: false,
     };
 
-    expect(valuesFromTimeEntry(entry, "2026-11-23")).toEqual({
+    const expected = {
       projectId: "2", description: "Datenbank migriert",
       startDate: "2026-11-23", startTime: "22:00", endDate: "2026-11-24", endTime: "02:00",
-    });
+    };
+    expect(valuesFromTimeEntry(entry, "2026-11-23")).toEqual(expected);
+    // AK-23.3: Auch aus der Liste des zweiten Tages bleibt der Beginn am ersten Tag.
+    expect(valuesFromTimeEntry(entry, "2026-11-24")).toEqual(expected);
   });
 
   it("US-17: schlägt für das Ende einer laufenden Zeit nur das Datum vor", () => {
-    const entry = { id: 9, projectId: 1, description: "Analyse", startTime: "08:00", endDate: null, endTime: null, isRunning: true };
+    const entry = { id: 9, projectId: 1, description: "Analyse", startDate: "2026-11-23", startTime: "08:00", endDate: null, endTime: null, isRunning: true };
 
     expect(valuesFromTimeEntry(entry, "2026-11-23")).toMatchObject({ endDate: "2026-11-23", endTime: "" });
   });
