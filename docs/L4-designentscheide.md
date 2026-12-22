@@ -16,7 +16,7 @@ Ersetzt ein Entscheid einen früheren, bekommt der frühere den Status "ersetzt 
 | [ADR-02](#adr-02-swr-als-fetcher-im-frontend) | SWR als Fetcher im Frontend | angenommen | Frontend |
 | [ADR-03](#adr-03-getrennte-ordner-für-frontend-backend-und-tests) | Getrennte Ordner für Frontend, Backend und Tests | angenommen | Projektstruktur |
 | [ADR-04](#adr-04-einheitliche-struktur-der-fehlerantwort) | Einheitliche Struktur der Fehlerantwort | angenommen | API |
-| [ADR-05](#adr-05-zeitzone-und-kalendertag-nur-im-backend) | Zeitzone und Kalendertag nur im Backend | vorgeschlagen | API, Frontend |
+| [ADR-05](#adr-05-zeitzone-und-kalendertag-nur-im-backend) | Zeitzone und Kalendertag nur im Backend | angenommen | API, Frontend |
 
 ## Vorlage
 
@@ -247,7 +247,7 @@ Im Frontend liest der API-Client `message` und `field` und wirft einen `ApiError
 
 ## ADR-05: Zeitzone und Kalendertag nur im Backend
 
-**Status:** vorgeschlagen
+**Status:** angenommen
 
 ### Kontext
 
