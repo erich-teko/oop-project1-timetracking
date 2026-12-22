@@ -118,6 +118,12 @@ Die `TimeEntry`-Repositories verhalten sich beim Start gleich. `add()` liefert `
 
 `previousEntry` ist `null`, wenn keine laufende Zeit betroffen war. Andernfalls enthält es die Aktion (`stopped` oder `discarded`) und den betroffenen Eintrag.
 
+Die Budgetübersicht (US-13) verwendet die bestehenden Methoden `projects.list(userId, options)` und `timeEntries.list(userId)`. Beide Umsetzungen liefern nur Daten des angegebenen Benutzers, einschliesslich laufender Zeiten und Zeiten abgeschlossener Projekte.
+
+Der `ProjectOverviewService` gruppiert die geladenen Zeiten nach Projekt. `ProjectBudget` berechnet Minuten und Prozentwerte mit `TimeRange` (FR-17, A-18). Im Repository wird kein Budget berechnet oder gespeichert. Schema und Mapper bleiben unverändert.
+
+`TimeEntryRepositoryContract.test.js` prüft die Budgetübersicht, Benutzertrennung und das Weitererfassen über 100 % gegen InMemory und Prisma.
+
 Die Prisma-Variante filtert jede Abfrage nach `userId` (FR-01).  
 Ändern und Löschen laufen über `updateMany` und `deleteMany`, weil die Bedingung neben der ID auch den Benutzer enthält.  
 Die Anzahl betroffener Zeilen zeigt, ob der Eintrag da war:
