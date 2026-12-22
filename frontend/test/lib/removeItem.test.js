@@ -26,6 +26,16 @@ describe("removeItem", () => {
     expect(outcome).toEqual({ error: "Kunde hat noch Projekte und kann nicht gelöscht werden" });
   });
 
+  it("AK-18.3: gibt die Meldung bei einem abgeschlossenen Projekt unverändert weiter", async () => {
+    const message = "Zeiten eines abgeschlossenen Projekts lassen sich nicht verändern.";
+    const remove = vi.fn().mockRejectedValue(new ApiError(message, { status: 409 }));
+
+    const outcome = await removeItem({ item: { id: 5 }, remove, reload: noReload });
+
+    expect(remove).toHaveBeenCalledWith(5);
+    expect(outcome).toEqual({ error: message });
+  });
+
   it("NFR-03: zeigt bei einem unerwarteten Fehler keine technischen Details", async () => {
     const remove = vi.fn().mockRejectedValue(new TypeError("Cannot read properties of undefined"));
 

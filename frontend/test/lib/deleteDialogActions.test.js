@@ -29,6 +29,18 @@ describe("deleteDialogActions", () => {
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
+  it("AK-18.1 / AK-18.2: meldet auch eine Zeit nur nach der Bestätigung", () => {
+    const entry = Object.freeze({ id: 5, projectName: "Website", startTime: "13:00" });
+    const onConfirm = vi.fn();
+    const actions = deleteDialogActions({ item: entry, onConfirm, setOpen: vi.fn() });
+
+    actions.changeOpen(false);
+    expect(onConfirm).not.toHaveBeenCalled();
+
+    actions.confirm();
+    expect(onConfirm).toHaveBeenCalledWith(entry);
+  });
+
   it("US-09: öffnet die Rückfrage, ohne schon zu löschen", () => {
     const { actions, onConfirm, setOpen } = createActions();
 

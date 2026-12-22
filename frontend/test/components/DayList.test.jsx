@@ -27,7 +27,7 @@ const NOV_23 = Object.freeze({
 });
 
 function render(dayList) {
-  return renderToStaticMarkup(<DayList dayList={dayList} onEdit={noop} />);
+  return renderToStaticMarkup(<DayList dayList={dayList} onEdit={noop} onDelete={noop} />);
 }
 
 /** Text der Zellen jeder Zeile im Tabellenkörper, ohne HTML. */
@@ -86,13 +86,14 @@ describe("DayList (#75)", () => {
     expect(bodyRows(html)[0].slice(0, 3)).toEqual(["08:00", "läuft", "2:30"]);
   });
 
-  it("AK-17.3: bietet Bearbeiten nur für Zeiten aktiver Projekte an", () => {
+  it("AK-17.3 / AK-18.3: bietet Bearbeiten und Löschen nur für Zeiten aktiver Projekte an", () => {
     const [first, second] = NOV_23.entries;
     const html = render({ ...NOV_23, entries: [{ ...first, projectClosed: true }, { ...second, projectClosed: false }] });
     const actions = bodyRows(html).map((cells) => cells[6]);
 
     expect(actions[0]).toBe("");
-    expect(actions[1]).toContain("Bearbeiten");
+    expect(actions[1]).toBe("BearbeitenLöschen");
     expect(html).toContain('aria-label="Hosting ab 13:00 bearbeiten"');
+    expect(html).toContain('aria-label="Hosting ab 13:00 löschen"');
   });
 });
