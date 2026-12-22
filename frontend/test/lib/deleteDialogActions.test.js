@@ -6,7 +6,7 @@ const MUSTER_AG = Object.freeze({ id: 1, displayName: "Muster AG" });
 function createActions() {
   const onConfirm = vi.fn();
   const setOpen = vi.fn();
-  const actions = deleteDialogActions({ customer: MUSTER_AG, onConfirm, setOpen });
+  const actions = deleteDialogActions({ item: MUSTER_AG, onConfirm, setOpen });
   return { actions, onConfirm, setOpen };
 }
 
