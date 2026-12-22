@@ -19,7 +19,7 @@ Jeder Endpunkt hat mindestens einen Eintrag mit Tests für Status und Antwort.
 | `Fehlerfaelle` | Einheitliches Fehlerformat: unbekannte Adresse, ungültiges JSON, zu grosser und unlesbarer Inhalt |
 | `Benutzerkonto` | Registrieren, Anmelden, Abmelden und Zugriffsschutz (US-01 bis US-04) |
 | `Kunden` | Kunden erfassen, auflisten, bearbeiten und löschen (US-05 bis US-09), mit eigenem Konto |
-| `Zeiten` | Tagesliste und Hinweis auf eine offene Zeit (US-19, US-23), mit dem Konto aus `Benutzerkonto` |
+| `Zeiten` | Tagesliste und Hinweis auf eine offene Zeit (US-19, US-23), mit eigenem Konto |
 | `Projekte` | Projekte verwalten und FR-10-Kundensperre prüfen (US-10 bis US-12), mit eigenem Konto und Kunden; Projektauswahl über `GET /api/customers` |
 | `Ueberschneidungen` | Zeiten erfassen, bearbeiten, löschen (US-16 bis US-18) und die Fälle A bis D auflösen (US-20, US-21), mit dem Demo-Benutzer |
 | `environments` | Umgebung `local` mit allen Variablen |
@@ -88,7 +88,7 @@ Werte immer als Text speichern. Bei einer Zahl ergänzt Bruno sonst einen Typ in
 So lässt sich der Ordner beliebig oft ausführen, ohne das Backend neu zu starten.
 Der Ordner `Kunden` macht es gleich mit `customerUsername`. Seine Liste beginnt darum immer leer.  
 Die IDs der erfassten Kunden merkt er sich in `companyCustomerId` und `privateCustomerId`.  
-Der Ordner `Zeiten` meldet das Konto aus `Benutzerkonto` mit `bru.runRequest` wieder an. Er läuft darum nur in der ganzen Sammlung.  
+Der Ordner `Zeiten` läuft auch allein. Er meldet zuerst ab und legt dann mit `Benutzerkonto/Registrieren` ein neues Konto ohne Zeiten an.  
 Der Ordner `Ueberschneidungen` läuft auch allein. Er meldet den Demo-Benutzer mit `Benutzerkonto/Anmelden` an. Er braucht die Demo-Daten aus `npm run db:setup` und löscht alle Zeiten des Demo-Benutzers am 02.03.2020.
 
 Im Frontend darf das Token nie im localStorage liegen, sonst verliert das HttpOnly-Cookie seinen Schutz.
