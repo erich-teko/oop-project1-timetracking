@@ -40,7 +40,7 @@ export class TimeEntryCorrectionService {
    *   die gespeicherte Zeit und die ausgeführten Korrekturen in Worten
    * @throws {import('../domain/errors/ValidationError.js').ValidationError} bei A-20
    * @throws {CorrectionConfirmationRequiredError} wenn der Benutzer (neu) bestätigen muss
-   * @throws {import('../domain/errors/BusinessRuleError.js').BusinessRuleError} bei FR-16, FR-22 oder FR-34
+   * @throws {import('../domain/errors/BusinessRuleError.js').BusinessRuleError} bei FR-16, FR-20, FR-22 oder FR-34
    */
   async save(userId, edited, confirmedFingerprint = NOTHING_CONFIRMED) {
     if (edited.userId !== userId) throw new NotFoundError('Zeiteintrag nicht gefunden.');

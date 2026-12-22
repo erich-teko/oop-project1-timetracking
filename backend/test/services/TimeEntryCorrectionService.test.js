@@ -147,7 +147,7 @@ describe('TimeEntryCorrectionService (#62)', () => {
     const error = await rejectionOf(service.save(USER_ID, running.copyWithRange(range('09:00'))));
 
     expect(error).not.toBeInstanceOf(CorrectionConfirmationRequiredError);
-    expect(error.message).toBe('Es läuft eine Zeit seit 09:00. Ein Eintrag darf nicht später beginnen');
+    expect(error.message).toBe('Die Zeit braucht ein Ende, weil der Eintrag 09:30–11:00 in der Zukunft endet.');
     expect(await listTimes()).toEqual([[at('09:30'), at('11:00')], [at('09:45'), null]]);
   });
 
