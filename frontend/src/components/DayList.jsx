@@ -1,3 +1,5 @@
+import { Pencil } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatDuration, formatEntryEnd } from "@/lib/timeFormat";
 
@@ -10,9 +12,14 @@ const EMPTY_MESSAGE = "Keine Zeiten an diesem Tag";
  * Die Tagessumme erscheint immer, auch ohne Einträge. Ein Eintrag vom Vortag über Mitternacht
  * zählt in der Summe mit, steht aber nicht in der Liste (AK-23.3).
  *
- * @param {{ dayList: import("@/api/timeEntryApi").DayList }} props
+ * Zeiten abgeschlossener Projekte bieten keine Aktionen an (AK-17.3, AK-18.3).
+ *
+ * @param {{
+ *   dayList: import("@/api/timeEntryApi").DayList,
+ *   onEdit: (entry: import("@/api/timeEntryApi").DayListEntry) => void,
+ * }} props
  */
-function DayList({ dayList }) {
+function DayList({ dayList, onEdit }) {
   if (dayList.entries.length === 0) {
     return (
       <>
@@ -34,6 +41,7 @@ function DayList({ dayList }) {
           <TableHead>Kunde</TableHead>
           <TableHead>Projekt</TableHead>
           <TableHead>Beschreibung</TableHead>
+          <TableHead className="text-right">Aktionen</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -45,6 +53,9 @@ function DayList({ dayList }) {
             <TableCell>{entry.customerName}</TableCell>
             <TableCell>{entry.projectName}</TableCell>
             <TableCell className="whitespace-normal">{entry.description}</TableCell>
+            <TableCell>
+              <EntryActions entry={entry} onEdit={onEdit} />
+            </TableCell>
           </TableRow>
         ))}
       </TableBody>
@@ -52,10 +63,32 @@ function DayList({ dayList }) {
         <TableRow>
           <TableCell colSpan={2}>Tagessumme</TableCell>
           <TableCell className="text-right" data-testid="day-total">{formatDuration(dayList.totalMinutes)}</TableCell>
-          <TableCell colSpan={3} />
+          <TableCell colSpan={4} />
         </TableRow>
       </TableFooter>
     </Table>
+  );
+}
+
+/** Knöpfe einer Zeile. Ob das Projekt abgeschlossen ist, bestimmt das Backend (FR-16). */
+function EntryActions({ entry, onEdit }) {
+  if (entry.projectClosed) {
+    return null;
+  }
+
+  return (
+    <div className="flex justify-end gap-2">
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        aria-label={`${entry.projectName} ab ${entry.startTime} bearbeiten`}
+        onClick={() => onEdit(entry)}
+      >
+        <Pencil aria-hidden="true" data-icon="inline-start" />
+        Bearbeiten
+      </Button>
+    </div>
   );
 }
 
