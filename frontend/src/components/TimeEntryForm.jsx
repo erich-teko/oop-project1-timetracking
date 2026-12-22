@@ -3,8 +3,8 @@ import { Button } from "@/components/ui/button";
 import CorrectionDialog from "@/components/CorrectionDialog";
 import DateTimeField from "@/components/DateTimeField";
 import ErrorBanner from "@/components/ErrorBanner";
-import FormField from "@/components/FormField";
 import SelectField from "@/components/SelectField";
+import TextareaField from "@/components/TextareaField";
 import { GENERAL_ERROR } from "@/lib/formErrors";
 import { saveOrPropose } from "@/lib/saveOrPropose";
 import { submitForm } from "@/lib/submitForm";
@@ -13,6 +13,7 @@ import {
   TIME_ENTRY_FIELD_NAMES,
   dateTimeError,
   emptyTimeEntryValues,
+  incompleteFieldNames,
   timeEntryValuesForApi,
   validateTimeEntry,
   valuesFromTimeEntry,
@@ -20,13 +21,13 @@ import {
 } from "@/lib/timeEntryFormRules";
 
 const NO_PROJECT_MESSAGE = 'Es gibt noch kein aktives Projekt. Bitte zuerst unter "Projekte" ein Projekt erfassen.';
-const RUNNING_HINT = "Leer lassen, wenn die Zeit weiterläuft.";
+const OPEN_END_HINT = "Ohne Uhrzeit läuft die Zeit weiter.";
 
 /**
  * Formular für "Zeit erfassen" (US-16) und "Zeit bearbeiten" (US-17).
  *
  * Ohne entry erfasst es eine neue Zeit am angezeigten Tag. Mit entry bearbeitet es diese Zeit.
- * Eine laufende Zeit darf ohne Ende bleiben.
+ * Ist beim Ende keine Uhrzeit eingegeben, ist die Zeit offen. Ein unvollständiges Ende ist ein Fehler (A-21).
  * Überschneidet sich die Zeit mit anderen, fragt der Korrekturdialog nach (US-20, AK-17.4).
  * Nach "Abbrechen" im Dialog bleibt das Formular mit allen Eingaben offen (AK-21.2).
  * Meldungen erscheinen beim betroffenen Feld, andere über dem Formular (NFR-03).
@@ -44,7 +45,6 @@ const RUNNING_HINT = "Leer lassen, wenn die Zeit weiterläuft.";
  * }} props date ist der angezeigte Tag im Format JJJJ-MM-TT, projects die wählbaren Projekte
  */
 function TimeEntryForm({ entry, date, projects, onSubmit, onSaved, onCancel }) {
-  const isRunning = entry !== undefined && entry.isRunning;
   const [values, setValues] = useState(() => initialValues(entry, date));
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -65,15 +65,15 @@ function TimeEntryForm({ entry, date, projects, onSubmit, onSaved, onCancel }) {
 
   function handleSubmit(event) {
     event.preventDefault();
-    return save();
+    return save({ incompleteFields: incompleteFieldNames(event.currentTarget.querySelectorAll("input")) });
   }
 
   /** Ohne Fingerabdruck ist noch kein Vorschlag bestätigt. */
-  async function save(confirmedFingerprint) {
+  async function save({ confirmedFingerprint, incompleteFields }) {
     setIsSubmitting(true);
     const { result, errors: newErrors } = await submitForm({
       values,
-      validate: (submitted) => validateTimeEntry(submitted, { endIsOptional: isRunning }),
+      validate: (entered) => validateTimeEntry(entered, incompleteFields),
       submit: (submitted) => saveOrPropose(() => onSubmit(timeEntryValuesForApi(submitted), confirmedFingerprint)),
       fieldNames: TIME_ENTRY_FIELD_NAMES,
     });
@@ -95,11 +95,6 @@ function TimeEntryForm({ entry, date, projects, onSubmit, onSaved, onCancel }) {
   let title = "Zeit erfassen";
   if (entry !== undefined) {
     title = "Zeit bearbeiten";
-  }
-
-  let endHint;
-  if (isRunning) {
-    endHint = RUNNING_HINT;
   }
 
   let submitLabel = "Speichern";
@@ -126,11 +121,10 @@ function TimeEntryForm({ entry, date, projects, onSubmit, onSaved, onCancel }) {
         />
         {projects.length === 0 && <p className="text-sm text-muted-foreground">{NO_PROJECT_MESSAGE}</p>}
 
-        <FormField
+        <TextareaField
           id="time-entry-description"
           name="description"
           label="Beschreibung"
-          autoComplete="off"
           maxLength={MAX_DESCRIPTION_LENGTH}
           value={values.description}
           onChange={handleChange}
@@ -153,9 +147,9 @@ function TimeEntryForm({ entry, date, projects, onSubmit, onSaved, onCancel }) {
           id="time-entry-end"
           name="end"
           label="Ende"
-          hint={endHint}
           date={values.endDate}
           time={values.endTime}
+          hint={OPEN_END_HINT}
           onChange={handleChange}
           error={dateTimeError(errors, "end")}
           disabled={isSubmitting}
@@ -176,7 +170,7 @@ function TimeEntryForm({ entry, date, projects, onSubmit, onSaved, onCancel }) {
           proposal={proposal}
           open={isDialogOpen}
           isSubmitting={isSubmitting}
-          onConfirm={save}
+          onConfirm={(confirmedFingerprint) => save({ confirmedFingerprint })}
           onCancel={() => setIsDialogOpen(false)}
           returnFocusTo={submitButtonRef}
         />

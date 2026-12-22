@@ -2,15 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   dateTimeError,
   emptyTimeEntryValues,
+  incompleteFieldNames,
   projectOptions,
   timeEntryValuesForApi,
   validateTimeEntry,
   valuesFromTimeEntry,
   withoutErrorsOf,
 } from "../../src/lib/timeEntryFormRules.js";
-
-const REQUIRED_END = Object.freeze({ endIsOptional: false });
-const OPTIONAL_END = Object.freeze({ endIsOptional: true });
 
 /** Formularwerte für AK-16.1. */
 const VALUES = Object.freeze({
@@ -37,39 +35,64 @@ describe("timeEntryFormRules (#63)", () => {
     });
   });
 
-  it("US-17: lässt das Ende einer laufenden Zeit leer", () => {
+  it("US-17: schlägt für das Ende einer laufenden Zeit nur das Datum vor", () => {
     const entry = { id: 9, projectId: 1, description: "Analyse", startTime: "08:00", endDate: null, endTime: null, isRunning: true };
 
-    expect(valuesFromTimeEntry(entry, "2026-11-23")).toMatchObject({ endDate: "", endTime: "" });
+    expect(valuesFromTimeEntry(entry, "2026-11-23")).toMatchObject({ endDate: "2026-11-23", endTime: "" });
   });
 
   it("NFR-02: meldet alle leeren Pflichtfelder auf einmal", () => {
-    const errors = validateTimeEntry({ ...emptyTimeEntryValues("2026-11-23"), description: "  " }, REQUIRED_END);
+    const errors = validateTimeEntry({ ...emptyTimeEntryValues("2026-11-23"), description: "  " });
 
     expect(errors).toEqual({
       projectId: "Bitte ein Projekt auswählen.",
       description: "Bitte eine Beschreibung eingeben.",
       start: "Bitte Datum und Uhrzeit des Beginns angeben.",
-      end: "Bitte Datum und Uhrzeit des Endes angeben.",
     });
   });
 
   it("FR-23: überlässt die Reihenfolge von Beginn und Ende dem Backend", () => {
-    expect(validateTimeEntry({ ...VALUES, endTime: "12:00" }, REQUIRED_END)).toEqual({});
-  });
-
-  it("US-17: eine laufende Zeit darf ohne Ende bleiben, aber nicht mit halbem Ende", () => {
-    expect(validateTimeEntry({ ...VALUES, endDate: "", endTime: "" }, OPTIONAL_END)).toEqual({});
-    expect(validateTimeEntry({ ...VALUES, endTime: "" }, OPTIONAL_END)).toHaveProperty("end");
-    expect(validateTimeEntry({ ...VALUES, endDate: "" }, OPTIONAL_END)).toHaveProperty("end");
+    expect(validateTimeEntry({ ...VALUES, endTime: "12:00" })).toEqual({});
   });
 
   it("AK-16.1 / ADR-05: sendet lokale Werte und die Projekt-ID als Zahl", () => {
-    expect(timeEntryValuesForApi(VALUES)).toEqual({ ...VALUES, projectId: 1 });
+    expect(timeEntryValuesForApi(VALUES)).toEqual({
+      projectId: 1, description: "Analyse",
+      startDate: "2026-11-23", startTime: "13:00", endDate: "2026-11-23", endTime: "15:15",
+    });
   });
 
-  it("US-17: sendet ein leeres Ende als null", () => {
-    expect(timeEntryValuesForApi({ ...VALUES, endDate: "", endTime: "" })).toMatchObject({ endDate: null, endTime: null });
+  it.each([
+    ["die Uhrzeit", { endTime: "" }],
+    ["Datum und Uhrzeit", { endDate: "", endTime: "" }],
+  ])("A-21: fehlt beim Ende %s, ist die Zeit offen", (_, end) => {
+    const values = { ...VALUES, ...end };
+
+    expect(validateTimeEntry(values)).toEqual({});
+    expect(timeEntryValuesForApi(values)).toMatchObject({ endDate: null, endTime: null });
+  });
+
+  it("A-21: meldet eine Uhrzeit ohne Datum beim Ende und behält die Uhrzeit", () => {
+    const values = { ...VALUES, endDate: "" };
+
+    expect(validateTimeEntry(values)).toEqual({ end: "Bitte auch das Datum des Endes angeben." });
+    expect(timeEntryValuesForApi(values)).toMatchObject({ endDate: "", endTime: "15:15" });
+  });
+
+  it.each(["endDate", "endTime"])("A-21: meldet eine halb getippte Eingabe in %s, statt die Zeit offen zu lassen", (field) => {
+    const errors = validateTimeEntry({ ...VALUES, endTime: "" }, [field]);
+
+    expect(errors).toEqual({ end: "Bitte Datum und Uhrzeit des Endes vollständig angeben oder die Uhrzeit ganz leeren." });
+  });
+
+  it("A-21: erkennt halb getippte Eingaben an der Meldung des Browsers", () => {
+    const inputs = [
+      { name: "endDate", validity: { badInput: false } },
+      { name: "endTime", validity: { badInput: true } },
+      { name: "", validity: { badInput: false } },
+    ];
+
+    expect(incompleteFieldNames(inputs)).toEqual(["endTime"]);
   });
 
   it.each(["end", "endDate", "endTime"])("NFR-03: zeigt die Meldung zum Feld %s beim Ende", (field) => {
