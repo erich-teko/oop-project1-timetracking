@@ -39,6 +39,16 @@ describe("TimesPage (#75)", () => {
   });
 });
 
+describe("TimesPage mit initialForm (#63)", () => {
+  it("AK-19.2: öffnet direkt das Formular, ohne Liste und Knöpfe zum Blättern", () => {
+    const html = renderToStaticMarkup(<TimesPage initialForm={{ entry: NOV_23.entries[0], date: "2026-11-23" }} />);
+
+    expect(html).toContain("Zeiten</h2>");
+    expect(html).not.toContain("Vorheriger Tag");
+    expect(html).not.toContain("Zeit erfassen");
+  });
+});
+
 describe("DayNavigation (#75)", () => {
   it("AK-23.5 / NFR-08: zeigt den Tag als TT.MM.JJJJ", () => {
     const html = renderToStaticMarkup(<DayNavigation dayList={NOV_23} onSelect={noop} disabled={false} />);

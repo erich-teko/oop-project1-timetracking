@@ -21,13 +21,17 @@ import { formatDate } from "@/lib/timeFormat";
  * Mit "Vorheriger Tag" und "Nächster Tag" blättert sie (AK-23.5).
  * Die Nachbartage liefert das Backend mit. Das Frontend rechnet nicht mit Daten.
  * Nach jeder Änderung lädt sie die Tagesliste und den Hinweis auf eine offene Zeit neu (AK-19.3).
+ *
+ * @param {{
+ *   initialForm?: { entry: import("@/api/timeEntryApi").DayListEntry, date: string },
+ * }} props initialForm öffnet die Seite direkt mit diesem Eintrag im Formular (AK-19.2)
  */
-function TimesPage() {
+function TimesPage({ initialForm }) {
   // undefined: heute. Sonst der gewählte Tag im Format JJJJ-MM-TT.
-  const [date, setDate] = useState(undefined);
+  const [date, setDate] = useState(initialForm?.date);
   // null: Liste. { entry: undefined }: Zeit erfassen. { entry }: diese Zeit bearbeiten.
   // date ist der Tag der Liste beim Öffnen. So bleibt das Formular gleich, auch wenn die Liste neu lädt.
-  const [form, setForm] = useState(null);
+  const [form, setForm] = useState(initialForm ?? null);
   const [deleteError, setDeleteError] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const { dayList, isLoading, error, reload } = useDayList(date);
