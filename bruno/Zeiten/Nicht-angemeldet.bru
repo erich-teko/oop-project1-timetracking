@@ -10,11 +10,16 @@ get {
   auth: none
 }
 
+script:pre-request {
+  // Meldet zuerst ab, falls noch jemand angemeldet ist.
+  await bru.runRequest("Benutzerkonto/Abmelden");
+}
+
 assert {
   res.status: eq 401
 }
 
 docs {
-  Läuft zuerst im Ordner. Der Ordner Kunden hat sich vorher abgemeldet.
+  Meldet zuerst ab. Der Eintrag läuft darum auch allein.
   Ohne Cookie antwortet die API mit 401.
 }
