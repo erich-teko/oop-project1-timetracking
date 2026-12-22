@@ -3,7 +3,9 @@ import { LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ApiStatus from "@/components/ApiStatus";
 import ErrorBanner from "@/components/ErrorBanner";
+import OpenEntryReminder from "@/components/OpenEntryReminder";
 import ThemeToggle from "@/components/ThemeToggle";
+import { useOpenEntryReminder } from "@/hooks/useOpenEntryReminder";
 import { GENERAL_ERROR, formErrorsFrom } from "@/lib/formErrors";
 import CustomersPage from "@/pages/CustomersPage";
 import ProjectsPage from "@/pages/ProjectsPage";
@@ -26,6 +28,8 @@ function MainLayout({ onLogout }) {
   const [activePageId, setActivePageId] = useState("kunden");
   const [logoutError, setLogoutError] = useState(null);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  // Ein Fehler beim Laden des Hinweises blendet ihn nur aus. Die Seite bleibt nutzbar.
+  const { reminder } = useOpenEntryReminder();
 
   const activePage = pages.find((page) => page.id === activePageId);
   const ActiveComponent = activePage.component;
@@ -63,6 +67,9 @@ function MainLayout({ onLogout }) {
       </div>
 
       <ErrorBanner message={logoutError} onClose={() => setLogoutError(null)} />
+
+      {/* US-19: auf jeder Seite sichtbar. onEdit für AK-19.2 folgt mit US-17. */}
+      <OpenEntryReminder reminder={reminder} />
 
       <nav className="mb-8 flex flex-wrap gap-3">
         {pages.map((page) => (

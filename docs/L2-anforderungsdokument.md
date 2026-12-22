@@ -820,6 +820,7 @@ Das Team bestätigt sie mit der Freigabe.
 | **A-15** | Jedes Textfeld eines Kunden hat höchstens 100 Zeichen, ohne Leerzeichen am Rand. Für die UID-Nummer gibt es kein vorgeschriebenes Format. | FR-07, FR-08, FR-09 |
 | **A-16** | Die Oberfläche hat ein helles und ein dunkles Theme. Ein Knopf wechselt zwischen beiden. Die letzte Wahl liegt lokal im Browser. Ohne gespeicherte Wahl gilt die Einstellung des Betriebssystems. Das Theme ist eine optionale Ergänzung und kein Abnahmekriterium. | – |
 | **A-17** | Die Oberfläche zeigt neben dem Knopf für das Theme, ob die API erreichbar ist: ein grüner Leuchtpunkt mit "Online" oder ein roter mit "Offline". Die Anzeige ist auch vor der Anmeldung sichtbar. Sie prüft die API alle 10 Sekunden von selbst. Ist die Datenbank nicht erreichbar, gilt das auch als "Offline". Die Anzeige ist eine optionale Ergänzung und kein Abnahmekriterium. | NFR-03 |
+| **A-18** | Eine laufende Zeit zählt in ihrer Dauer und in den Summen bis zur aktuellen Minute, wie bei der Prüfung auf Überschneidungen (FR-29). Läuft sie über Mitternacht, zählt an jedem Tag der Teil bis jetzt. Das gilt auch für eine vergessene Zeit von einem früheren Tag (US-19). In der Tagesliste steht als Ende "läuft". | FR-24, US-19, US-23 |
 
 ---
 

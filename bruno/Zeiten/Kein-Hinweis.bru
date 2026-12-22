@@ -1,0 +1,21 @@
+meta {
+  name: US-19 Kein Hinweis ohne offene Zeit
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/api/time-entries/open-reminder
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("liefert keinen Hinweis", function () {
+    expect(res.getBody()).to.deep.equal({ reminder: null });
+  });
+}

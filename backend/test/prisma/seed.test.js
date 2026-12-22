@@ -3,7 +3,11 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createPrismaClient } from '../../src/repositories/prisma/createPrismaClient.js';
 import { DEMO_USER, seedDemoData } from '../../prisma/seed/demoData.js';
 import { DEMO_CUSTOMERS } from '../../prisma/seed/customerDemo.js';
+import { DEMO_TIME_ENTRIES } from '../../prisma/seed/timeEntryDemo.js';
 import { CustomerMapper } from '../../src/repositories/prisma/CustomerMapper.js';
+import { PrismaRepositories } from '../../src/repositories/prisma/PrismaRepositories.js';
+import { DayListService } from '../../src/services/DayListService.js';
+import { FixedClock } from '../support/FixedClock.js';
 import { createTestDatabase } from '../support/createTestDatabase.js';
 
 const DEMO_USER_PASSWORD = 'kaffeetasseblau';
@@ -47,10 +51,66 @@ describe('seedDemoData auf einer frischen Datenbank', () => {
       where: { userId: DEMO_USER.id }, include: { project: { include: { customer: true } } },
     });
     const customer = await prisma.customer.findUnique({ where: { demoKey: 'muster-ag' } });
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({
+    expect(rows).toHaveLength(DEMO_TIME_ENTRIES.length);
+    expect(rows.find((row) => row.demoKey === 'startseite')).toMatchObject({
       description: 'Startseite umgesetzt',
       project: { userId: DEMO_USER.id, customerId: customer.id, customer: { userId: DEMO_USER.id } },
+    });
+  });
+
+  describe('Demo-Zeiten für die Tagesliste (#75)', () => {
+    function dayListService() {
+      return new DayListService({
+        ...repositoriesOf(new PrismaRepositories({ prisma })),
+        clock: new FixedClock(new Date('2026-11-24T20:00:00+01:00')),
+      });
+    }
+
+    function repositoriesOf(repositories) {
+      return {
+        timeEntryRepository: repositories.timeEntries,
+        projectRepository: repositories.projects,
+        customerRepository: repositories.customers,
+      };
+    }
+
+    it('AK-23.1 / AK-23.2 / AK-23.3: zeigt am 23.11.2026 drei Einträge mit beiden Kunden und der Tagessumme 5:45', async () => {
+      await seedDemoData({ prisma, demoUserPassword: DEMO_USER_PASSWORD });
+
+      const { rows, totalMinutes } = await dayListService().dayList(DEMO_USER.id, '2026-11-23');
+
+      expect(rows.map((row) => [row.entry.description, row.customerName, row.projectName, row.durationMinutes]))
+        .toEqual([
+          ['Anforderungen besprochen', 'Muster AG', 'Website', 90],
+          ['Server eingerichtet', 'Meier Hans', 'Hosting', 135],
+          ['Datenbank migriert', 'Meier Hans', 'Hosting', 240],
+        ]);
+      expect(totalMinutes).toBe(345);
+    });
+
+    it('AK-23.3: zählt den Eintrag über Mitternacht am 24.11.2026 mit 2:00, ohne ihn dort aufzulisten', async () => {
+      await seedDemoData({ prisma, demoUserPassword: DEMO_USER_PASSWORD });
+
+      const { rows, totalMinutes } = await dayListService().dayList(DEMO_USER.id, '2026-11-24');
+
+      expect(rows).toEqual([]);
+      expect(totalMinutes).toBe(120);
+    });
+
+    it('FR-21: legt keine offene Zeit an, damit der Demo-Benutzer eine neue Zeit starten kann', async () => {
+      await seedDemoData({ prisma, demoUserPassword: DEMO_USER_PASSWORD });
+
+      expect(await prisma.timeEntry.count({ where: { end: null } })).toBe(0);
+    });
+
+    it('setzt eine bearbeitete Demo-Zeit nicht zurück', async () => {
+      await seedDemoData({ prisma, demoUserPassword: DEMO_USER_PASSWORD });
+      await prisma.timeEntry.update({ where: { demoKey: 'tagesliste-morgen' }, data: { description: 'Geändert' } });
+
+      await seedDemoData({ prisma, demoUserPassword: DEMO_USER_PASSWORD });
+
+      expect(await prisma.timeEntry.findUnique({ where: { demoKey: 'tagesliste-morgen' } }))
+        .toMatchObject({ description: 'Geändert' });
     });
   });
 
@@ -128,6 +188,9 @@ describe('seedDemoData auf einer frischen Datenbank', () => {
 
     it('legt einen gelöschten Demo-Kunden wieder an', async () => {
       await seedDemoData({ prisma, demoUserPassword: DEMO_USER_PASSWORD });
+      // Ein Kunde mit Projekten lässt sich nicht löschen (AK-09.2). Darum zuerst sein Demo-Projekt löschen.
+      // Die Datenbank löscht dessen Zeiten mit.
+      await prisma.project.delete({ where: { demoKey: 'hosting' } });
       await prisma.customer.delete({ where: { demoKey: 'meier-hans' } });
 
       await seedDemoData({ prisma, demoUserPassword: DEMO_USER_PASSWORD });

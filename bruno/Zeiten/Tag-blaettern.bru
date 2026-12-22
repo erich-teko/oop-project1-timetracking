@@ -1,0 +1,22 @@
+meta {
+  name: AK-23.5 Vorheriger und nächster Tag
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/time-entries/day?date=2026-11-23
+  body: none
+  auth: none
+}
+
+params:query {
+  date: 2026-11-23
+}
+
+assert {
+  res.status: eq 200
+  res.body.date: eq 2026-11-23
+  res.body.previousDate: eq 2026-11-22
+  res.body.nextDate: eq 2026-11-24
+}

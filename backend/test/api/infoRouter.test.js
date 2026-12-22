@@ -27,6 +27,8 @@ describe('Infoseite des Backends', () => {
         logout: '/api/auth/logout',
         me: '/api/auth/me',
         customers: '/api/customers',
+        dayList: '/api/time-entries/day',
+        openReminder: '/api/time-entries/open-reminder',
       },
     });
   });

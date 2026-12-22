@@ -23,6 +23,7 @@ ESLint meldet einen Fehler, wenn Prisma ausserhalb dieser Schicht importiert wir
 | `../../prisma/migrations` | Migrationen, kommen ins Repository |
 | `../../prisma/seed/demoData.js` | Demo-Daten für die lokale Entwicklung |
 | `../../prisma/seed/customerDemo.js` | Demo-Kunden "Muster AG" und "Meier Hans" |
+| `../../prisma/seed/timeEntryDemo.js` | Demo-Projekte "Website" und "Hosting" mit Demo-Zeiten, auch für die Tagesliste (US-23) |
 
 ## Datenbank austauschen
 

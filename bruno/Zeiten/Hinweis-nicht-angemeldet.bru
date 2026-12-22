@@ -1,0 +1,20 @@
+meta {
+  name: NFR-06 Hinweis nicht angemeldet
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/time-entries/open-reminder
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Läuft zuerst im Ordner. Der Ordner Kunden hat sich vorher abgemeldet.
+  Ohne Cookie antwortet die API mit 401.
+}

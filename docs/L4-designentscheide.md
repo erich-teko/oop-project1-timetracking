@@ -16,6 +16,7 @@ Ersetzt ein Entscheid einen früheren, bekommt der frühere den Status "ersetzt 
 | [ADR-02](#adr-02-swr-als-fetcher-im-frontend) | SWR als Fetcher im Frontend | angenommen | Frontend |
 | [ADR-03](#adr-03-getrennte-ordner-für-frontend-backend-und-tests) | Getrennte Ordner für Frontend, Backend und Tests | angenommen | Projektstruktur |
 | [ADR-04](#adr-04-einheitliche-struktur-der-fehlerantwort) | Einheitliche Struktur der Fehlerantwort | angenommen | API |
+| [ADR-05](#adr-05-zeitzone-und-kalendertag-nur-im-backend) | Zeitzone und Kalendertag nur im Backend | angenommen | API, Frontend |
 
 ## Vorlage
 
@@ -241,3 +242,49 @@ Im Frontend liest der API-Client `message` und `field` und wirft einen `ApiError
 - `frontend/src/api/ApiError.js`
 - `frontend/src/api/client.js`
 - `frontend/src/lib/formErrors.js`
+
+---
+
+## ADR-05: Zeitzone und Kalendertag nur im Backend
+
+**Status:** angenommen
+
+### Kontext
+
+Massgebend ist die Zeitzone Europe/Zurich mit Sommer- und Winterzeit (FR-26).  
+Sie bestimmt, an welchem Tag ein Eintrag beginnt (FR-24), wann ein Tag anfängt und endet und welche Uhrzeit angezeigt wird.  
+Ein Tag dauert nicht immer 24 Stunden. Bei der Umstellung auf Sommerzeit sind es 23, bei der Umstellung auf Winterzeit 25.  
+Der Browser kann in einer anderen Zeitzone laufen als die Schweiz.  
+Das Frontend darf keine Fachregeln aus Kapitel 5 enthalten (NFR-12).  
+Die Tagesliste (US-23) und der Hinweis auf eine offene Zeit (US-19) brauchen diese Regeln als Erste.
+
+### Entscheid
+
+Nur das Backend rechnet mit der Zeitzone und mit Kalendertagen.
+
+- Die API liefert Datum und Uhrzeit als lokale Werte in Europe/Zurich: das Datum als `"2026-11-23"`, die Uhrzeit als `"08:00"`.
+- Dauern und Summen kommen als ganze Minuten.
+- Zum Blättern liefert die API den Vortag und den nächsten Tag mit (`previousDate`, `nextDate`). Ohne Datum gilt heute nach der `Clock` des Backends.
+- Das Frontend formatiert nur: `2026-11-23` als `23.11.2026` und Minuten als `h:mm` (NFR-08). Es rechnet weder mit Zeitzonen noch mit Daten.
+- Im Backend kennt das Wertobjekt `CalendarDay` Beginn und Ende eines Tages in Ortszeit. Gerechnet wird mit `Intl.DateTimeFormat` und der Zeitzone Europe/Zurich, ohne zusätzliche Bibliothek.
+
+### Verworfene Alternativen
+
+| Alternative | Grund |
+|---|---|
+| API liefert ISO-Zeitpunkte, das Frontend formatiert mit `Intl` und `timeZone: "Europe/Zurich"` | FR-26 stünde an zwei Orten. Vergisst eine Komponente die Zeitzone, zeigt ein Browser im Ausland falsche Zeiten. Den Tag eines Eintrags und "heute" müsste das Frontend selbst bestimmen. |
+| Eine Bibliothek wie Luxon oder date-fns-tz | Neue Abhängigkeit. `Intl` in Node.js 24 genügt für Ortszeit und Umstellung. |
+
+### Folgen
+
+- Das Frontend bleibt einfach. Seine Tests hängen nicht von der Zeitzone des Rechners ab.
+- Die Tests des Backends prüfen die Umstellung auf Sommer- und Winterzeit an einem Ort.
+- Die Antworten enthalten keine Zeitpunkte mit Zeitzone. Ein anderer Client müsste die lokalen Werte ebenso übernehmen.
+- Eingaben von Zeiten (US-16, US-17) sollten ebenfalls lokale Werte senden, zum Beispiel `"2026-11-23"` und `"08:00"`. Das Backend wandelt sie in Zeitpunkte um. Das entscheidet das Team mit diesen Stories.
+
+### Im Code
+
+- `backend/src/domain/timeEntries/timeEntryCalendar.js`
+- `backend/src/domain/timeEntries/CalendarDay.js`
+- `backend/src/api/routes/timeEntryRouter.js`
+- `frontend/src/lib/timeFormat.js`
