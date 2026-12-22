@@ -9,31 +9,31 @@ import { Input } from "@/components/ui/input";
  *   id: string,
  *   name: "start" | "end",
  *   label: string,
- *   hint?: string,
  *   date: string,
  *   time: string,
+ *   hint?: string,
  *   error?: string,
  *   onChange: (event: object) => void,
  *   disabled: boolean,
  * }} props
  */
-function DateTimeField({ id, name, label, hint, date, time, error, onChange, disabled }) {
-  const errorId = `${id}-error`;
+function DateTimeField({ id, name, label, date, time, hint, error, onChange, disabled }) {
   const hintId = `${id}-hint`;
+  const errorId = `${id}-error`;
 
-  const describedBy = [];
+  const descriptionIds = [];
   if (hint) {
-    describedBy.push(hintId);
+    descriptionIds.push(hintId);
   }
   if (error) {
-    describedBy.push(errorId);
+    descriptionIds.push(errorId);
   }
 
   const inputProps = {
     onChange,
     disabled,
     "aria-invalid": Boolean(error),
-    "aria-describedby": describedBy.join(" ") || undefined,
+    "aria-describedby": descriptionIds.join(" ") || undefined,
   };
 
   return (

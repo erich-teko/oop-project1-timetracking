@@ -55,7 +55,7 @@ function DayList({ dayList, onEdit, onDelete, disabled = false }) {
             <TableCell className="text-right">{formatDuration(entry.durationMinutes)}</TableCell>
             <TableCell>{entry.customerName}</TableCell>
             <TableCell>{entry.projectName}</TableCell>
-            <TableCell className="whitespace-normal">{entry.description}</TableCell>
+            <TableCell className="min-w-40 whitespace-pre-wrap wrap-anywhere">{entry.description}</TableCell>
             <TableCell>
               <EntryActions entry={entry} onEdit={onEdit} onDelete={onDelete} disabled={disabled} />
             </TableCell>

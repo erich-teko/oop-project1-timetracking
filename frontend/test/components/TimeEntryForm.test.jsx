@@ -11,7 +11,6 @@ const ENTRY = Object.freeze({
   id: 5, projectId: 1, startTime: "13:00", endDate: "2026-11-23", endTime: "15:00", isRunning: false,
   durationMinutes: 120, customerName: "Muster AG", projectName: "Website", projectClosed: false, description: "Analyse",
 });
-const RUNNING_HINT = "Leer lassen, wenn die Zeit weiterläuft.";
 
 function render(props = {}) {
   return renderToStaticMarkup(
@@ -34,7 +33,6 @@ describe("TimeEntryForm (#63)", () => {
     expect(valueOf(html, "startDate")).toBe("2026-11-23");
     expect(valueOf(html, "endDate")).toBe("2026-11-23");
     expect(valueOf(html, "startTime")).toBe("");
-    expect(html).not.toContain(RUNNING_HINT);
   });
 
   it("AK-17.1: zeigt beim Bearbeiten die Werte des Eintrags", () => {
@@ -42,16 +40,27 @@ describe("TimeEntryForm (#63)", () => {
 
     expect(html).toContain("Zeit bearbeiten</h3>");
     expect(html).toContain('<option value="1" selected="">');
-    expect(valueOf(html, "description")).toBe("Analyse");
+    expect(html).toContain(">Analyse</textarea>");
     expect(valueOf(html, "startTime")).toBe("13:00");
     expect(valueOf(html, "endTime")).toBe("15:00");
   });
 
-  it("US-17: erklärt bei einer laufenden Zeit, dass das Ende leer bleiben darf", () => {
+  it("US-17 / A-21: zeigt bei einer offenen Zeit nur das Datum des Endes", () => {
     const html = render({ entry: { ...ENTRY, isRunning: true, endDate: null, endTime: null } });
 
-    expect(html).toContain(RUNNING_HINT);
-    expect(valueOf(html, "endDate")).toBe("");
+    expect(valueOf(html, "endDate")).toBe("2026-11-23");
+    expect(valueOf(html, "endTime")).toBe("");
+  });
+
+  it("A-21: weist beim Ende darauf hin, dass die Zeit ohne Uhrzeit weiterläuft", () => {
+    const html = render();
+
+    expect(html).toContain("Ohne Uhrzeit läuft die Zeit weiter.");
+    expect(html.match(/aria-describedby="time-entry-end-hint"/g)).toHaveLength(2);
+  });
+
+  it("A-22: behält Zeilenumbrüche der Beschreibung", () => {
+    expect(render({ entry: { ...ENTRY, description: "Analyse\nUmsetzung" } })).toContain(">Analyse\nUmsetzung</textarea>");
   });
 
   it("US-16: weist ohne aktives Projekt auf die Seite Projekte hin", () => {
@@ -68,6 +77,14 @@ describe("Felder des Zeitformulars (#63)", () => {
     expect(html).toContain('<p id="e-error"');
     expect(html).toContain("Ende muss nach dem Beginn liegen");
     expect(html.match(/aria-describedby="e-error"/g)).toHaveLength(2);
+  });
+
+  it("NFR-03: DateTimeField verknüpft Hinweis und Meldung mit den Feldern", () => {
+    const html = renderToStaticMarkup(
+      <DateTimeField id="e" name="end" label="Ende" date="" time="" onChange={noop} disabled={false} hint="Hinweis" error="Meldung" />,
+    );
+
+    expect(html.match(/aria-describedby="e-hint e-error"/g)).toHaveLength(2);
   });
 
   it("NFR-03: SelectField verknüpft die Meldung mit der Auswahl", () => {

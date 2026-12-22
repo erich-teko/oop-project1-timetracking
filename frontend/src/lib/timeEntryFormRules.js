@@ -1,7 +1,7 @@
 /**
  * Eingabehilfe und Formularwerte für Zeiten (NFR-02).
  *
- * Geprüft wird nur, ob die Pflichtfelder ausgefüllt sind. Das spart einen unnötigen Aufruf der API.
+ * Geprüft wird nur, ob die Pflichtfelder ausgefüllt und die Angaben zum Ende vollständig sind. Das spart einen unnötigen Aufruf der API.
  * Die Fachregeln, zum Beispiel Ende nach Beginn oder höchstens 24 Stunden, prüft nur das Backend (FR-23).
  */
 
@@ -11,7 +11,8 @@ export const MAX_DESCRIPTION_LENGTH = 200;
 const PROJECT_REQUIRED_MESSAGE = "Bitte ein Projekt auswählen.";
 const DESCRIPTION_REQUIRED_MESSAGE = "Bitte eine Beschreibung eingeben.";
 const START_REQUIRED_MESSAGE = "Bitte Datum und Uhrzeit des Beginns angeben.";
-const END_REQUIRED_MESSAGE = "Bitte Datum und Uhrzeit des Endes angeben.";
+const END_DATE_REQUIRED_MESSAGE = "Bitte auch das Datum des Endes angeben.";
+const END_INCOMPLETE_MESSAGE = "Bitte Datum und Uhrzeit des Endes vollständig angeben oder die Uhrzeit ganz leeren.";
 
 /**
  * Werte des Formulars. Alle sind Texte, wie die Eingabefelder sie liefern.
@@ -40,7 +41,8 @@ export function emptyTimeEntryValues(isoDate) {
 }
 
 /**
- * Werte zum Bearbeiten (US-17). Bei einer laufenden Zeit bleibt das Ende leer.
+ * Werte zum Bearbeiten (US-17). Bei einer laufenden Zeit ist das Datum des Endes mit dem Tag vorbelegt,
+ * damit zum Abschliessen nur noch die Uhrzeit fehlt.
  * @param {import("@/api/timeEntryApi.js").DayListEntry} entry Eintrag aus der Tagesliste
  * @param {string} isoDate Tag der Liste. Ein Eintrag gehört zum Tag seines Beginns (FR-24).
  * @returns {TimeEntryFormValues}
@@ -51,18 +53,29 @@ export function valuesFromTimeEntry(entry, isoDate) {
     description: entry.description,
     startDate: isoDate,
     startTime: entry.startTime,
-    endDate: entry.endDate ?? "",
+    endDate: entry.endDate ?? isoDate,
     endTime: entry.endTime ?? "",
   };
 }
 
 /**
- * Meldet jedes leere Pflichtfeld.
+ * Felder mit einer halb getippten Eingabe, zum Beispiel "07:--". Der Browser liefert dafür den Wert "".
+ * Nur an badInput ist zu erkennen, dass das Feld nicht leer ist.
+ * @param {Iterable<HTMLInputElement>} inputs Eingabefelder des Formulars
+ * @returns {string[]} Namen der Felder
+ */
+export function incompleteFieldNames(inputs) {
+  return Array.from(inputs).filter((input) => input.validity.badInput).map((input) => input.name);
+}
+
+/**
+ * Meldet jedes leere Pflichtfeld und ein unvollständiges Ende.
+ * Die Uhrzeit des Endes ist freiwillig: Ist sie ganz leer, ist die Zeit offen (A-21).
  * @param {TimeEntryFormValues} values
- * @param {{ endIsOptional: boolean }} options endIsOptional: Eine laufende Zeit darf ohne Ende bleiben.
+ * @param {string[]} [incompleteFields] Felder mit einer halb getippten Eingabe
  * @returns {Record<string, string>} Meldung pro Feld, leer wenn alles ausgefüllt ist
  */
-export function validateTimeEntry(values, { endIsOptional }) {
+export function validateTimeEntry(values, incompleteFields = []) {
   const errors = {};
   if (values.projectId === "") {
     errors.projectId = PROJECT_REQUIRED_MESSAGE;
@@ -73,10 +86,10 @@ export function validateTimeEntry(values, { endIsOptional }) {
   if (values.startDate === "" || values.startTime === "") {
     errors.start = START_REQUIRED_MESSAGE;
   }
-
-  const staysOpen = endIsOptional && values.endDate === "" && values.endTime === "";
-  if (!staysOpen && (values.endDate === "" || values.endTime === "")) {
-    errors.end = END_REQUIRED_MESSAGE;
+  if (incompleteFields.includes("endDate") || incompleteFields.includes("endTime")) {
+    errors.end = END_INCOMPLETE_MESSAGE;
+  } else if (values.endDate === "" && values.endTime !== "") {
+    errors.end = END_DATE_REQUIRED_MESSAGE;
   }
   return errors;
 }
@@ -109,17 +122,22 @@ export function withoutErrorsOf(errors, fieldName) {
 
 /**
  * Wandelt die Texte des Formulars in die Werte der API um (ADR-05).
+ * Ist die Uhrzeit des Endes leer, geht die Zeit ohne Ende an die API (A-21).
  * @param {TimeEntryFormValues} values
  * @returns {import("@/api/timeEntryApi.js").TimeEntryValues}
  */
 export function timeEntryValuesForApi(values) {
+  let end = { endDate: values.endDate, endTime: values.endTime };
+  if (values.endTime === "") {
+    end = { endDate: null, endTime: null };
+  }
+
   return {
     projectId: Number(values.projectId),
     description: values.description,
     startDate: values.startDate,
     startTime: values.startTime,
-    endDate: values.endDate || null,
-    endTime: values.endTime || null,
+    ...end,
   };
 }
 
