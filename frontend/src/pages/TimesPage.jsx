@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import DayList from "@/components/DayList";
+import DayNavigation from "@/components/DayNavigation";
 import ErrorBanner from "@/components/ErrorBanner";
 import TimeEntryForm from "@/components/TimeEntryForm";
 import { createTimeEntry, deleteTimeEntry, updateTimeEntry } from "@/api/timeEntryApi";
@@ -11,14 +12,13 @@ import { useProjects } from "@/hooks/useProjects";
 import { GENERAL_ERROR, formErrorsFrom } from "@/lib/formErrors";
 import { removeItem } from "@/lib/removeItem";
 import { projectOptions } from "@/lib/timeEntryFormRules";
-import { formatDate } from "@/lib/timeFormat";
 
 /**
  * Seite "Zeiten" mit der Tagesliste (US-23) und dem Formular zum Erfassen und Bearbeiten (US-16, US-17).
  * In der Liste lässt sich eine Zeit nach einer Rückfrage löschen (US-18).
  *
  * Sie beginnt mit dem heutigen Tag. Welcher Tag das ist, bestimmt das Backend (FR-26).
- * Mit "Vorheriger Tag" und "Nächster Tag" blättert sie (AK-23.5).
+ * Oben lässt sich blättern, ein Tag im Kalender wählen oder zu heute springen (AK-23.5).
  * Die Nachbartage liefert das Backend mit. Das Frontend rechnet nicht mit Daten.
  * Nach jeder Änderung lädt sie die Tagesliste und den Hinweis auf eine offene Zeit neu (AK-19.3).
  *
@@ -35,6 +35,8 @@ function TimesPage({ initialForm }) {
   const [deleteError, setDeleteError] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const { dayList, isLoading, error, reload } = useDayList(date);
+  // Heute laut Backend, für den Knopf "Heute" und die Markierung im Kalender.
+  const { dayList: todayList } = useDayList();
   const { reload: reloadReminder } = useOpenEntryReminder();
 
   function openForm(entry) {
@@ -77,8 +79,14 @@ function TimesPage({ initialForm }) {
         <h2 className="text-2xl font-semibold">Zeiten</h2>
         {form === null && (
           <>
-            <DayNavigation dayList={dayList} onSelect={showDay} disabled={isLoading || isDeleting} />
-            <Button disabled={dayList === undefined || isDeleting} onClick={() => openForm(undefined)}>
+            <DayNavigation
+              dayList={dayList}
+              today={todayList?.date}
+              onSelect={showDay}
+              onToday={() => showDay(undefined)}
+              disabled={isLoading || isDeleting}
+            />
+            <Button disabled={dayList === undefined || isLoading || isDeleting} onClick={() => openForm(undefined)}>
               <Plus aria-hidden="true" data-icon="inline-start" />
               Zeit erfassen
             </Button>
@@ -135,49 +143,6 @@ function submitFor(entry) {
     return createTimeEntry;
   }
   return (values, confirmedFingerprint) => updateTimeEntry(entry.id, values, confirmedFingerprint);
-}
-
-/**
- * Angezeigter Tag mit den Knöpfen zum Blättern (AK-23.5).
- * Solange noch kein Tag geladen ist oder ein Tag lädt, sind die Knöpfe gesperrt.
- *
- * @param {{
- *   dayList: import("@/api/timeEntryApi").DayList | undefined,
- *   onSelect: (date: string) => void,
- *   disabled: boolean,
- * }} props
- */
-export function DayNavigation({ dayList, onSelect, disabled }) {
-  const unavailable = disabled || dayList === undefined;
-
-  let title = "";
-  if (dayList !== undefined) {
-    title = formatDate(dayList.date);
-  }
-
-  return (
-    <div className="flex items-center gap-2">
-      <Button
-        variant="outline"
-        size="sm"
-        disabled={unavailable}
-        onClick={() => onSelect(dayList.previousDate)}
-      >
-        <ChevronLeft aria-hidden="true" data-icon="inline-start" />
-        Vorheriger Tag
-      </Button>
-      <h3 className="min-w-28 text-center font-medium" aria-live="polite">{title}</h3>
-      <Button
-        variant="outline"
-        size="sm"
-        disabled={unavailable}
-        onClick={() => onSelect(dayList.nextDate)}
-      >
-        Nächster Tag
-        <ChevronRight aria-hidden="true" data-icon="inline-end" />
-      </Button>
-    </div>
-  );
 }
 
 /**
