@@ -1,0 +1,21 @@
+meta {
+  name: NFR-06 401 Projektliste ohne Anmeldung
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{baseUrl}}/api/projects
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}
+
+tests {
+  test("verlangt eine Anmeldung", function () {
+    expect(res.getBody().error.message).to.equal("Bitte zuerst anmelden.");
+  });
+}

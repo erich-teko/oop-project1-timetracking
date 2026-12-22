@@ -1,0 +1,21 @@
+meta {
+  name: FR-10 Kunde mit Projekt löschen
+  type: http
+  seq: 8
+}
+
+delete {
+  url: {{baseUrl}}/api/customers/{{projectCustomerId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 409
+}
+
+tests {
+  test("verhindert das Löschen eines Kunden mit Projekt (FR-10, AK-09.2)", function () {
+    expect(res.getBody().error.message).to.equal("Kunde hat noch Projekte und kann nicht gelöscht werden");
+  });
+}

@@ -1,0 +1,21 @@
+meta {
+  name: US-12 404 unbekanntes Projekt abschliessen
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{baseUrl}}/api/projects/999999999/close
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+}
+
+tests {
+  test("meldet das Projekt als nicht gefunden", function () {
+    expect(res.getBody().error.message).to.equal("Projekt nicht gefunden.");
+  });
+}

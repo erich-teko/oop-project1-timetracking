@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createAppForTests } from '../support/createAppForTests.js';
 import { startServer } from '../support/startServer.js';
-import { FakeProjectCounts } from '../support/FakeProjectCounts.js';
+import { InMemoryRepositories } from '../../src/repositories/InMemoryRepositories.js';
+import { Project } from '../../src/domain/projects/Project.js';
 
 /** Eingaben aus AK-05.1. */
 const MUSTER_AG = Object.freeze({
@@ -32,12 +33,12 @@ const PASSWORD = 'kaffeetasseblau';
  */
 describe('Kunden-API', () => {
   let server;
-  let projectCounts;
+  let repositories;
   let cookie;
 
   beforeEach(async () => {
-    projectCounts = new FakeProjectCounts();
-    server = await startServer(createAppForTests({ projectCounts }));
+    repositories = new InMemoryRepositories();
+    server = await startServer(createAppForTests({ repositories }));
     cookie = await register('anna.muster');
   });
 
@@ -253,8 +254,8 @@ describe('Kunden-API', () => {
   describe('GET /api/customers (US-08)', () => {
     it('AK-08.1: zeigt Anzeigename, Ort und Anzahl Projekte', async () => {
       const muster = await createCustomer(MUSTER_AG);
-      const meId = await me();
-      projectCounts.setCount(meId, muster.id, 2);
+      await addProject(muster.id);
+      await addProject(muster.id);
 
       const [entry] = await listCustomers();
 
@@ -348,7 +349,7 @@ describe('Kunden-API', () => {
 
     it('AK-09.2: lehnt einen Kunden mit einem Projekt mit 409 ab', async () => {
       const muster = await createCustomer(MUSTER_AG);
-      projectCounts.setCount(await me(), muster.id, 1);
+      await addProject(muster.id);
 
       const response = await request('DELETE', `/${muster.id}`);
 
@@ -364,5 +365,11 @@ describe('Kunden-API', () => {
   async function me() {
     const response = await fetch(`${server.baseUrl}/api/auth/me`, { headers: { Cookie: cookie } });
     return (await response.json()).id;
+  }
+
+  async function addProject(customerId) {
+    await repositories.projects.add(new Project({
+      userId: await me(), customerId, name: 'Website', targetHours: 40,
+    }));
   }
 });

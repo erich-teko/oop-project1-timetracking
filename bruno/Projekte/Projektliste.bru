@@ -1,0 +1,22 @@
+meta {
+  name: AK-10.1 Projektliste
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/projects
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("zeigt das angelegte Projekt (AK-10.1)", function () {
+    expect(res.getBody()).to.have.length(1);
+    expect(res.getBody()[0].id).to.equal(Number(bru.getVar("projectId")));
+  });
+}

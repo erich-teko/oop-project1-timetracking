@@ -1,0 +1,29 @@
+meta {
+  name: US-11 404 unbekanntes Projekt ändern
+  type: http
+  seq: 13
+}
+
+put {
+  url: {{baseUrl}}/api/projects/999999999
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Unbekanntes Projekt",
+    "description": "Projekt für den 404-Fehlerfall",
+    "targetHours": 20
+  }
+}
+
+assert {
+  res.status: eq 404
+}
+
+tests {
+  test("meldet das Projekt als nicht gefunden", function () {
+    expect(res.getBody().error.message).to.equal("Projekt nicht gefunden.");
+  });
+}

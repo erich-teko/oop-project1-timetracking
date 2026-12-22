@@ -1,0 +1,21 @@
+meta {
+  name: US-12 400 Projekt mit ungültiger ID abschliessen
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{baseUrl}}/api/projects/nicht-id/close
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 400
+}
+
+tests {
+  test("weist eine ungültige Projekt-ID zurück", function () {
+    expect(res.getBody().error.field).to.equal("id");
+  });
+}

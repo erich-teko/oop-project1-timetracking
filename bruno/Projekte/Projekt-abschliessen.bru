@@ -1,0 +1,21 @@
+meta {
+  name: AK-12.1 Projekt abschliessen
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/projects/{{projectId}}/close
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("schliesst das Projekt ab (AK-12.1)", function () {
+    expect(res.getBody().status).to.equal("CLOSED");
+  });
+}

@@ -1,0 +1,29 @@
+meta {
+  name: US-11 400 Projekt mit ungültigen Daten ändern
+  type: http
+  seq: 11
+}
+
+put {
+  url: {{baseUrl}}/api/projects/{{errorProjectId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Fehlertest",
+    "description": "Projekt für die Fehlerfälle",
+    "targetHours": 0
+  }
+}
+
+assert {
+  res.status: eq 400
+}
+
+tests {
+  test("weist ungültige Zielstunden zurück", function () {
+    expect(res.getBody().error.field).to.equal("targetHours");
+  });
+}

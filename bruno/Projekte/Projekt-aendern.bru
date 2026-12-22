@@ -1,0 +1,31 @@
+meta {
+  name: AK-11.1 Projekt ändern
+  type: http
+  seq: 6
+}
+
+put {
+  url: {{baseUrl}}/api/projects/{{projectId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Website",
+    "targetHours": 60,
+    "description": "Neue Website\nZusätzlich: Newsletter-Anmeldung"
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("ändert Zielstunden und behält Zeilenumbrüche (AK-11.1, AK-11.4)", function () {
+    expect(res.getBody().name).to.equal("Website");
+    expect(res.getBody().targetHours).to.equal(60);
+    expect(res.getBody().description).to.equal("Neue Website\nZusätzlich: Newsletter-Anmeldung");
+  });
+}

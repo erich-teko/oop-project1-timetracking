@@ -1,0 +1,30 @@
+meta {
+  name: US-10 404 Kunde nicht gefunden
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{baseUrl}}/api/projects
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "customerId": 999999999,
+    "name": "Projekt mit unbekanntem Kunden",
+    "description": "Projektanlage mit nicht vorhandenem Kunden",
+    "targetHours": 10
+  }
+}
+
+assert {
+  res.status: eq 404
+}
+
+tests {
+  test("weist einen nicht vorhandenen Kunden mit 404 ab (NFR-06, A-13)", function () {
+    expect(res.getBody().error.message).to.equal("Kunde nicht gefunden.");
+  });
+}

@@ -1,0 +1,30 @@
+meta {
+  name: Projektkunde anlegen
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/customers
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "type": "company",
+    "companyName": "Projekt Bruno AG",
+    "street": "Bahnhofstrasse 1",
+    "zip": "6003",
+    "city": "Luzern",
+    "country": "Schweiz"
+  }
+}
+
+script:post-response {
+  bru.setVar("projectCustomerId", res.body.id);
+}
+
+assert {
+  res.status: eq 201
+}

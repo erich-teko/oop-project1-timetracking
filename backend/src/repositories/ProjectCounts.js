@@ -2,9 +2,6 @@
  * Zählt die Projekte je Kunde. Der CustomerService braucht nur diese eine Abfrage (Interface Segregation):
  * für die Spalte "Anzahl Projekte" (AK-08.1) und für die Löschsperre (FR-10, AK-09.2).
  *
- * Bis die Projekte aus #60 da sind, liefert EmptyProjectCounts immer 0.
- * Danach setzt das Projekt-Repository diese Schnittstelle um. Der Service bleibt dabei unverändert.
- *
  * Abstrakt.
  */
 export class ProjectCounts {

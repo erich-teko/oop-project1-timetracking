@@ -6,23 +6,22 @@ const NO_CONTENT = 204;
 const BAD_GATEWAY = 502;
 const GATEWAY_TIMEOUT = 504;
 
-export async function apiGet(path) {
+export function apiGet(path) {
   return request(path, { method: "GET" });
 }
 
-export async function apiPost(path, body) {
+export function apiPost(path, body) {
   return request(path, withJsonBody("POST", body));
 }
 
-export async function apiPut(path, body) {
+export function apiPut(path, body) {
   return request(path, withJsonBody("PUT", body));
 }
 
-export async function apiDelete(path) {
+export function apiDelete(path) {
   return request(path, { method: "DELETE" });
 }
 
-/** Optionen für fetch. Ein Inhalt wird als JSON gesendet, ohne Inhalt bleibt der Body weg. */
 function withJsonBody(method, body) {
   const options = { method };
   if (body !== undefined) {

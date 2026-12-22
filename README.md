@@ -190,9 +190,16 @@ Die Anleitung zur Installation und zum Starten des Frontends steht in der [Front
 
 ## Zeiteinträge
 
-Die Datenbank speichert Zeiteinträge mit Benutzer- und Projektbezug.
-Repository-Abfragen begrenzen den Zugriff auf den jeweiligen Benutzer.
-Die Projektverwaltung und die Erfassung über die API folgen in separaten Issues.
+Die Datenbank speichert Zeiteinträge mit Benutzer- und Projektbezug. Repository-Abfragen begrenzen den Zugriff auf den jeweiligen Benutzer. Ein laufender Eintrag wird beim Start einer weiteren Zeit gestoppt oder verworfen.
+
+## Projekte
+
+- Im Reiter "Projekte" lassen sich Projekte anlegen, bearbeiten und abschliessen.
+- Projekt-Endpunkte sind nur mit gültigem Login-Cookie erreichbar.
+- Die Projektauswahl lädt Kunden über `GET /api/customers` und verwendet deren `displayName`.
+- Bearbeitungen erfolgen mit `PUT /api/projects/:id` und enthalten Name und Zielstunden; die Beschreibung bleibt optional.
+- Fremde oder nicht vorhandene Kunden ergeben bei der Projektanlage dieselbe 404-Meldung.
+- Ein laufender Zeiteintrag verhindert den Projektabschluss.
 
 ## KI-Vorgaben
 

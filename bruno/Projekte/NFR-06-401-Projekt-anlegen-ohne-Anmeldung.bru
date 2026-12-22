@@ -1,0 +1,29 @@
+meta {
+  name: NFR-06 401 Projekt ohne Anmeldung anlegen
+  type: http
+  seq: 19
+}
+
+post {
+  url: {{baseUrl}}/api/projects
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "customerId": {{projectCustomerId}},
+    "name": "Nicht autorisiert",
+    "targetHours": 10
+  }
+}
+
+assert {
+  res.status: eq 401
+}
+
+tests {
+  test("verlangt eine Anmeldung", function () {
+    expect(res.getBody().error.message).to.equal("Bitte zuerst anmelden.");
+  });
+}
