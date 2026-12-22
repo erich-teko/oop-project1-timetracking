@@ -30,7 +30,7 @@ import { deleteDialogActions } from "@/lib/deleteDialogActions";
  */
 function DeleteCustomerDialog({ customer, onConfirm, disabled = false }) {
   const [open, setOpen] = useState(false);
-  const actions = deleteDialogActions({ customer, onConfirm, setOpen });
+  const actions = deleteDialogActions({ item: customer, onConfirm, setOpen });
 
   return (
     <AlertDialog open={open} onOpenChange={actions.changeOpen}>
