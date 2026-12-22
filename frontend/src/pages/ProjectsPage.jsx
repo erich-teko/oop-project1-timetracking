@@ -9,7 +9,7 @@ import { useProjects } from "@/hooks/useProjects.js";
 import { GENERAL_ERROR, formErrorsFrom } from "@/lib/formErrors.js";
 
 /**
- * Projektseite (US-10 bis US-12).
+ * Projektseite mit Budgetübersicht (US-10 bis US-13).
  *
  * Zeigt die Projektliste oder das Formular zum Erfassen beziehungsweise Bearbeiten.
  * Nach jeder Änderung lädt sie die Liste neu.
