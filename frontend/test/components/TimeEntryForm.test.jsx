@@ -8,8 +8,8 @@ function noop() {}
 
 const PROJECTS = [{ value: 1, label: "Website (Muster AG)" }];
 const ENTRY = Object.freeze({
-  id: 5, projectId: 1, startTime: "13:00", endDate: "2026-11-23", endTime: "15:00", isRunning: false,
-  durationMinutes: 120, customerName: "Muster AG", projectName: "Website", projectClosed: false, description: "Analyse",
+  id: 5, projectId: 1, startDate: "2026-11-23", startTime: "13:00", endDate: "2026-11-23", endTime: "15:00", isRunning: false,
+  dayMinutes: 120, durationMinutes: 120, customerName: "Muster AG", projectName: "Website", projectClosed: false, description: "Analyse",
 });
 
 function render(props = {}) {

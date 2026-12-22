@@ -32,8 +32,8 @@ const DAY_LIST = Object.freeze({
   totalMinutes: 225,
   entries: [
     {
-      id: 1, projectId: 1, startTime: "08:00", endDate: "2026-11-23", endTime: "09:30", isRunning: false,
-      durationMinutes: 90, customerName: "Muster AG", projectName: "Website", description: "Analyse",
+      id: 1, projectId: 1, startDate: "2026-11-23", startTime: "08:00", endDate: "2026-11-23", endTime: "09:30", isRunning: false,
+      dayMinutes: 90, durationMinutes: 90, customerName: "Muster AG", projectName: "Website", description: "Analyse",
     },
   ],
 });

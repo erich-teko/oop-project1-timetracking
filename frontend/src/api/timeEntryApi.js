@@ -6,15 +6,19 @@ const TIME_ENTRIES_PATH = "/time-entries";
  * Eine Zeile der Tagesliste, wie sie die API liefert (AK-23.1).
  * Datum und Uhrzeit sind schon lokale Werte in Europe/Zurich. Das Frontend rechnet nicht mit Zeitzonen.
  * Bei einer laufenden Zeit sind endDate und endTime null (AK-23.4).
+ * Ein Eintrag über Mitternacht steht an beiden Tagen in der Liste (AK-23.3).
+ * dayMinutes ist der Anteil des angezeigten Tages, durationMinutes die ganze Dauer.
  * Mit projectClosed lässt sich der Eintrag weder ändern noch löschen (AK-17.3, AK-18.3).
  *
  * @typedef {{
  *   id: number,
  *   projectId: number,
+ *   startDate: string,
  *   startTime: string,
  *   endDate: string | null,
  *   endTime: string | null,
  *   isRunning: boolean,
+ *   dayMinutes: number,
  *   durationMinutes: number,
  *   customerName: string,
  *   projectName: string,
