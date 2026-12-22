@@ -1,0 +1,42 @@
+meta {
+  name: Demo-Projekt suchen
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/time-entries/day?date=2026-12-01
+  body: none
+  auth: none
+}
+
+params:query {
+  date: 2026-12-01
+}
+
+script:pre-request {
+  // Ohne den Namen aus "Registrieren" gilt username aus der Umgebung, also der Demo-Benutzer.
+  bru.deleteVar("username");
+  await bru.runRequest("Benutzerkonto/Anmelden");
+}
+
+script:post-response {
+  bru.setEnvVar("demoProjectId", String(res.body.entries?.[0]?.projectId ?? ""));
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("findet das Projekt über den Demo-Eintrag vom 01.12.2026", function () {
+    expect(res.getBody().entries[0].projectId).to.be.a("number");
+  });
+}
+
+docs {
+  Zuerst senden: meldet den Demo-Benutzer an und merkt sich sein Projekt in `demoProjectId`.
+  Das Projekt stammt aus dem Demo-Eintrag vom 01.12.2026.
+  Bei 401 ist DEMO_USER_PASSWORD in `bruno/.env` nicht gleich wie in `backend/.env`.
+  Fehlt der Eintrag, zuerst `npm run db:setup` ausführen.
+}

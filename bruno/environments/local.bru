@@ -1,6 +1,14 @@
 vars {
-  baseUrl: http://localhost:3000
+  baseUrl: http://localhost:{{process.env.PORT}}
+  overlapDay: 2020-03-02
+  otherStart: 17:00
+  otherEnd: 18:00
+  username: demo
+  pw: {{process.env.DEMO_USER_PASSWORD}}
 }
 vars:secret [
-  userId
+  userId,
+  demoProjectId,
+  entryId,
+  fingerprint
 ]

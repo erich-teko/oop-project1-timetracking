@@ -1,0 +1,47 @@
+meta {
+  name: AK-20.5 Berühren ohne Rückfrage
+  type: http
+  seq: 22
+}
+
+post {
+  url: {{baseUrl}}/api/time-entries
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "projectId": {{demoProjectId}},
+    "description": "Bearbeitete Zeit",
+    "startDate": "{{overlapDay}}",
+    "startTime": "09:00",
+    "endDate": "{{overlapDay}}",
+    "endTime": "10:00"
+  }
+}
+
+script:pre-request {
+  // Leert den Testtag und legt die anderen Einträge an.
+  const list = await bru.runRequest("Ueberschneidungen/Tagesliste");
+  for (const entry of list.data.entries) {
+    bru.setEnvVar("entryId", String(entry.id));
+    await bru.runRequest("Ueberschneidungen/Zeit-loeschen");
+  }
+  bru.setVar("otherStart", "08:00");
+  bru.setVar("otherEnd", "09:00");
+  await bru.runRequest("Ueberschneidungen/Anderer-Eintrag");
+  bru.setVar("otherStart", "10:00");
+  bru.setVar("otherEnd", "11:00");
+  await bru.runRequest("Ueberschneidungen/Anderer-Eintrag");
+}
+
+assert {
+  res.status: eq 201
+}
+
+tests {
+  test("speichert ohne Korrektur", function () {
+    expect(res.getBody().corrections).to.deep.equal([]);
+  });
+}

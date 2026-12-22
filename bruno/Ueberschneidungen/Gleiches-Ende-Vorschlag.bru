@@ -1,0 +1,49 @@
+meta {
+  name: AK-20.11 Gleiches Ende Vorschlag
+  type: http
+  seq: 20
+}
+
+post {
+  url: {{baseUrl}}/api/time-entries
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "projectId": {{demoProjectId}},
+    "description": "Bearbeitete Zeit",
+    "startDate": "{{overlapDay}}",
+    "startTime": "09:00",
+    "endDate": "{{overlapDay}}",
+    "endTime": "10:00"
+  }
+}
+
+script:pre-request {
+  // Leert den Testtag und legt die anderen Einträge an.
+  const list = await bru.runRequest("Ueberschneidungen/Tagesliste");
+  for (const entry of list.data.entries) {
+    bru.setEnvVar("entryId", String(entry.id));
+    await bru.runRequest("Ueberschneidungen/Zeit-loeschen");
+  }
+  bru.setVar("otherStart", "08:00");
+  bru.setVar("otherEnd", "10:00");
+  await bru.runRequest("Ueberschneidungen/Anderer-Eintrag");
+}
+
+script:post-response {
+  bru.setEnvVar("fingerprint", res.body.error?.details?.fingerprint ?? "");
+}
+
+assert {
+  res.status: eq 409
+}
+
+tests {
+  test("schlägt die Korrektur vor", function () {
+    const texts = res.getBody().error.details.corrections.map((correction) => correction.description);
+    expect(texts).to.deep.equal(["08:00–10:00 wird auf 08:00–09:00 gekürzt"]);
+  });
+}

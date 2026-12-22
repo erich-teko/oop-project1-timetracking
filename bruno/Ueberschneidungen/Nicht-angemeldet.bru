@@ -1,0 +1,36 @@
+meta {
+  name: NFR-06 Zeit erfassen nicht angemeldet
+  type: http
+  seq: 25
+}
+
+post {
+  url: {{baseUrl}}/api/time-entries
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "projectId": 1,
+    "description": "Bearbeitete Zeit",
+    "startDate": "{{overlapDay}}",
+    "startTime": "09:00",
+    "endDate": "{{overlapDay}}",
+    "endTime": "10:00"
+  }
+}
+
+script:pre-request {
+  // Meldet zuerst ab. Danach ist wieder "Demo-Projekt suchen" nötig.
+  await bru.runRequest("Benutzerkonto/Abmelden");
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Erwartet 401. Der Eintrag meldet zuerst ab und steht darum am Schluss.
+  Zum Weiterarbeiten wieder "Demo-Projekt suchen" senden. Das meldet neu an.
+}

@@ -1,0 +1,32 @@
+meta {
+  name: AK-16.2 Ende vor Beginn
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/time-entries
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "projectId": {{demoProjectId}},
+    "description": "Bearbeitete Zeit",
+    "startDate": "{{overlapDay}}",
+    "startTime": "13:00",
+    "endDate": "{{overlapDay}}",
+    "endTime": "12:00"
+  }
+}
+
+assert {
+  res.status: eq 400
+}
+
+tests {
+  test("nennt den Grund", function () {
+    expect(res.getBody().error.message).to.equal("Ende muss nach dem Beginn liegen");
+  });
+}

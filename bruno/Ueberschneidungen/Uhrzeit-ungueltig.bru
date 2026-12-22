@@ -1,0 +1,27 @@
+meta {
+  name: NFR-02 Uhrzeit ungültig
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/api/time-entries
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "projectId": {{demoProjectId}},
+    "description": "Bearbeitete Zeit",
+    "startDate": "{{overlapDay}}",
+    "startTime": "9 Uhr",
+    "endDate": "{{overlapDay}}",
+    "endTime": "10:00"
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.error.field: eq startTime
+}

@@ -1,0 +1,46 @@
+meta {
+  name: AK-21.4 Veralteter Vorschlag
+  type: http
+  seq: 23
+}
+
+post {
+  url: {{baseUrl}}/api/time-entries
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "projectId": {{demoProjectId}},
+    "description": "Bearbeitete Zeit",
+    "startDate": "{{overlapDay}}",
+    "startTime": "09:00",
+    "endDate": "{{overlapDay}}",
+    "endTime": "10:00",
+    "confirmedFingerprint": "veraltet"
+  }
+}
+
+script:pre-request {
+  // Leert den Testtag und legt die anderen Einträge an.
+  const list = await bru.runRequest("Ueberschneidungen/Tagesliste");
+  for (const entry of list.data.entries) {
+    bru.setEnvVar("entryId", String(entry.id));
+    await bru.runRequest("Ueberschneidungen/Zeit-loeschen");
+  }
+  bru.setVar("otherStart", "08:00");
+  bru.setVar("otherEnd", "09:30");
+  await bru.runRequest("Ueberschneidungen/Anderer-Eintrag");
+}
+
+assert {
+  res.status: eq 409
+}
+
+tests {
+  test("rechnet neu und zeigt den aktuellen Vorschlag", function () {
+    expect(res.getBody().error.message).to.equal("Der Korrekturvorschlag ist nicht mehr aktuell. Bitte den neuen Vorschlag prüfen.");
+    expect(res.getBody().error.details.corrections).to.have.length(1);
+  });
+}
