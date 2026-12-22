@@ -2,17 +2,20 @@ import { useState } from "react";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import DayList from "@/components/DayList";
+import ErrorBanner from "@/components/ErrorBanner";
 import TimeEntryForm from "@/components/TimeEntryForm";
-import { createTimeEntry, updateTimeEntry } from "@/api/timeEntryApi";
+import { createTimeEntry, deleteTimeEntry, updateTimeEntry } from "@/api/timeEntryApi";
 import { useDayList } from "@/hooks/useDayList";
 import { useOpenEntryReminder } from "@/hooks/useOpenEntryReminder";
 import { useProjects } from "@/hooks/useProjects";
 import { GENERAL_ERROR, formErrorsFrom } from "@/lib/formErrors";
+import { removeItem } from "@/lib/removeItem";
 import { projectOptions } from "@/lib/timeEntryFormRules";
 import { formatDate } from "@/lib/timeFormat";
 
 /**
  * Seite "Zeiten" mit der Tagesliste (US-23) und dem Formular zum Erfassen und Bearbeiten (US-16, US-17).
+ * In der Liste lässt sich eine Zeit nach einer Rückfrage löschen (US-18).
  *
  * Sie beginnt mit dem heutigen Tag. Welcher Tag das ist, bestimmt das Backend (FR-26).
  * Mit "Vorheriger Tag" und "Nächster Tag" blättert sie (AK-23.5).
@@ -25,10 +28,13 @@ function TimesPage() {
   // null: Liste. { entry: undefined }: Zeit erfassen. { entry }: diese Zeit bearbeiten.
   // date ist der Tag der Liste beim Öffnen. So bleibt das Formular gleich, auch wenn die Liste neu lädt.
   const [form, setForm] = useState(null);
+  const [deleteError, setDeleteError] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const { dayList, isLoading, error, reload } = useDayList(date);
   const { reload: reloadReminder } = useOpenEntryReminder();
 
   function openForm(entry) {
+    setDeleteError(null);
     setForm({ entry, date: dayList.date });
   }
 
@@ -36,15 +42,29 @@ function TimesPage() {
     setForm(null);
   }
 
+  function showDay(isoDate) {
+    setDeleteError(null);
+    setDate(isoDate);
+  }
+
   function reloadAll() {
     return Promise.all([reload(), reloadReminder()]);
   }
 
-  /** Zeigt nach dem Speichern den Tag des Beginns. Dort steht der Eintrag (FR-24, AK-16.1). */
+  /** Zeigt nach dem Speichern den Tag des Beginns. Dort steht der Eintrag (AK-16.1). */
   async function handleSaved({ entry }) {
     setForm(null);
     setDate(entry.startDate);
     await reloadAll();
+  }
+
+  async function handleDelete(entry) {
+    setDeleteError(null);
+    setIsDeleting(true);
+    // removeItem lädt neu, bevor es zurückkommt. Erst dann sind die Knöpfe wieder frei.
+    const { error: removeError } = await removeItem({ item: entry, remove: deleteTimeEntry, reload: reloadAll });
+    setDeleteError(removeError);
+    setIsDeleting(false);
   }
 
   return (
@@ -53,14 +73,16 @@ function TimesPage() {
         <h2 className="text-2xl font-semibold">Zeiten</h2>
         {form === null && (
           <>
-            <DayNavigation dayList={dayList} onSelect={setDate} disabled={isLoading} />
-            <Button disabled={dayList === undefined} onClick={() => openForm(undefined)}>
+            <DayNavigation dayList={dayList} onSelect={showDay} disabled={isLoading || isDeleting} />
+            <Button disabled={dayList === undefined || isDeleting} onClick={() => openForm(undefined)}>
               <Plus aria-hidden="true" data-icon="inline-start" />
               Zeit erfassen
             </Button>
           </>
         )}
       </div>
+
+      <ErrorBanner message={deleteError} onClose={() => setDeleteError(null)} />
 
       {form !== null && <TimeEntryFormLoader form={form} onSaved={handleSaved} onCancel={closeForm} />}
       {form === null && (
@@ -70,6 +92,8 @@ function TimesPage() {
           loadError={error}
           onReload={reload}
           onEdit={openForm}
+          onDelete={handleDelete}
+          isDeleting={isDeleting}
         />
       )}
     </section>
@@ -155,8 +179,9 @@ export function DayNavigation({ dayList, onSelect, disabled }) {
 /**
  * Inhalt unter dem Titel: Ladeanzeige, Fehler beim Laden oder die Tagesliste.
  * Beim Blättern zeigt SWR die bisherige Liste weiter. Die Ladeanzeige erscheint nur beim ersten Laden.
+ * Solange gehören die Einträge noch zum vorherigen Tag. Darum sind ihre Knöpfe gesperrt.
  */
-export function TimesContent({ dayList, isLoading, loadError, onReload, onEdit }) {
+export function TimesContent({ dayList, isLoading, loadError, onReload, onEdit, onDelete, isDeleting }) {
   if (loadError) {
     return <LoadErrorBox error={loadError} onReload={onReload} />;
   }
@@ -168,7 +193,7 @@ export function TimesContent({ dayList, isLoading, loadError, onReload, onEdit }
     return null;
   }
 
-  return <DayList dayList={dayList} onEdit={onEdit} />;
+  return <DayList dayList={dayList} onEdit={onEdit} onDelete={onDelete} disabled={isDeleting || isLoading} />;
 }
 
 function LoadingText({ children }) {

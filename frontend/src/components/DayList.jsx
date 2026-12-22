@@ -1,5 +1,6 @@
 import { Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import DeleteTimeEntryDialog from "@/components/DeleteTimeEntryDialog";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatDuration, formatEntryEnd } from "@/lib/timeFormat";
 
@@ -17,9 +18,11 @@ const EMPTY_MESSAGE = "Keine Zeiten an diesem Tag";
  * @param {{
  *   dayList: import("@/api/timeEntryApi").DayList,
  *   onEdit: (entry: import("@/api/timeEntryApi").DayListEntry) => void,
+ *   onDelete: (entry: import("@/api/timeEntryApi").DayListEntry) => void,
+ *   disabled?: boolean,
  * }} props
  */
-function DayList({ dayList, onEdit }) {
+function DayList({ dayList, onEdit, onDelete, disabled = false }) {
   if (dayList.entries.length === 0) {
     return (
       <>
@@ -54,7 +57,7 @@ function DayList({ dayList, onEdit }) {
             <TableCell>{entry.projectName}</TableCell>
             <TableCell className="whitespace-normal">{entry.description}</TableCell>
             <TableCell>
-              <EntryActions entry={entry} onEdit={onEdit} />
+              <EntryActions entry={entry} onEdit={onEdit} onDelete={onDelete} disabled={disabled} />
             </TableCell>
           </TableRow>
         ))}
@@ -71,7 +74,7 @@ function DayList({ dayList, onEdit }) {
 }
 
 /** Knöpfe einer Zeile. Ob das Projekt abgeschlossen ist, bestimmt das Backend (FR-16). */
-function EntryActions({ entry, onEdit }) {
+function EntryActions({ entry, onEdit, onDelete, disabled }) {
   if (entry.projectClosed) {
     return null;
   }
@@ -82,12 +85,14 @@ function EntryActions({ entry, onEdit }) {
         type="button"
         variant="outline"
         size="sm"
+        disabled={disabled}
         aria-label={`${entry.projectName} ab ${entry.startTime} bearbeiten`}
         onClick={() => onEdit(entry)}
       >
         <Pencil aria-hidden="true" data-icon="inline-start" />
         Bearbeiten
       </Button>
+      <DeleteTimeEntryDialog entry={entry} onConfirm={onDelete} disabled={disabled} />
     </div>
   );
 }

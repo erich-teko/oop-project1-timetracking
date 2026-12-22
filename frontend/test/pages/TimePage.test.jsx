@@ -74,7 +74,7 @@ describe("DayNavigation (#75)", () => {
 describe("TimesContent (#75)", () => {
   function renderContent(props) {
     return renderToStaticMarkup(
-      <TimesContent dayList={NOV_23} isLoading={false} loadError={undefined} onReload={noop} onEdit={noop} {...props} />,
+      <TimesContent dayList={NOV_23} isLoading={false} loadError={undefined} onReload={noop} onEdit={noop} onDelete={noop} isDeleting={false} {...props} />,
     );
   }
 
@@ -87,6 +87,17 @@ describe("TimesContent (#75)", () => {
 
   it("US-23: zeigt beim ersten Laden eine Ladeanzeige", () => {
     expect(renderContent({ dayList: undefined, isLoading: true })).toContain("Zeiten werden geladen ...");
+  });
+
+  it.each([
+    ["ein neuer Tag lädt", { isLoading: true }],
+    ["eine Zeit gelöscht wird", { isDeleting: true }],
+  ])("US-17 / US-18: sperrt die Knöpfe der Einträge, solange %s", (_, props) => {
+    const html = renderContent(props);
+
+    expect(html).toContain("Muster AG");
+    expect(html.match(/<button[^>]*disabled=""/g)).toHaveLength(2);
+    expect(renderContent()).not.toContain('disabled=""');
   });
 
   it("NFR-03: zeigt einen Fehler beim Laden mit Erneut laden", () => {
