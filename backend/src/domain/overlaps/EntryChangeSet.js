@@ -26,17 +26,6 @@ export class EntryChangeSet {
   /** @param {import('../timeEntries/TimeEntry.js').TimeEntry} entry ein neuer Eintrag ohne ID */
   add(entry) { this.#added.push(entry); }
 
-  /**
-   * Die anderen Einträge, wie sie nach dem Speichern aussehen.
-   * @param {import('../timeEntries/TimeEntry.js').TimeEntry[]} others die anderen Einträge vor der Korrektur
-   * @returns {import('../timeEntries/TimeEntry.js').TimeEntry[]}
-   */
-  othersAfter(others) {
-    const changedIds = new Set([...this.#updated, ...this.#removed].map((entry) => entry.id));
-    const unchanged = others.filter((entry) => !changedIds.has(entry.id));
-    return [...unchanged, ...this.#updated, ...this.#added];
-  }
-
   get edited() { return this.#edited; }
   get updated() { return [...this.#updated]; }
   get removed() { return [...this.#removed]; }
