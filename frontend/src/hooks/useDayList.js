@@ -1,4 +1,4 @@
-import useSWR from "swr";
+import useSWR, { useSWRConfig } from "swr";
 import { getDayList } from "@/api/timeEntryApi";
 import { useSession } from "@/hooks/useSession";
 
@@ -24,10 +24,20 @@ export function dayListKey(user, date) {
 }
 
 /**
+ * Prüft, ob ein SWR-Schlüssel zu einer Tagesliste des Benutzers gehört, egal zu welchem Tag.
+ * @param {{ id: number } | null} user angemeldeter Benutzer
+ * @returns {(key: unknown) => boolean}
+ */
+export function isDayListKeyOf(user) {
+  return (key) => Array.isArray(key) && key[0] === DAY_LIST_PATH && key[1] === user?.id;
+}
+
+/**
  * Tagesliste des angemeldeten Benutzers (US-23).
  *
  * Beim Blättern (AK-23.5) zeigt SWR die bisherige Liste weiter, bis der neue Tag geladen ist.
  * So springt die Seite nicht. Nach einer Änderung an einer Zeit lädt reload() die Liste neu.
+ * Das gilt für alle Tage: Ein Eintrag kann den Tag wechseln, und eine Korrektur kann den Nachbartag treffen.
  *
  * @param {string} [date] Tag im Format JJJJ-MM-TT, ohne Angabe heute
  * @returns {{
@@ -39,14 +49,15 @@ export function dayListKey(user, date) {
  */
 export function useDayList(date) {
   const { user } = useSession();
-  const { data, error, isLoading, mutate } = useSWR(
+  const { mutate } = useSWRConfig();
+  const { data, error, isLoading } = useSWR(
     dayListKey(user, date),
     () => getDayList(date),
     { keepPreviousData: true },
   );
 
   function reload() {
-    return mutate();
+    return mutate(isDayListKeyOf(user));
   }
 
   return { dayList: data, isLoading, error, reload };

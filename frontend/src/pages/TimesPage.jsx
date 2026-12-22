@@ -1,33 +1,112 @@
 import { useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import DayList from "@/components/DayList";
+import TimeEntryForm from "@/components/TimeEntryForm";
+import { createTimeEntry, updateTimeEntry } from "@/api/timeEntryApi";
 import { useDayList } from "@/hooks/useDayList";
+import { useOpenEntryReminder } from "@/hooks/useOpenEntryReminder";
+import { useProjects } from "@/hooks/useProjects";
 import { GENERAL_ERROR, formErrorsFrom } from "@/lib/formErrors";
+import { projectOptions } from "@/lib/timeEntryFormRules";
 import { formatDate } from "@/lib/timeFormat";
 
 /**
- * Seite "Zeiten" mit der Tagesliste (US-23).
+ * Seite "Zeiten" mit der Tagesliste (US-23) und dem Formular zum Erfassen und Bearbeiten (US-16, US-17).
  *
  * Sie beginnt mit dem heutigen Tag. Welcher Tag das ist, bestimmt das Backend (FR-26).
  * Mit "Vorheriger Tag" und "Nächster Tag" blättert sie (AK-23.5).
  * Die Nachbartage liefert das Backend mit. Das Frontend rechnet nicht mit Daten.
+ * Nach jeder Änderung lädt sie die Tagesliste und den Hinweis auf eine offene Zeit neu (AK-19.3).
  */
 function TimesPage() {
   // undefined: heute. Sonst der gewählte Tag im Format JJJJ-MM-TT.
   const [date, setDate] = useState(undefined);
+  // null: Liste. { entry: undefined }: Zeit erfassen. { entry }: diese Zeit bearbeiten.
+  // date ist der Tag der Liste beim Öffnen. So bleibt das Formular gleich, auch wenn die Liste neu lädt.
+  const [form, setForm] = useState(null);
   const { dayList, isLoading, error, reload } = useDayList(date);
+  const { reload: reloadReminder } = useOpenEntryReminder();
+
+  function openForm(entry) {
+    setForm({ entry, date: dayList.date });
+  }
+
+  function closeForm() {
+    setForm(null);
+  }
+
+  function reloadAll() {
+    return Promise.all([reload(), reloadReminder()]);
+  }
+
+  /** Zeigt nach dem Speichern den Tag des Beginns. Dort steht der Eintrag (FR-24, AK-16.1). */
+  async function handleSaved({ entry }) {
+    setForm(null);
+    setDate(entry.startDate);
+    await reloadAll();
+  }
 
   return (
     <section>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
         <h2 className="text-2xl font-semibold">Zeiten</h2>
-        <DayNavigation dayList={dayList} onSelect={setDate} disabled={isLoading} />
+        {form === null && (
+          <>
+            <DayNavigation dayList={dayList} onSelect={setDate} disabled={isLoading} />
+            <Button disabled={dayList === undefined} onClick={() => openForm(undefined)}>
+              <Plus aria-hidden="true" data-icon="inline-start" />
+              Zeit erfassen
+            </Button>
+          </>
+        )}
       </div>
 
-      <TimesContent dayList={dayList} isLoading={isLoading} loadError={error} onReload={reload} />
+      {form !== null && <TimeEntryFormLoader form={form} onSaved={handleSaved} onCancel={closeForm} />}
+      {form === null && (
+        <TimesContent
+          dayList={dayList}
+          isLoading={isLoading}
+          loadError={error}
+          onReload={reload}
+          onEdit={openForm}
+        />
+      )}
     </section>
   );
+}
+
+/** Lädt die Projekte für die Auswahl und zeigt danach das Formular. */
+function TimeEntryFormLoader({ form, onSaved, onCancel }) {
+  const { projects, customers, isLoading, error, reload } = useProjects();
+
+  if (isLoading) {
+    return <LoadingText>Projekte werden geladen ...</LoadingText>;
+  }
+
+  // Scheitert nur das Neuladen im Hintergrund, bleibt das Formular mit den Eingaben stehen.
+  if (error && projects.length === 0) {
+    return <LoadErrorBox error={error} onReload={reload} />;
+  }
+
+  return (
+    <TimeEntryForm
+      entry={form.entry}
+      date={form.date}
+      projects={projectOptions(projects, customers)}
+      onSubmit={submitFor(form.entry)}
+      onSaved={onSaved}
+      onCancel={onCancel}
+    />
+  );
+}
+
+/** Erfassen ruft POST auf, Bearbeiten PUT mit der ID des Eintrags. */
+function submitFor(entry) {
+  if (entry === undefined) {
+    return createTimeEntry;
+  }
+  return (values, confirmedFingerprint) => updateTimeEntry(entry.id, values, confirmedFingerprint);
 }
 
 /**
@@ -77,30 +156,39 @@ export function DayNavigation({ dayList, onSelect, disabled }) {
  * Inhalt unter dem Titel: Ladeanzeige, Fehler beim Laden oder die Tagesliste.
  * Beim Blättern zeigt SWR die bisherige Liste weiter. Die Ladeanzeige erscheint nur beim ersten Laden.
  */
-export function TimesContent({ dayList, isLoading, loadError, onReload }) {
+export function TimesContent({ dayList, isLoading, loadError, onReload, onEdit }) {
   if (loadError) {
-    return (
-      <div role="alert" className="flex items-center justify-between gap-4 rounded-md border border-destructive/50 bg-destructive/10 p-4 text-destructive">
-        <p>{formErrorsFrom(loadError, [])[GENERAL_ERROR]}</p>
-        <Button variant="outline" onClick={() => onReload()}>
-          Erneut laden
-        </Button>
-      </div>
-    );
+    return <LoadErrorBox error={loadError} onReload={onReload} />;
   }
 
   if (dayList === undefined) {
     if (isLoading) {
-      return (
-        <p role="status" className="text-muted-foreground">
-          Zeiten werden geladen ...
-        </p>
-      );
+      return <LoadingText>Zeiten werden geladen ...</LoadingText>;
     }
     return null;
   }
 
-  return <DayList dayList={dayList} />;
+  return <DayList dayList={dayList} onEdit={onEdit} />;
+}
+
+function LoadingText({ children }) {
+  return (
+    <p role="status" className="text-muted-foreground">
+      {children}
+    </p>
+  );
+}
+
+/** Meldung zu einem Fehler beim Laden mit "Erneut laden" (NFR-03). */
+function LoadErrorBox({ error, onReload }) {
+  return (
+    <div role="alert" className="flex items-center justify-between gap-4 rounded-md border border-destructive/50 bg-destructive/10 p-4 text-destructive">
+      <p>{formErrorsFrom(error, [])[GENERAL_ERROR]}</p>
+      <Button variant="outline" onClick={() => onReload()}>
+        Erneut laden
+      </Button>
+    </div>
+  );
 }
 
 export default TimesPage;

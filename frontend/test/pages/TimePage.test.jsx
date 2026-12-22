@@ -33,6 +33,10 @@ describe("TimesPage (#75)", () => {
     expect(html).toContain("Vorheriger Tag");
     expect(html).toContain("Nächster Tag");
   });
+
+  it("US-16: zeigt den Knopf zum Erfassen", () => {
+    expect(renderToStaticMarkup(<TimesPage />)).toContain("Zeit erfassen");
+  });
 });
 
 describe("DayNavigation (#75)", () => {
@@ -70,7 +74,7 @@ describe("DayNavigation (#75)", () => {
 describe("TimesContent (#75)", () => {
   function renderContent(props) {
     return renderToStaticMarkup(
-      <TimesContent dayList={NOV_23} isLoading={false} loadError={undefined} onReload={noop} {...props} />,
+      <TimesContent dayList={NOV_23} isLoading={false} loadError={undefined} onReload={noop} onEdit={noop} {...props} />,
     );
   }
 

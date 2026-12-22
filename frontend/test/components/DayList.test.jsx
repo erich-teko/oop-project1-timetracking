@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import DayList from "../../src/components/DayList.jsx";
 
+function noop() {}
+
 /** Tagesliste vom 23.11.2026, wie sie sortiert vom Backend kommt (AK-23.2, AK-23.3). */
 const NOV_23 = Object.freeze({
   date: "2026-11-23",
@@ -25,7 +27,7 @@ const NOV_23 = Object.freeze({
 });
 
 function render(dayList) {
-  return renderToStaticMarkup(<DayList dayList={dayList} />);
+  return renderToStaticMarkup(<DayList dayList={dayList} onEdit={noop} />);
 }
 
 /** Text der Zellen jeder Zeile im Tabellenkörper, ohne HTML. */
@@ -47,7 +49,7 @@ describe("DayList (#75)", () => {
     for (const heading of ["Beginn", "Ende", "Dauer", "Kunde", "Projekt", "Beschreibung"]) {
       expect(html).toContain(`>${heading}</th>`);
     }
-    expect(bodyRows(html)[0]).toEqual(["08:00", "09:30", "1:30", "Muster AG", "Website", "Anforderungen besprochen"]);
+    expect(bodyRows(html)[0].slice(0, 6)).toEqual(["08:00", "09:30", "1:30", "Muster AG", "Website", "Anforderungen besprochen"]);
   });
 
   it("AK-23.1: übernimmt die Reihenfolge des Backends unverändert", () => {
@@ -82,5 +84,15 @@ describe("DayList (#75)", () => {
     const html = render({ ...NOV_23, entries: [running], totalMinutes: 150 });
 
     expect(bodyRows(html)[0].slice(0, 3)).toEqual(["08:00", "läuft", "2:30"]);
+  });
+
+  it("AK-17.3: bietet Bearbeiten nur für Zeiten aktiver Projekte an", () => {
+    const [first, second] = NOV_23.entries;
+    const html = render({ ...NOV_23, entries: [{ ...first, projectClosed: true }, { ...second, projectClosed: false }] });
+    const actions = bodyRows(html).map((cells) => cells[6]);
+
+    expect(actions[0]).toBe("");
+    expect(actions[1]).toContain("Bearbeiten");
+    expect(html).toContain('aria-label="Hosting ab 13:00 bearbeiten"');
   });
 });
