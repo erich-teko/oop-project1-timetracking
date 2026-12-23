@@ -1,0 +1,21 @@
+meta {
+  name: AK-15.1 Zeit stoppen
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{baseUrl}}/api/time-entries/stop
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("stoppt die Zeit auf Website", function () {
+    expect(res.getBody().message).to.equal("Website gestoppt");
+  });
+}

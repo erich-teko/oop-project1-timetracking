@@ -1,0 +1,28 @@
+meta {
+  name: US-14 Nach dem Stoppen erneut starten
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{baseUrl}}/api/time-entries/start
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "projectId": {{stopwatchWebsiteId}},
+    "description": "Analyse"
+  }
+}
+
+assert {
+  res.status: eq 201
+}
+
+tests {
+  test("startet wieder auf Website", function () {
+    expect(res.getBody().message).to.equal("Website gestartet");
+  });
+}

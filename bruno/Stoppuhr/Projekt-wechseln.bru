@@ -1,0 +1,37 @@
+meta {
+  name: AK-14.2 AK-14.5 Projekt wechseln
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{baseUrl}}/api/time-entries/start
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "projectId": {{stopwatchHostingId}},
+    "description": "Server"
+  }
+}
+
+assert {
+  res.status: eq 201
+}
+
+tests {
+  test("beendet Website und startet Hosting", function () {
+    expect([
+      "Zeit unter einer Minute wurde verworfen, Hosting gestartet",
+      "Website gestoppt, Hosting gestartet",
+    ]).to.include(res.getBody().message);
+    expect(res.getBody().running.projectName).to.equal("Hosting");
+  });
+}
+
+docs {
+  Meistens vergeht seit "Nach dem Stoppen erneut starten" weniger als eine Minute (AK-14.5).
+  Wechselt dazwischen die Minute, wird die Zeit gestoppt (AK-14.2). Beide Meldungen sind richtig.
+}

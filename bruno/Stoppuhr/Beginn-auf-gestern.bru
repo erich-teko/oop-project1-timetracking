@@ -1,0 +1,31 @@
+meta {
+  name: Beginn auf gestern verschieben
+  type: http
+  seq: 13
+}
+
+put {
+  url: {{baseUrl}}/api/time-entries/{{stopwatchEntryId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "projectId": {{stopwatchWebsiteId}},
+    "description": "Analyse",
+    "startDate": "{{stopwatchYesterday}}",
+    "startTime": "23:59",
+    "endDate": null,
+    "endTime": null
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Bereitet AK-14.3 und AK-15.1 vor. Bruno kann die Uhr des Backends nicht stellen.
+  Mit dem Beginn um 23:59 dauert die Zeit nie über 24 Stunden (FR-23).
+}

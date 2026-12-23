@@ -23,6 +23,7 @@ Jeder Endpunkt hat mindestens einen Eintrag mit Tests für Status und Antwort.
 | `Projekte` | Projekte verwalten, Budgetübersicht und FR-10-Kundensperre prüfen (US-10 bis US-13), mit eigenem Konto und Kunden; Projektauswahl über `GET /api/customers` |
 | `Ueberschneidungen` | Zeiten erfassen, bearbeiten, löschen (US-16 bis US-18) und die Fälle A bis D auflösen (US-20, US-21), mit dem Demo-Benutzer |
 | `Auswertungen` | Wochenauswertung (US-24), mit dem Demo-Benutzer |
+| `Stoppuhr` | Zeit starten und stoppen (US-14, US-15), mit eigenem Konto, Kunden und Projekten |
 | `environments` | Umgebung `local` mit allen Variablen |
 
 Neue Pakete legen pro Fachbereich einen eigenen Ordner an, zum Beispiel `Kunden` oder `Projekte`.  

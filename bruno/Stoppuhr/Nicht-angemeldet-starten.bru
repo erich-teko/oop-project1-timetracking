@@ -1,0 +1,28 @@
+meta {
+  name: NFR-06 401 Starten ohne Anmeldung
+  type: http
+  seq: 24
+}
+
+post {
+  url: {{baseUrl}}/api/time-entries/start
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "projectId": 1,
+    "description": "Analyse"
+  }
+}
+
+assert {
+  res.status: eq 401
+}
+
+tests {
+  test("verlangt eine Anmeldung", function () {
+    expect(res.getBody().error.message).to.equal("Bitte zuerst anmelden.");
+  });
+}

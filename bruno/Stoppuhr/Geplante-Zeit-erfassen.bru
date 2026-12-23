@@ -1,0 +1,26 @@
+meta {
+  name: A-24 Zeit für morgen erfassen
+  type: http
+  seq: 20
+}
+
+post {
+  url: {{baseUrl}}/api/time-entries
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "projectId": {{stopwatchWebsiteId}},
+    "description": "Geplant",
+    "startDate": "{{stopwatchTomorrow}}",
+    "startTime": "14:00",
+    "endDate": "{{stopwatchTomorrow}}",
+    "endTime": "15:00"
+  }
+}
+
+assert {
+  res.status: eq 201
+}
