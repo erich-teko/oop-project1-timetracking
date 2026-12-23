@@ -1,0 +1,15 @@
+meta {
+  name: US-18 Unbekannte Zeit löschen
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/api/time-entries/999999999
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+}

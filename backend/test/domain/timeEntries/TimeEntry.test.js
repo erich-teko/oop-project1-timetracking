@@ -57,6 +57,21 @@ describe('TimeEntry (#78)', () => {
   it('NFR-06: startet keinen Eintrag auf dem Projekt eines anderen Benutzers', () => {
     expect(() => TimeEntry.start(2, project(), 'Umsetzung', new Date('2026-12-08T10:00+01:00'))).toThrow('gültiges Projekt');
   });
+  it('FR-31 / AK-21.5: kopiert einen Eintrag mit neuer Zeitspanne, mit oder ohne ID', () => {
+    const range = new TimeRange(new Date('2026-11-23T08:00+01:00'), new Date('2026-11-23T12:00+01:00'));
+    const entry = new TimeEntry({ id: 7, userId: 1, projectId: 3, description: 'Umsetzung', range });
+    const shorter = new TimeRange(new Date('2026-11-23T08:00+01:00'), new Date('2026-11-23T09:00+01:00'));
+    const rest = new TimeRange(new Date('2026-11-23T10:00+01:00'), new Date('2026-11-23T12:00+01:00'));
+
+    const copy = entry.copyWithRange(shorter);
+    const part = entry.newEntryWithRange(rest);
+
+    expect([copy.id, copy.userId, copy.projectId, copy.description]).toEqual([7, 1, 3, 'Umsetzung']);
+    expect(copy.range).toBe(shorter);
+    expect([part.id, part.userId, part.projectId, part.description]).toEqual([null, 1, 3, 'Umsetzung']);
+    expect(part.range).toBe(rest);
+    expect(entry.range).toBe(range);
+  });
 });
 
 describe('TimeEntry.isOpenSinceEarlierDay (#75)', () => {
@@ -87,5 +102,28 @@ describe('TimeEntry.isOpenSinceEarlierDay (#75)', () => {
     entry.stop(new Date('2026-11-22T18:00+01:00'));
 
     expect(entry.isOpenSinceEarlierDay(new Date('2026-11-23T08:00+01:00'))).toBe(false);
+  });
+});
+
+describe('TimeEntry.assertOpenEntryHasStarted (A-20)', () => {
+  const entryWith = (start, end = null) => new TimeEntry({
+    userId: 1, projectId: 1, description: 'Umsetzung', range: new TimeRange(new Date(start), end),
+  });
+  const now = new Date('2026-11-23T11:00:30+01:00');
+
+  it('A-20: lehnt eine laufende Zeit ab, die erst in der Zukunft beginnt', () => {
+    const entry = entryWith('2026-11-23T11:01+01:00');
+    expect(() => entry.assertOpenEntryHasStarted(now)).toThrow(ValidationError);
+    expect(() => entry.assertOpenEntryHasStarted(now)).toThrow('Der Beginn einer laufenden Zeit darf nicht in der Zukunft liegen.');
+  });
+
+  it('A-20: erlaubt eine laufende Zeit, die in dieser Minute oder früher beginnt', () => {
+    expect(() => entryWith('2026-11-23T11:00+01:00').assertOpenEntryHasStarted(now)).not.toThrow();
+    expect(() => entryWith('2026-11-23T10:00+01:00').assertOpenEntryHasStarted(now)).not.toThrow();
+  });
+
+  it('A-20: erlaubt einen Eintrag mit Ende in der Zukunft', () => {
+    const planned = entryWith('2026-11-23T13:00+01:00', new Date('2026-11-23T14:00+01:00'));
+    expect(() => planned.assertOpenEntryHasStarted(now)).not.toThrow();
   });
 });

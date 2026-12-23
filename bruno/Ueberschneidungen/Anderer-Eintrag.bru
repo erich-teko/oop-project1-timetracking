@@ -1,0 +1,30 @@
+meta {
+  name: Anderen Eintrag vorbereiten
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/api/time-entries
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "projectId": {{demoProjectId}},
+    "description": "Anderer Eintrag",
+    "startDate": "{{overlapDay}}",
+    "startTime": "{{otherStart}}",
+    "endDate": "{{overlapDay}}",
+    "endTime": "{{otherEnd}}"
+  }
+}
+
+assert {
+  res.status: eq 201
+}
+
+docs {
+  Hilfseintrag: Die Fälle setzen `otherStart` und `otherEnd` und rufen ihn auf.
+}

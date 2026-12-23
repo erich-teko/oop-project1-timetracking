@@ -1,0 +1,38 @@
+meta {
+  name: AK-21 Fall B Übernehmen
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{baseUrl}}/api/time-entries
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "projectId": {{demoProjectId}},
+    "description": "Bearbeitete Zeit",
+    "startDate": "{{overlapDay}}",
+    "startTime": "09:00",
+    "endDate": "{{overlapDay}}",
+    "endTime": "10:00",
+    "confirmedFingerprint": "{{fingerprint}}"
+  }
+}
+
+script:post-response {
+  const list = await bru.runRequest("Ueberschneidungen/Tagesliste");
+  bru.setVar("dayTimes", list.data.entries.map((entry) => `${entry.startTime}–${entry.endTime}`).join(", "));
+}
+
+assert {
+  res.status: eq 201
+}
+
+tests {
+  test("speichert die bearbeitete Zeit und die Korrektur", function () {
+    expect(bru.getVar("dayTimes")).to.equal("09:00–10:00");
+  });
+}

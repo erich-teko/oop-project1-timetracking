@@ -28,6 +28,7 @@ describe('Infoseite des Backends', () => {
         me: '/api/auth/me',
         customers: '/api/customers',
         projects: '/api/projects',
+        timeEntries: '/api/time-entries',
         dayList: '/api/time-entries/day',
         openReminder: '/api/time-entries/open-reminder',
       },

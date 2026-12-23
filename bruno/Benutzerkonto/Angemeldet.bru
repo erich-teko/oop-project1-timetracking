@@ -16,6 +16,6 @@ assert {
 
 tests {
   test("liefert die eigene Benutzer-ID", function () {
-    expect(res.getBody().id).to.equal(bru.getEnvVar("userId"));
+    expect(String(res.getBody().id)).to.equal(bru.getEnvVar("userId"));
   });
 }

@@ -202,6 +202,7 @@ Jede Fehlerantwort der API hat dieselbe Form:
 
 - `message` ist immer vorhanden. Sie ist auf Deutsch und richtet sich an den Benutzer.
 - `field` nennt das betroffene Eingabefeld. Es fehlt, wenn der Fehler kein Feld betrifft.
+- `details` enthält Zusatzangaben und fehlt meistens. Bei einer Überschneidung (US-20) sind es die Korrekturen und der Fingerabdruck zum Bestätigen.
 
 Die Domäne wirft Fehlerklassen, die alle von `DomainError` erben.  
 Die API übersetzt sie in einem zentralen Error-Handler in den HTTP-Status:

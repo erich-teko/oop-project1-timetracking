@@ -72,6 +72,12 @@ describe('TimeRange (#78)', () => {
     expect(evening.isOnSameCalendarDay(laterEvening)).toBe(true);
     expect(laterEvening.isOnSameCalendarDay(afterMidnight)).toBe(false);
   });
+  it('FR-29: liefert das Ende, bei einer offenen Zeitspanne den aktuellen Zeitpunkt', () => {
+    const now = new Date('2026-12-08T10:30:40Z');
+    expect(range('2026-12-08T09:00Z', '2026-12-08T10:00Z').endAt(now).toISOString()).toBe('2026-12-08T10:00:00.000Z');
+    expect(range('2026-12-08T10:00Z').endAt(now).toISOString()).toBe('2026-12-08T10:30:00.000Z');
+    expect(() => range('2026-12-08T10:00Z').endAt()).toThrow(TypeError);
+  });
 });
 
 describe('TimeRange.minutesWithin (#75)', () => {

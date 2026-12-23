@@ -20,8 +20,9 @@ const INTERNAL_ERROR_MESSAGE = 'Ein unerwarteter Fehler ist aufgetreten. Bitte s
 /**
  * Express-Middleware, die Fehler in eine JSON-Antwort übersetzt.
  *
- * Antwortformat: `{ "error": { "message": "...", "field": "..." } }`.
+ * Antwortformat: `{ "error": { "message": "...", "field": "...", "details": { ... } } }`.
  * `field` fehlt, wenn der Fehler kein Eingabefeld betrifft.
+ * `details` gibt es nur bei Fehlern mit Zusatzangaben, zum Beispiel einem Korrekturvorschlag (US-20).
  * Unerwartete Fehler werden geloggt. Die Antwort enthält keine technischen Details (NFR-03).
  *
  * @param {{ logger: { error: Function } }} dependencies
@@ -42,7 +43,7 @@ export function createErrorHandler({ logger }) {
       return;
     }
 
-    res.status(status).json({ error: { message: error.message, field: error.field } });
+    res.status(status).json({ error: { message: error.message, field: error.field, details: error.details } });
   };
 }
 

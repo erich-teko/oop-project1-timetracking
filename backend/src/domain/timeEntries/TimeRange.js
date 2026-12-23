@@ -25,6 +25,13 @@ export class TimeRange {
   get end() { return this.isOpen() ? null : new Date(this.#endMs); }
   isOpen() { return this.#endMs === null; }
 
+  /**
+   * Ende der Zeitspanne. Eine offene Zeitspanne endet "jetzt" (FR-29).
+   * @param {Date} [now] aktuelle Zeit, Pflicht bei einer offenen Zeitspanne
+   * @returns {Date}
+   */
+  endAt(now) { return new Date(this.#effectiveEnd(now)); }
+
   durationMinutes(now) {
     return Math.max(0, (this.#effectiveEnd(now) - this.#startMs) / MS_PER_MINUTE);
   }

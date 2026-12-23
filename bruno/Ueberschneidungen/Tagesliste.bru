@@ -1,0 +1,23 @@
+meta {
+  name: US-23 Tagesliste des Testtags
+  type: http
+  seq: 24
+}
+
+get {
+  url: {{baseUrl}}/api/time-entries/day?date={{overlapDay}}
+  body: none
+  auth: none
+}
+
+params:query {
+  date: {{overlapDay}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Zeigt nach jedem Fall das Ergebnis. Die Fälle rufen ihn auch selbst auf.
+}

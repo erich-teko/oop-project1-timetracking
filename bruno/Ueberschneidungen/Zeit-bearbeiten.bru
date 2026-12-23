@@ -1,0 +1,27 @@
+meta {
+  name: AK-17.1 Ende ändern
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{baseUrl}}/api/time-entries/{{entryId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "projectId": {{demoProjectId}},
+    "description": "Bearbeitete Zeit",
+    "startDate": "{{overlapDay}}",
+    "startTime": "13:00",
+    "endDate": "{{overlapDay}}",
+    "endTime": "15:30"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.entry.endTime: eq 15:30
+}

@@ -23,6 +23,9 @@ import { createCustomerRouter } from './api/routes/customerRouter.js';
 import { DayListService } from './services/DayListService.js';
 import { OpenEntryReminderService } from './services/OpenEntryReminderService.js';
 import { createTimeEntryRouter } from './api/routes/timeEntryRouter.js';
+import { TimeEntryCorrectionService } from './services/TimeEntryCorrectionService.js';
+import { TimeEntryService } from './services/TimeEntryService.js';
+import { createTimeEntryEditRouter } from './api/routes/timeEntryEditRouter.js';
 
 /** Name des Backends auf der Infoseite. */
 const APP_NAME = 'Auftragszeiterfassung für Freelancer – Backend';
@@ -37,6 +40,7 @@ const ENDPOINTS = {
   me: '/api/auth/me',
   customers: '/api/customers',
   projects: '/api/projects',
+  timeEntries: '/api/time-entries',
   dayList: '/api/time-entries/day',
   openReminder: '/api/time-entries/open-reminder',
 };
@@ -100,6 +104,11 @@ export function createApp({
     timeEntryRepository: repositories.timeEntries,
     clock,
   });
+  const timeEntryService = new TimeEntryService({
+    timeEntryRepository: repositories.timeEntries,
+    projectRepository: repositories.projects,
+    correctionService: new TimeEntryCorrectionService({ timeEntryRepository: repositories.timeEntries, clock }),
+  });
 
   const app = express();
   app.disable('x-powered-by');
@@ -112,7 +121,12 @@ export function createApp({
   app.use('/api/health', createHealthRouter({ clock, database: repositories }));
   app.use('/api/auth', createAuthRouter({ registrationService, loginService, tokenService, authenticate }));
   app.use('/api/customers', authenticate, createCustomerRouter({ customerService }));
-  app.use('/api/time-entries', authenticate, createTimeEntryRouter({ dayListService, openEntryReminderService }));
+  app.use(
+    '/api/time-entries',
+    authenticate,
+    createTimeEntryRouter({ dayListService, openEntryReminderService }),
+    createTimeEntryEditRouter({ timeEntryService }),
+  );
   app.use('/api', createInfoRouter({ name: APP_NAME, version: packageJson.version, endpoints: ENDPOINTS }));
 
   // Geschützte Router immer mit authenticate einhängen (US-04, NFR-06), wie oben /api/customers.

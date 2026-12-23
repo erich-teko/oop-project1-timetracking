@@ -81,6 +81,58 @@ export class InMemoryTimeEntryRepository {
     });
   }
 
+  /**
+   * Speichert eine bearbeitete Zeit mit allen Korrekturen ganz oder gar nicht (FR-33, AK-21.3).
+   * Gleicher Vertrag wie PrismaTimeEntryRepository.applyChanges.
+   * Alle Änderungen gehen zuerst auf eine Kopie. Erst wenn alle gelingen, gilt die Kopie.
+   *
+   * @param {number} userId
+   * @param {(state: { entries: TimeEntry[], closedProjectIds: number[] }) =>
+   *   import('../../domain/overlaps/EntryChangeSet.js').EntryChangeSet} plan
+   * @returns {Promise<TimeEntry>} die gespeicherte bearbeitete Zeit, mit ID
+   */
+  async applyChanges(userId, plan) {
+    return this.#serialize(async () => {
+      const entries = await this.list(userId);
+      const changes = plan({ entries, closedProjectIds: await this.#closedProjectIds(userId, entries) });
+      const draft = new Map(this.#rows);
+      let nextId = this.#nextId;
+      const write = async (entry) => {
+        await this.#requireWritable(draft, userId, entry);
+        const id = entry.id ?? nextId++;
+        draft.set(id, copy(entry, id));
+        return copy(entry, id);
+      };
+      for (const entry of changes.removed) {
+        await this.#requireWritable(draft, userId, entry);
+        draft.delete(entry.id);
+      }
+      for (const entry of [...changes.updated, ...changes.added]) await write(entry);
+      const saved = await write(changes.edited);
+      this.#rows = draft;
+      this.#nextId = nextId;
+      return saved;
+    });
+  }
+
+  async #closedProjectIds(userId, entries) {
+    const projectIds = [...new Set(entries.map((entry) => entry.projectId))];
+    const projects = await Promise.all(projectIds.map((id) => this.#findProject(userId, id)));
+    return projects.filter((project) => project?.isClosed())
+      .map((project) => project.id).sort((a, b) => a - b);
+  }
+
+  /** Eigener Eintrag (NFR-06), bei einer Änderung noch vorhanden, alle Projekte aktiv (FR-16). */
+  async #requireWritable(rows, userId, entry) {
+    if (entry.userId !== userId) throw new NotFoundError('Zeiteintrag nicht gefunden.');
+    if (entry.id !== null) {
+      const current = rows.get(entry.id);
+      if (current?.userId !== userId) throw new NotFoundError('Zeiteintrag nicht gefunden.');
+      await this.#requireActiveProject(userId, current.projectId);
+    }
+    await this.#requireActiveProject(userId, entry.projectId);
+  }
+
   async remove(userId, id) {
     return this.#serialize(async () => {
       const current = this.#rows.get(id);

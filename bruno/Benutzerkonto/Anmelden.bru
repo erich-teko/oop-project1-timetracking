@@ -13,16 +13,16 @@ post {
 body:json {
   {
     "username": "{{username}}",
-    "password": "kaffeetasseblau"
+    "password": "{{pw}}"
   }
-}
-
-script:post-response {
-  bru.setEnvVar("userId", res.body.id);
 }
 
 assert {
   res.status: eq 200
+}
+
+script:post-response {
+  bru.setEnvVar("userId", String(res.body.id));
 }
 
 tests {

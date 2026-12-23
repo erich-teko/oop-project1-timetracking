@@ -1,0 +1,26 @@
+meta {
+  name: US-17 Unbekannte Zeit bearbeiten
+  type: http
+  seq: 6
+}
+
+put {
+  url: {{baseUrl}}/api/time-entries/999999999
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "projectId": {{demoProjectId}},
+    "description": "Bearbeitete Zeit",
+    "startDate": "{{overlapDay}}",
+    "startTime": "13:00",
+    "endDate": "{{overlapDay}}",
+    "endTime": "15:30"
+  }
+}
+
+assert {
+  res.status: eq 404
+}

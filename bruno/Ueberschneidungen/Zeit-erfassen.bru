@@ -1,0 +1,46 @@
+meta {
+  name: AK-16.1 Zeit erfassen
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/time-entries
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "projectId": {{demoProjectId}},
+    "description": "Bearbeitete Zeit",
+    "startDate": "{{overlapDay}}",
+    "startTime": "13:00",
+    "endDate": "{{overlapDay}}",
+    "endTime": "15:15"
+  }
+}
+
+script:pre-request {
+  // Leert den Testtag und legt die anderen Einträge an.
+  const list = await bru.runRequest("Ueberschneidungen/Tagesliste");
+  for (const entry of list.data.entries) {
+    bru.setEnvVar("entryId", String(entry.id));
+    await bru.runRequest("Ueberschneidungen/Zeit-loeschen");
+  }
+}
+
+script:post-response {
+  bru.setEnvVar("entryId", String(res.body.entry.id));
+}
+
+assert {
+  res.status: eq 201
+}
+
+tests {
+  test("speichert ohne Rückfrage (AK-20.5)", function () {
+    expect(res.getBody().corrections).to.deep.equal([]);
+    expect(res.getBody().entry.endTime).to.equal("15:15");
+  });
+}

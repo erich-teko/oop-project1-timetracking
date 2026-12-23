@@ -50,6 +50,29 @@ export class TimeEntry {
 
   isOpen() { return this.#range.isOpen(); }
 
+  /**
+   * Derselbe Eintrag mit einer anderen Zeitspanne, zum Beispiel gekürzt (Fall A und C).
+   * Der Eintrag selbst bleibt unverändert.
+   * @param {TimeRange} range
+   * @returns {TimeEntry}
+   */
+  copyWithRange(range) {
+    return new TimeEntry({ ...this.#fields(), id: this.#id, range });
+  }
+
+  /**
+   * Ein neuer Eintrag mit demselben Projekt und derselben Beschreibung (Fall D).
+   * @param {TimeRange} range
+   * @returns {TimeEntry} ohne ID, bis das Repository ihn speichert
+   */
+  newEntryWithRange(range) {
+    return new TimeEntry({ ...this.#fields(), range });
+  }
+
+  #fields() {
+    return { userId: this.#userId, projectId: this.#projectId, description: this.#description };
+  }
+
   isEmpty(now) { return this.#range.durationMinutes(now) === 0; }
 
   /**
@@ -64,6 +87,17 @@ export class TimeEntry {
       return false;
     }
     return this.#range.start < now && !isSameCalendarDay(this.#range.start, now);
+  }
+
+  /**
+   * A-20: Eine laufende Zeit hat schon begonnen. Ein Eintrag mit Ende darf in der Zukunft liegen.
+   * @param {Date} now aktuelle Zeit
+   * @throws {ValidationError} wenn der Beginn einer laufenden Zeit in der Zukunft liegt
+   */
+  assertOpenEntryHasStarted(now) {
+    if (this.isOpen() && this.#range.start > now) {
+      throw new ValidationError('Der Beginn einer laufenden Zeit darf nicht in der Zukunft liegen.', { field: 'start' });
+    }
   }
 
   stop(now) {

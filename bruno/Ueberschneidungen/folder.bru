@@ -1,0 +1,21 @@
+meta {
+  name: Ueberschneidungen
+  seq: 6
+}
+
+docs {
+  Zeiten erfassen, bearbeiten und löschen (US-16 bis US-18) und Überschneidungen auflösen (US-20, US-21).
+  Der Ordner läuft auch allein. Er braucht die Demo-Daten aus `npm run db:setup`.
+
+  "Demo-Projekt suchen" meldet den Demo-Benutzer über den Ordner Benutzerkonto an. Einzeln darum immer zuerst senden.
+  Der Ordner arbeitet nur am 02.03.2020. An diesem Tag löscht er alle Zeiten.
+  Die bearbeitete Zeit ist immer 09:00–10:00, wie in L2.
+
+  Pro Fall gibt es zwei Einträge: "Vorschlag" bereitet den Tag vor und zeigt die Korrektur (409).
+  "Übernehmen" bestätigt sie. Danach zeigt "Tagesliste" das Ergebnis.
+  Vor "Übernehmen" immer zuerst "Vorschlag" senden.
+
+  AK-20.8 und AK-20.10 brauchen eine laufende Zeit. Dafür fehlt noch der Endpunkt aus #61.
+  US-22 braucht ein abgeschlossenes Projekt. Der Ordner schliesst das Demo-Projekt nicht ab, weil sich das nicht rückgängig machen lässt.
+  Die Integrationstests im Backend decken diese Fälle ab.
+}
