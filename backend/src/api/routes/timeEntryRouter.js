@@ -1,8 +1,6 @@
 import { Router } from 'express';
-import { ValidationError } from '../../domain/errors/ValidationError.js';
 import { calendarDateKey, formatLocalTime } from '../../domain/timeEntries/timeEntryCalendar.js';
-
-const INVALID_DATE_MESSAGE = 'Bitte ein gültiges Datum angeben.';
+import { dateFrom } from '../dateQuery.js';
 
 /**
  * Endpunkte zum Ansehen der eigenen Zeiten (US-19, US-23).
@@ -36,21 +34,6 @@ export function createTimeEntryRouter({ dayListService, openEntryReminderService
   });
 
   return router;
-}
-
-/**
- * @returns {string | undefined} der Wert von ?date= oder undefined, wenn er fehlt
- * @throws {ValidationError} wenn date mehrfach vorkommt (NFR-02)
- */
-function dateFrom(req) {
-  const { date } = req.query;
-  if (date === undefined) {
-    return undefined;
-  }
-  if (typeof date !== 'string') {
-    throw new ValidationError(INVALID_DATE_MESSAGE, { field: 'date' });
-  }
-  return date;
 }
 
 /**
