@@ -22,6 +22,7 @@ Jeder Endpunkt hat mindestens einen Eintrag mit Tests für Status und Antwort.
 | `Zeiten` | Tagesliste und Hinweis auf eine offene Zeit (US-19, US-23), mit eigenem Konto |
 | `Projekte` | Projekte verwalten und FR-10-Kundensperre prüfen (US-10 bis US-12), mit eigenem Konto und Kunden; Projektauswahl über `GET /api/customers` |
 | `Ueberschneidungen` | Zeiten erfassen, bearbeiten, löschen (US-16 bis US-18) und die Fälle A bis D auflösen (US-20, US-21), mit dem Demo-Benutzer |
+| `Auswertungen` | Wochenauswertung (US-24), mit dem Demo-Benutzer |
 | `environments` | Umgebung `local` mit allen Variablen |
 
 Neue Pakete legen pro Fachbereich einen eigenen Ordner an, zum Beispiel `Kunden` oder `Projekte`.  
@@ -90,6 +91,7 @@ Der Ordner `Kunden` macht es gleich mit `customerUsername`. Seine Liste beginnt 
 Die IDs der erfassten Kunden merkt er sich in `companyCustomerId` und `privateCustomerId`.  
 Der Ordner `Zeiten` läuft auch allein. Er meldet zuerst ab und legt dann mit `Benutzerkonto/Registrieren` ein neues Konto ohne Zeiten an.  
 Der Ordner `Ueberschneidungen` läuft auch allein. Er meldet den Demo-Benutzer mit `Benutzerkonto/Anmelden` an. Er braucht die Demo-Daten aus `npm run db:setup` und löscht alle Zeiten des Demo-Benutzers am 02.03.2020.
+Der Ordner `Auswertungen` läuft auch allein. Er meldet zuerst ab und danach den Demo-Benutzer mit `Benutzerkonto/Anmelden` an. Er liest nur.
 
 Im Frontend darf das Token nie im localStorage liegen, sonst verliert das HttpOnly-Cookie seinen Schutz.
 

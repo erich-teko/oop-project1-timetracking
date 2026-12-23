@@ -1,0 +1,26 @@
+meta {
+  name: NFR-02 Woche mit Datum, das es nicht gibt
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/reports/week?date=2026-02-30
+  body: none
+  auth: none
+}
+
+params:query {
+  date: 2026-02-30
+}
+
+assert {
+  res.status: eq 400
+  res.body.error.field: eq date
+}
+
+tests {
+  test("meldet ein ungültiges Datum (NFR-03)", function () {
+    expect(res.getBody().error.message).to.equal("Bitte ein gültiges Datum angeben.");
+  });
+}

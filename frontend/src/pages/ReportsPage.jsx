@@ -1,11 +1,11 @@
+import WeekReportSection from "@/components/WeekReportSection";
+
+/** Seite "Auswertungen". Jede Auswertung ist ein eigener Bereich (US-24). */
 function ReportsPage() {
   return (
     <section>
-      <h2 className="text-2xl font-semibold">Auswertungen</h2>
-
-      <p className="mt-2 text-muted-foreground">
-        Hier werden später die Auswertungen angezeigt.
-      </p>
+      <h2 className="mb-6 text-2xl font-semibold">Auswertungen</h2>
+      <WeekReportSection />
     </section>
   );
 }

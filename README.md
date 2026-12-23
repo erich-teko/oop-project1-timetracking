@@ -35,7 +35,8 @@ Der Befehl lässt sich jederzeit wiederholen, zum Beispiel nach einem `git pull`
 Danach gibt es den Demo-Benutzer `demo` mit dem Passwort aus `DEMO_USER_PASSWORD` in `backend/.env`.  
 Mit ihm kann man sich direkt anmelden. Eigene Konten legt man über die Registrierung an.  
 Der Demo-Benutzer hat zwei Kunden mit je einem Projekt und Zeiten am 23.11.2026 und 01.12.2026.  
-Unter "Zeiten" zum 23.11.2026 zurückblättern, um die Tagesliste mit einem Eintrag über Mitternacht zu sehen.
+Unter "Zeiten" zum 23.11.2026 zurückblättern, um die Tagesliste mit einem Eintrag über Mitternacht zu sehen.  
+Unter "Auswertungen" zeigt die Woche vom 23.11.2026 dieselben Zeiten pro Tag und pro Projekt.
 
 Das Backend läuft danach auf <http://localhost:3000>.  
 Diese Adresse leitet auf die Infoseite <http://localhost:3000/api> weiter.  
