@@ -6,16 +6,18 @@ import ProjectList from "@/components/ProjectList";
 import ErrorBanner from "@/components/ErrorBanner";
 import { closeProject, createProject, updateProject } from "@/api/projectApi.js";
 import { useProjects } from "@/hooks/useProjects.js";
+import { useRunningEntry } from "@/hooks/useRunningEntry";
 import { GENERAL_ERROR, formErrorsFrom } from "@/lib/formErrors.js";
 
 /**
  * Projektseite (US-10 bis US-12).
  *
  * Zeigt die Projektliste oder das Formular zum Erfassen beziehungsweise Bearbeiten.
- * Nach jeder Änderung lädt sie die Liste neu.
+ * Nach jeder Änderung lädt sie die Liste neu, nach dem Speichern auch die Stoppuhr mit dem Projektnamen.
  */
 function ProjectsPage() {
   const { projects, customers, isLoading, error: loadError, reload } = useProjects();
+  const { reload: reloadRunning } = useRunningEntry();
   const [form, setForm] = useState(null);
   const [closeError, setCloseError] = useState(null);
   const [isClosing, setIsClosing] = useState(false);
@@ -36,7 +38,7 @@ function ProjectsPage() {
 
   async function handleSaved() {
     setForm(null);
-    await reload();
+    await Promise.all([reload(), reloadRunning()]);
   }
 
   async function handleClose(project) {
