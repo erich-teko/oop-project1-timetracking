@@ -88,8 +88,8 @@ describe('Zeiten-API (#75)', () => {
     it('FR-01 / NFR-06: ein anderer Benutzer sieht weder Einträge noch Hinweis', async () => {
       clock.setTo(at('2026-11-23T10:00'));
       const website = await addProject(userId, 'Website', { type: 'company', companyName: 'Muster AG' });
-      await addEntry(website, 'Analyse', '2026-11-23T08:00', '2026-11-23T09:30');
       await addEntry(website, 'Vergessen', '2026-11-22T17:00');
+      await addEntry(website, 'Analyse', '2026-11-23T08:00', '2026-11-23T09:30');
       const other = await register('ben.beispiel');
 
       const day = await (await get('/day?date=2026-11-23', other.cookie)).json();

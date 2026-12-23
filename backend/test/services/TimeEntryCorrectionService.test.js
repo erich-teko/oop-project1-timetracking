@@ -140,8 +140,8 @@ describe('TimeEntryCorrectionService (#62)', () => {
   });
 
   it('FR-22: lehnt ab, wenn neben der bearbeiteten laufenden Zeit ein Eintrag später beginnt', async () => {
-    await store('09:30', '11:00');
     const running = await store('09:45');
+    await store('09:30', '11:00');
     clock.setTo(at('10:00'));
 
     const error = await rejectionOf(service.save(USER_ID, running.copyWithRange(range('09:00'))));

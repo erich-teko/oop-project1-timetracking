@@ -67,7 +67,9 @@ export class PrismaTimeEntryRepository {
    */
 
   /**
+   * Speichert einen neuen Eintrag. Eine offene Zeit beendet dabei die laufende (US-14, FR-20).
    * @param {TimeEntry} entry
+   * @throws {import('../../../domain/errors/BusinessRuleError.js').BusinessRuleError} bei FR-16, FR-21 oder A-24
    * @returns {Promise<{ entry: TimeEntry, previousEntry: FinishedEntry | null }>}
    */
   async add(entry) {
@@ -76,6 +78,7 @@ export class PrismaTimeEntryRepository {
       await requireActiveProject(db, entry.userId, entry.projectId, this.#projectMapper);
       let previousEntry = null;
       if (entry.isOpen()) {
+        entry.assertStartsAfterAll(await this.#listEndingAfter(db, entry.userId, entry.range.start));
         previousEntry = await this.#finishOpenEntry(db, entry.userId, (current) => current.stopForNewEntry(entry));
       }
       const row = await db.timeEntry.create({ data });
@@ -98,6 +101,14 @@ export class PrismaTimeEntryRepository {
     return this.#prisma.$transaction(
       (db) => this.#finishOpenEntry(db, userId, (current) => current.stopOrDiscard(now)),
     );
+  }
+
+  /** Lädt nur die Einträge, die für A-24 zählen. Die Regel selbst prüft TimeEntry. */
+  async #listEndingAfter(db, userId, moment) {
+    const rows = await db.timeEntry.findMany({
+      where: { userId, end: { gt: moment } }, orderBy: [{ start: 'asc' }, { id: 'asc' }],
+    });
+    return rows.map((row) => this.#mapper.toDomain(row));
   }
 
   /** @param {(current: TimeEntry) => boolean} finish beendet den Eintrag, false heisst verwerfen */
