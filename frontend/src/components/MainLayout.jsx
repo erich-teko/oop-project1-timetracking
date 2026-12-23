@@ -4,9 +4,11 @@ import { Button } from "@/components/ui/button";
 import ApiStatus from "@/components/ApiStatus";
 import ErrorBanner from "@/components/ErrorBanner";
 import OpenEntryReminder from "@/components/OpenEntryReminder";
+import Stopwatch from "@/components/Stopwatch";
 import ThemeToggle from "@/components/ThemeToggle";
 import { getDayList } from "@/api/timeEntryApi";
 import { useOpenEntryReminder } from "@/hooks/useOpenEntryReminder";
+import { useStopwatch } from "@/hooks/useStopwatch";
 import { findOpenEntry } from "@/lib/findOpenEntry";
 import { GENERAL_ERROR, formErrorsFrom } from "@/lib/formErrors";
 import CustomersPage from "@/pages/CustomersPage";
@@ -34,6 +36,7 @@ function MainLayout({ onLogout }) {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   // Ein Fehler beim Laden des Hinweises blendet ihn nur aus. Die Seite bleibt nutzbar.
   const { reminder, reload: reloadReminder } = useOpenEntryReminder();
+  const stopwatch = useStopwatch();
   const [reminderError, setReminderError] = useState(null);
   // Eintrag, mit dem die Seite "Zeiten" beginnt (AK-19.2). Jeder Klick auf den Hinweis zählt openCount hoch.
   // Als key der Seite öffnet das den Eintrag auch, wenn "Zeiten" schon angezeigt wird.
@@ -101,6 +104,15 @@ function MainLayout({ onLogout }) {
       {/* US-19: auf jeder Seite sichtbar. */}
       <ErrorBanner message={reminderError} onClose={() => setReminderError(null)} />
       <OpenEntryReminder reminder={reminder} onEdit={handleEditOpenEntry} />
+
+      {/* US-14, US-15: auf jeder Seite sichtbar, damit es ab der Startseite wenige Klicks braucht (NFR-07). */}
+      <Stopwatch
+        running={stopwatch.running}
+        projects={stopwatch.projects}
+        loadError={stopwatch.loadError}
+        onStart={stopwatch.start}
+        onStop={stopwatch.stop}
+      />
 
       <nav className="mb-8 flex flex-wrap gap-3">
         {pages.map((page) => (

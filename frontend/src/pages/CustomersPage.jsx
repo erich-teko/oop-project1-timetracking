@@ -6,6 +6,7 @@ import CustomerList from "@/components/CustomerList";
 import ErrorBanner from "@/components/ErrorBanner";
 import { createCustomer, deleteCustomer, updateCustomer } from "@/api/customerApi";
 import { useCustomers } from "@/hooks/useCustomers";
+import { useProjects } from "@/hooks/useProjects";
 import { GENERAL_ERROR, formErrorsFrom } from "@/lib/formErrors";
 import { removeItem } from "@/lib/removeItem";
 
@@ -13,10 +14,12 @@ import { removeItem } from "@/lib/removeItem";
  * Seite "Kunden" (US-05 bis US-09).
  *
  * Zeigt die Kundenliste oder das Formular zum Erfassen bzw. Bearbeiten.
- * Nach jeder Änderung lädt sie die Liste neu.
+ * Nach jeder Änderung lädt sie die Liste neu, nach dem Speichern auch die Projekte.
+ * Die Stoppuhr zeigt sie auf jeder Seite mit dem Namen des Kunden.
  */
 function CustomersPage() {
   const { customers, isLoading, error: loadError, reload } = useCustomers();
+  const { reload: reloadProjects } = useProjects();
   // null: Liste. { customer: undefined }: Kunde erfassen. { customer }: diesen Kunden bearbeiten.
   const [form, setForm] = useState(null);
   const [deleteError, setDeleteError] = useState(null);
@@ -38,7 +41,7 @@ function CustomersPage() {
 
   async function handleSaved() {
     setForm(null);
-    await reload();
+    await Promise.all([reload(), reloadProjects()]);
   }
 
   async function handleDelete(customer) {

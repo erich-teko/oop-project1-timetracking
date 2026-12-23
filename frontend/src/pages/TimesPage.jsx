@@ -9,6 +9,7 @@ import { createTimeEntry, deleteTimeEntry, updateTimeEntry } from "@/api/timeEnt
 import { useDayList } from "@/hooks/useDayList";
 import { useOpenEntryReminder } from "@/hooks/useOpenEntryReminder";
 import { useProjects } from "@/hooks/useProjects";
+import { useRunningEntry } from "@/hooks/useRunningEntry";
 import { GENERAL_ERROR, formErrorsFrom } from "@/lib/formErrors";
 import { removeItem } from "@/lib/removeItem";
 import { projectOptions } from "@/lib/timeEntryFormRules";
@@ -20,7 +21,7 @@ import { projectOptions } from "@/lib/timeEntryFormRules";
  * Sie beginnt mit dem heutigen Tag. Welcher Tag das ist, bestimmt das Backend (FR-26).
  * Oben lässt sich blättern, ein Tag im Kalender wählen oder zu heute springen (AK-23.5).
  * Die Nachbartage liefert das Backend mit. Das Frontend rechnet nicht mit Daten.
- * Nach jeder Änderung lädt sie die Tagesliste und den Hinweis auf eine offene Zeit neu (AK-19.3).
+ * Nach jeder Änderung lädt sie die Tagesliste, den Hinweis auf eine offene Zeit (AK-19.3) und die Stoppuhr neu.
  *
  * @param {{
  *   initialForm?: { entry: import("@/api/timeEntryApi").DayListEntry, date: string },
@@ -38,6 +39,7 @@ function TimesPage({ initialForm }) {
   // Heute laut Backend, für den Knopf "Heute" und die Markierung im Kalender.
   const { dayList: todayList } = useDayList();
   const { reload: reloadReminder } = useOpenEntryReminder();
+  const { reload: reloadRunning } = useRunningEntry();
 
   function openForm(entry) {
     setDeleteError(null);
@@ -54,7 +56,7 @@ function TimesPage({ initialForm }) {
   }
 
   function reloadAll() {
-    return Promise.all([reload(), reloadReminder()]);
+    return Promise.all([reload(), reloadReminder(), reloadRunning()]);
   }
 
   /** Zeigt nach dem Speichern den Tag des Beginns. Dort steht der Eintrag (AK-16.1). */
