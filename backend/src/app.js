@@ -23,6 +23,8 @@ import { createCustomerRouter } from './api/routes/customerRouter.js';
 import { DayListService } from './services/DayListService.js';
 import { OpenEntryReminderService } from './services/OpenEntryReminderService.js';
 import { createTimeEntryRouter } from './api/routes/timeEntryRouter.js';
+import { StopwatchService } from './services/StopwatchService.js';
+import { createStopwatchRouter } from './api/routes/stopwatchRouter.js';
 import { TimeEntryCorrectionService } from './services/TimeEntryCorrectionService.js';
 import { TimeEntryService } from './services/TimeEntryService.js';
 import { createTimeEntryEditRouter } from './api/routes/timeEntryEditRouter.js';
@@ -43,6 +45,9 @@ const ENDPOINTS = {
   timeEntries: '/api/time-entries',
   dayList: '/api/time-entries/day',
   openReminder: '/api/time-entries/open-reminder',
+  runningEntry: '/api/time-entries/running',
+  startEntry: '/api/time-entries/start',
+  stopEntry: '/api/time-entries/stop',
 };
 
 /**
@@ -104,6 +109,11 @@ export function createApp({
     timeEntryRepository: repositories.timeEntries,
     clock,
   });
+  const stopwatchService = new StopwatchService({
+    timeEntryRepository: repositories.timeEntries,
+    projectRepository: repositories.projects,
+    clock,
+  });
   const timeEntryService = new TimeEntryService({
     timeEntryRepository: repositories.timeEntries,
     projectRepository: repositories.projects,
@@ -125,6 +135,7 @@ export function createApp({
     '/api/time-entries',
     authenticate,
     createTimeEntryRouter({ dayListService, openEntryReminderService }),
+    createStopwatchRouter({ stopwatchService }),
     createTimeEntryEditRouter({ timeEntryService }),
   );
   app.use('/api', createInfoRouter({ name: APP_NAME, version: packageJson.version, endpoints: ENDPOINTS }));
