@@ -270,6 +270,21 @@ describe('Zeiten-API: erfassen, bearbeiten, löschen (#62, #63)', () => {
       expect(body.error.details.corrections[0].description).toBe('09:30–läuft wird gelöscht');
     });
 
+    it('AK-20.8 / FR-29: schlägt auch bei einer Zeit aus dieser Minute vor, sie zu löschen', async () => {
+      clock.setTo(`${DAY}T10:00:00+01:00`);
+      await startAt('10:00');
+      const proposed = await send('POST', '', values('09:00', '12:00'));
+      expect(proposed.status).toBe(409);
+      expect(proposed.body.error.details.corrections[0].description).toBe('10:00–läuft wird gelöscht');
+      expect(await dayTimes()).toEqual(['10:00–läuft']);
+
+      const { fingerprint } = proposed.body.error.details;
+      clock.setTo(`${DAY}T10:01:00+01:00`);
+      const saved = await send('POST', '', values('09:00', '12:00', { confirmedFingerprint: fingerprint }));
+      expect(saved.status).toBe(201);
+      expect(await dayTimes()).toEqual(['09:00–12:00']);
+    });
+
     it('AK-20.10: lehnt ab ohne Korrekturvorschlag, wenn eine Zeit seit 08:00 läuft', async () => {
       await startAt('08:00');
       const { status, body } = await send('POST', '', values('09:00', '10:00'));

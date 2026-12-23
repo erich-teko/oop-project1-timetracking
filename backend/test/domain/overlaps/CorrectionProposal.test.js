@@ -134,6 +134,17 @@ describe('CorrectionProposal (#62)', () => {
     expect(propose([entry('09:15', '09:30')], { editedEntry: running, now: '09:30' }).isEmpty()).toBe(true);
   });
 
+  it.each(['10:00', '10:01'])('AK-20.8 / FR-29: löscht um %s eine laufende Zeit seit 10:00, wenn ich 09:00–12:00 speichere', (now) => {
+    const editedEntry = entry('09:00', '12:00', { id: null });
+    const proposal = propose([entry('10:00')], { editedEntry, now });
+    expect(proposal.descriptions()).toEqual(['10:00–läuft wird gelöscht']);
+  });
+
+  it('FR-28 / FR-29: 09:00–10:00 berührt eine laufende Zeit, die um 10:00 beginnt', () => {
+    const editedEntry = entry('09:00', '10:00', { id: null });
+    expect(propose([entry('10:00')], { editedEntry, now: '10:00' }).isEmpty()).toBe(true);
+  });
+
   it.each(['09:59', '10:00'])('A-21 / FR-22: lehnt eine laufende Zeit ab %s um 10:00 neben 08:00–12:00 ab', (from) => {
     const running = entry(from, null, { id: null });
     const error = captureError(() => propose([entry('08:00', '12:00')], { editedEntry: running, now: '10:00' }));

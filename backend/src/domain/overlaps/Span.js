@@ -1,6 +1,10 @@
+/** So lange zählt ein offener Eintrag mindestens (FR-29): eine Minute. */
+const MIN_DURATION_MS = 60_000;
+
 /**
  * Zeitspanne für die Prüfung auf Überschneidungen.
  * Anders als TimeRange hat sie immer ein Ende: Ein offener Eintrag läuft bis "jetzt" (FR-29).
+ * Beginnt er erst in dieser Minute, zählt er als eine Minute lang. So hat jede Spanne eine Dauer.
  * Unveränderlich.
  */
 export class Span {
@@ -23,7 +27,8 @@ export class Span {
    * @returns {Span}
    */
   static of(range, now) {
-    return new Span(range.start, range.endAt(now));
+    const earliestEndMs = range.start.getTime() + MIN_DURATION_MS;
+    return new Span(range.start, new Date(Math.max(range.endAt(now).getTime(), earliestEndMs)));
   }
 
   get start() { return new Date(this.#startMs); }
@@ -31,12 +36,11 @@ export class Span {
 
   /**
    * FR-27: Der Beginn des einen liegt vor dem Ende des anderen und umgekehrt.
-   * FR-28: Berühren ist keine Überschneidung. Eine Spanne ohne Dauer überschneidet nichts.
+   * FR-28: Berühren ist keine Überschneidung.
    * @param {Span} other
    */
   overlaps(other) {
-    return this.#startMs < other.#endMs && other.#startMs < this.#endMs
-      && this.#startMs < this.#endMs && other.#startMs < other.#endMs;
+    return this.#startMs < other.#endMs && other.#startMs < this.#endMs;
   }
 
   /** @param {Span} other */

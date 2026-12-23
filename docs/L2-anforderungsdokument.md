@@ -246,7 +246,7 @@ Der Entscheid ist eine Annahme (A-02). Das Team bestätigt ihn im Review oder w�
 |---|---|
 | **FR-27** | Zwei Zeiteinträge überschneiden sich, wenn der Beginn des einen vor dem Ende des anderen liegt und umgekehrt. |
 | **FR-28** | Berühren ist keine Überschneidung. Beispiel: Ende 10:00 und Beginn 10:00 sind erlaubt. |
-| **FR-29** | Ein offener Zeiteintrag gilt bei der Prüfung als bis "jetzt" laufend. |
+| **FR-29** | Ein offener Zeiteintrag gilt bei der Prüfung als bis "jetzt" laufend. Beginnt er in der aktuellen Minute, zählt er bei der Prüfung als eine Minute lang. |
 | **FR-30** | Geprüft wird gegen alle Zeiteinträge des Benutzers über alle Projekte. |
 | **FR-31** | Ausgangspunkt ist immer die bearbeitete Zeit. Sie bleibt unverändert. Angepasst werden nur die anderen Einträge. |
 | **FR-32** | Das System korrigiert nur nach Rückfrage. Der Benutzer bestätigt alle Korrekturen gemeinsam oder bricht ab. |
