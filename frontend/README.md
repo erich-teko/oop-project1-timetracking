@@ -115,6 +115,27 @@ Datum und Uhrzeit gehen als lokale Werte an die API (ADR-05).
 | `src/lib/saveOrPropose.js` | Trennt den Korrekturvorschlag von echten Fehlern |
 | `src/lib/findOpenEntry.js` | Sucht die offene Zeit zum Hinweis |
 
+## Auswertungen
+
+Die Seite "Auswertungen" zeigt die Summe pro Wochentag, die Wochensumme und die Summe pro Projekt (US-24).  
+Sie beginnt mit der aktuellen Woche. Die Pfeile wechseln zur Nachbarwoche. Ein Klick auf die Woche öffnet den Kalender, "Diese Woche" springt zurück (A-23).  
+Die Tage erscheinen als Balken, die Projekte als Ring mit Prozentzahlen und einer Liste daneben.  
+Alle Summen und Daten kommen fertig vom Backend (ADR-05, NFR-12). Das Frontend rechnet nur die Grösse der Balken und die Anteile im Ring.  
+Die Diagramme sind eigene Komponenten aus HTML und SVG, ohne Diagramm-Bibliothek.  
+Die Farben des Rings stehen in `src/index.css` als `--series-1` bis `--series-6`, je für helles und dunkles Theme.
+
+| Datei | Aufgabe |
+|---|---|
+| `src/pages/ReportsPage.jsx` | Seite: Titel und ein Bereich pro Auswertung |
+| `src/components/WeekReportSection.jsx` | Woche laden, Ladeanzeige und Fehler |
+| `src/components/WeekNavigation.jsx` | Woche wählen: Pfeile, Kalender und "Diese Woche" |
+| `src/components/WeekReport.jsx` | Anordnung der Diagramme, mit der Wochensumme |
+| `src/components/WeekdayBars.jsx` | Balken pro Wochentag |
+| `src/components/ProjectRing.jsx` | Ring und Liste pro Projekt |
+| `src/lib/projectRing.js` | Abschnitte, Farben und Anteile des Rings |
+| `src/hooks/useWeekReport.js` | Lädt die Woche mit SWR, mit eigenem Schlüssel je Benutzer und Woche (FR-01) |
+| `src/api/reportApi.js` | Anfragen an `/api/reports` |
+
 ## Helles und dunkles Theme
 
 Der Knopf mit Mond oder Sonne oben rechts wechselt das Theme. Er ist auch auf der Anmeldeseite sichtbar.  
@@ -153,6 +174,7 @@ npm test
 - Projekte erfassen, bearbeiten und abschliessen (US-10 bis US-12)
 - Tagesliste und Hinweis auf eine offene Zeit (US-19, US-23)
 - Zeiten erfassen, bearbeiten und löschen, mit Korrekturvorschlag bei Überschneidungen (US-16 bis US-18, US-20 bis US-22)
+- Wochenauswertung pro Tag und pro Projekt (US-24)
 - Fehler der API erscheinen beim betroffenen Feld oder allgemein über dem Formular
 - Vier React-Seiten mit Navigation, nur mit Anmeldung sichtbar
 - Zentraler API-Client
@@ -160,5 +182,4 @@ npm test
 - Automatische Anzeige "Online" oder "Offline" für die Verbindung zur API
 - SWR für die Sitzung, die Listen, den Hinweis auf eine offene Zeit und den Status der API
 
-Die Auswertungen zeigen noch einen Platzhalter.  
 API-Client, Formularprüfungen, Fehlerzuordnung und Seiten werden mit Vitest getestet.
