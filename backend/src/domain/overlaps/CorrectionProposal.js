@@ -118,7 +118,7 @@ function assertNotLaterThanOpenEntry(edited, candidates) {
 /**
  * FR-22 / A-21: Läuft die bearbeitete Zeit selbst, darf kein anderer Eintrag nach "jetzt" enden.
  * Ein solcher Eintrag würde auch nach den Korrekturen später beginnen, oder die laufende Zeit liefe in ihn hinein.
- * Das gilt auch, wenn sie erst in dieser Minute beginnt und darum noch nichts überschneidet (FR-19).
+ * Das gilt auch, wenn sie erst in dieser Minute beginnt.
  * Die Meldung nennt den frühesten dieser Einträge.
  */
 function assertNothingEndsLaterWhenOpen(edited, candidates, now) {
