@@ -115,6 +115,26 @@ Datum und Uhrzeit gehen als lokale Werte an die API (ADR-05).
 | `src/lib/saveOrPropose.js` | Trennt den Korrekturvorschlag von echten Fehlern |
 | `src/lib/findOpenEntry.js` | Sucht die offene Zeit zum Hinweis |
 
+## Stoppuhr
+
+Die Stoppuhr steht auf jeder Seite über der Navigation (US-14, US-15). So braucht Starten und Stoppen wenige Klicks (NFR-07).  
+"Starten" ist immer verfügbar. Läuft schon eine Zeit von heute, beendet das Backend sie (AK-14.2).  
+"Stoppen" erscheint nur, wenn eine Zeit läuft (AK-15.3).  
+Die Meldung nach dem Klick kommt vom Backend, zum Beispiel "Website gestoppt, Hosting gestartet".
+
+Danach laden die laufende Zeit, alle Tageslisten und der Hinweis auf eine offene Zeit neu (AK-19.3, AK-23.4).  
+Wer eine Zeit oder einen Projektnamen ändert, ruft darum auch `reload()` aus `useRunningEntry` auf.  
+Wer einen Kunden ändert, lädt auch die Projekte neu, weil die Auswahl den Kundennamen zeigt.
+
+| Datei | Aufgabe |
+|---|---|
+| `src/components/Stopwatch.jsx` | Laufende Zeit, Formular zum Starten und Meldungen |
+| `src/hooks/useStopwatch.js` | Daten und Aktionen der Stoppuhr, lädt nach jeder Aktion neu |
+| `src/hooks/useRunningEntry.js` | Lädt die laufende Zeit mit SWR, mit eigenem Schlüssel je Benutzer (FR-01) |
+| `src/api/stopwatchApi.js` | Anfragen an `/api/time-entries/running`, `/start` und `/stop` |
+| `src/lib/stopwatchFormRules.js` | Pflichtfelder und Formularwerte |
+| `src/lib/runAndReload.js` | Führt eine Änderung aus und lädt danach neu, auch nach einem Fehler |
+
 ## Helles und dunkles Theme
 
 Der Knopf mit Mond oder Sonne oben rechts wechselt das Theme. Er ist auch auf der Anmeldeseite sichtbar.  
@@ -151,6 +171,7 @@ npm test
 - Registrierung, Anmeldung und Abmelden (US-01 bis US-03)
 - Kunden erfassen, auflisten, bearbeiten und löschen (US-05 bis US-09)
 - Projekte erfassen, bearbeiten und abschliessen (US-10 bis US-12)
+- Zeit starten und stoppen (US-14, US-15)
 - Tagesliste und Hinweis auf eine offene Zeit (US-19, US-23)
 - Zeiten erfassen, bearbeiten und löschen, mit Korrekturvorschlag bei Überschneidungen (US-16 bis US-18, US-20 bis US-22)
 - Fehler der API erscheinen beim betroffenen Feld oder allgemein über dem Formular
@@ -158,7 +179,7 @@ npm test
 - Zentraler API-Client
 - Zentrale Fehleranzeige
 - Automatische Anzeige "Online" oder "Offline" für die Verbindung zur API
-- SWR für die Sitzung, die Listen, den Hinweis auf eine offene Zeit und den Status der API
+- SWR für die Sitzung, die Listen, die laufende Zeit, den Hinweis auf eine offene Zeit und den Status der API
 
 Die Auswertungen zeigen noch einen Platzhalter.  
 API-Client, Formularprüfungen, Fehlerzuordnung und Seiten werden mit Vitest getestet.
