@@ -1,0 +1,29 @@
+meta {
+  name: AK-15.1 Gestoppte Zeit in der Tagesliste
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{baseUrl}}/api/time-entries/day?date={{stopwatchYesterday}}
+  body: none
+  auth: none
+}
+
+params:query {
+  date: {{stopwatchYesterday}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("zeigt die Zeit mit Ende und Dauer", function () {
+    const [entry] = res.getBody().entries;
+    expect(entry.isRunning).to.equal(false);
+    expect(entry.startTime).to.equal("23:59");
+    expect(entry.endTime).to.match(/^\d{2}:\d{2}$/);
+    expect(entry.durationMinutes).to.be.at.least(1);
+  });
+}

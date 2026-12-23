@@ -1,0 +1,21 @@
+meta {
+  name: AK-15.3 Keine laufende Zeit
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/api/time-entries/running
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("liefert null, damit \"Stoppen\" nicht verfügbar ist", function () {
+    expect(res.getBody()).to.deep.equal({ running: null });
+  });
+}

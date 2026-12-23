@@ -1,0 +1,28 @@
+meta {
+  name: Projekt Hosting anlegen
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/projects
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "customerId": {{stopwatchCustomerId}},
+    "name": "Hosting",
+    "description": "",
+    "targetHours": 40
+  }
+}
+
+script:post-response {
+  bru.setVar("stopwatchHostingId", res.body.id);
+}
+
+assert {
+  res.status: eq 201
+}

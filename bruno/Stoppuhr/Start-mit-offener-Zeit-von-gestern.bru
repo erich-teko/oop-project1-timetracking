@@ -1,0 +1,31 @@
+meta {
+  name: AK-14.3 409 Start mit offener Zeit von gestern
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{baseUrl}}/api/time-entries/start
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "projectId": {{stopwatchHostingId}},
+    "description": "Analyse"
+  }
+}
+
+assert {
+  res.status: eq 409
+}
+
+tests {
+  test("verlangt zuerst den Abschluss der offenen Zeit (FR-21)", function () {
+    const [year, month, day] = bru.getVar("stopwatchYesterday").split("-");
+    expect(res.getBody().error.message).to.equal(
+      `Bitte zuerst die offene Zeit vom ${day}.${month}.${year} abschliessen`,
+    );
+  });
+}

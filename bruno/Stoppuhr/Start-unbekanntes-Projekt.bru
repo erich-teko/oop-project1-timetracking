@@ -1,0 +1,28 @@
+meta {
+  name: NFR-06 404 Start auf unbekanntem Projekt
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/api/time-entries/start
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "projectId": 999999999,
+    "description": "Analyse"
+  }
+}
+
+assert {
+  res.status: eq 404
+}
+
+tests {
+  test("findet das Projekt nicht", function () {
+    expect(res.getBody().error.message).to.equal("Projekt nicht gefunden.");
+  });
+}

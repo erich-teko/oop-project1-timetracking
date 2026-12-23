@@ -1,0 +1,21 @@
+meta {
+  name: AK-15.3 409 Stoppen ohne laufende Zeit
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/time-entries/stop
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 409
+}
+
+tests {
+  test("meldet, dass keine Zeit läuft", function () {
+    expect(res.getBody().error.message).to.equal("Es läuft keine Zeit");
+  });
+}

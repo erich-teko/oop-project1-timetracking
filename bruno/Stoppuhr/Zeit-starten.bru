@@ -1,0 +1,33 @@
+meta {
+  name: AK-14.1 Zeit starten
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/api/time-entries/start
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "projectId": {{stopwatchWebsiteId}},
+    "description": "Analyse"
+  }
+}
+
+script:post-response {
+  bru.setVar("stopwatchEntryId", res.body.running.id);
+}
+
+assert {
+  res.status: eq 201
+}
+
+tests {
+  test("startet die Zeit auf Website", function () {
+    expect(res.getBody().message).to.equal("Website gestartet");
+    expect(res.getBody().running).to.include({ projectName: "Website", description: "Analyse" });
+  });
+}

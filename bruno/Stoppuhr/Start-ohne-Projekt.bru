@@ -1,0 +1,28 @@
+meta {
+  name: US-14 400 Start ohne Projekt
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/api/time-entries/start
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "description": "Analyse"
+  }
+}
+
+assert {
+  res.status: eq 400
+}
+
+tests {
+  test("nennt das Feld Projekt (NFR-02)", function () {
+    expect(res.getBody().error.message).to.equal("Bitte ein Projekt auswählen.");
+    expect(res.getBody().error.field).to.equal("projectId");
+  });
+}
