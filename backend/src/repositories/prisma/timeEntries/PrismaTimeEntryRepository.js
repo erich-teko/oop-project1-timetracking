@@ -62,16 +62,22 @@ export class PrismaTimeEntryRepository {
   }
 
   /**
+   * @typedef {{ action: 'stopped' | 'discarded', entry: TimeEntry }} FinishedEntry
+   *   gestoppte oder verworfene laufende Zeit (FR-19)
+   */
+
+  /**
    * @param {TimeEntry} entry
-   * @returns {Promise<{ entry: TimeEntry, previousEntry: { action: 'stopped' | 'discarded', entry: TimeEntry } | null }>}
+   * @returns {Promise<{ entry: TimeEntry, previousEntry: FinishedEntry | null }>}
    */
   async add(entry) {
     const data = this.#mapper.toPersistence(entry);
     const result = await this.#prisma.$transaction(async (db) => {
       await requireActiveProject(db, entry.userId, entry.projectId, this.#projectMapper);
-      const previousEntry = entry.isOpen()
-        ? await stopExistingOpenEntry(db, entry, this.#mapper, this.#projectMapper)
-        : null;
+      let previousEntry = null;
+      if (entry.isOpen()) {
+        previousEntry = await this.#finishOpenEntry(db, entry.userId, (current) => current.stopForNewEntry(entry));
+      }
       const row = await db.timeEntry.create({ data });
       return { row, previousEntry };
     });
@@ -79,6 +85,34 @@ export class PrismaTimeEntryRepository {
       entry: this.#mapper.toDomain(result.row),
       previousEntry: result.previousEntry,
     };
+  }
+
+  /**
+   * Stoppt die laufende Zeit des Benutzers. Unter einer Minute wird sie gelöscht (US-15, FR-19).
+   * Suchen und Speichern laufen in einer Transaktion.
+   * @param {number} userId
+   * @param {Date} now aktuelle Zeit
+   * @returns {Promise<FinishedEntry | null>} null, wenn keine Zeit läuft
+   */
+  async stopOpen(userId, now) {
+    return this.#prisma.$transaction(
+      (db) => this.#finishOpenEntry(db, userId, (current) => current.stopOrDiscard(now)),
+    );
+  }
+
+  /** @param {(current: TimeEntry) => boolean} finish beendet den Eintrag, false heisst verwerfen */
+  async #finishOpenEntry(db, userId, finish) {
+    const row = await db.timeEntry.findFirst({ where: { userId, end: null } });
+    if (row === null) return null;
+    await requireActiveProject(db, userId, row.projectId, this.#projectMapper);
+    const current = this.#mapper.toDomain(row);
+    const shouldSave = finish(current);
+    if (shouldSave) {
+      await db.timeEntry.update({ where: { id: current.id }, data: { end: current.range.end } });
+      return { action: 'stopped', entry: current };
+    }
+    await db.timeEntry.delete({ where: { id: current.id } });
+    return { action: 'discarded', entry: current };
   }
 
   async update(entry) {
@@ -148,20 +182,6 @@ async function requireActiveProject(db, userId, id, projectMapper) {
   if (!row) throw new NotFoundError('Projekt nicht gefunden.');
   const project = projectMapper.toDomain(row);
   project.assertCanChangeTimeEntries();
-}
-
-async function stopExistingOpenEntry(db, entry, entryMapper, projectMapper) {
-  const row = await db.timeEntry.findFirst({ where: { userId: entry.userId, end: null } });
-  if (!row) return null;
-  await requireActiveProject(db, row.userId, row.projectId, projectMapper);
-  const current = entryMapper.toDomain(row);
-  const shouldSave = current.stopForNewEntry(entry);
-  if (shouldSave) {
-    await db.timeEntry.update({ where: { id: current.id }, data: { end: current.range.end } });
-    return { action: 'stopped', entry: current };
-  }
-  await db.timeEntry.delete({ where: { id: current.id } });
-  return { action: 'discarded', entry: current };
 }
 
 /** Schreibt die Teile eines Änderungssatzes innerhalb einer Transaktion und prüft jeden Teil (FR-16, NFR-06). */

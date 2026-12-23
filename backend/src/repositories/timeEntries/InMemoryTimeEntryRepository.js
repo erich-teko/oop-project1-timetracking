@@ -54,17 +54,35 @@ export class InMemoryTimeEntryRepository {
   }
 
   /**
+   * @typedef {{ action: 'stopped' | 'discarded', entry: TimeEntry }} FinishedEntry
+   *   gestoppte oder verworfene laufende Zeit (FR-19)
+   */
+
+  /**
    * @param {TimeEntry} entry
-   * @returns {Promise<{ entry: TimeEntry, previousEntry: { action: 'stopped' | 'discarded', entry: TimeEntry } | null }>}
+   * @returns {Promise<{ entry: TimeEntry, previousEntry: FinishedEntry | null }>}
    */
   async add(entry) {
     return this.#serialize(async () => {
       await this.#requireActiveProject(entry.userId, entry.projectId);
-      const previousEntry = entry.isOpen() ? await this.#stopExistingOpenEntry(entry) : null;
+      let previousEntry = null;
+      if (entry.isOpen()) {
+        previousEntry = await this.#finishOpenEntry(entry.userId, (current) => current.stopForNewEntry(entry));
+      }
       const id = this.#nextId++;
       this.#rows.set(id, copy(entry, id));
       return { entry: copy(entry, id), previousEntry };
     });
+  }
+
+  /**
+   * Stoppt die laufende Zeit des Benutzers. Unter einer Minute wird sie gelöscht (US-15, FR-19).
+   * @param {number} userId
+   * @param {Date} now aktuelle Zeit
+   * @returns {Promise<FinishedEntry | null>} null, wenn keine Zeit läuft
+   */
+  async stopOpen(userId, now) {
+    return this.#serialize(() => this.#finishOpenEntry(userId, (current) => current.stopOrDiscard(now)));
   }
 
   async update(entry) {
@@ -142,15 +160,15 @@ export class InMemoryTimeEntryRepository {
     });
   }
 
-  async #stopExistingOpenEntry(entry) {
-    const current = [...this.#rows.values()].find((row) => row.userId === entry.userId && row.isOpen());
-    if (!current) return null;
-    await this.#requireActiveProject(current.userId, current.projectId);
-    const shouldSave = current.stopForNewEntry(entry);
+  /** @param {(current: TimeEntry) => boolean} finish beendet den Eintrag, false heisst verwerfen */
+  async #finishOpenEntry(userId, finish) {
+    const current = await this.findOpen(userId);
+    if (current === null) return null;
+    await this.#requireActiveProject(userId, current.projectId);
+    const shouldSave = finish(current);
     if (shouldSave) {
-      const stopped = copy(current);
-      this.#rows.set(current.id, stopped);
-      return { action: 'stopped', entry: stopped };
+      this.#rows.set(current.id, copy(current));
+      return { action: 'stopped', entry: current };
     }
     this.#rows.delete(current.id);
     return { action: 'discarded', entry: current };

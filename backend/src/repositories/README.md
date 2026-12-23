@@ -118,6 +118,8 @@ Die `TimeEntry`-Repositories verhalten sich beim Start gleich. `add()` liefert `
 
 `previousEntry` ist `null`, wenn keine laufende Zeit betroffen war. Andernfalls enthält es die Aktion (`stopped` oder `discarded`) und den betroffenen Eintrag.
 
+`stopOpen(userId, now)` stoppt die laufende Zeit ohne neuen Start (US-15). Es liefert dieselbe Angabe wie `previousEntry` oder `null`, wenn keine Zeit läuft.
+
 Die Prisma-Variante filtert jede Abfrage nach `userId` (FR-01).  
 Ändern und Löschen laufen über `updateMany` und `deleteMany`, weil die Bedingung neben der ID auch den Benutzer enthält.  
 Die Anzahl betroffener Zeilen zeigt, ob der Eintrag da war:
