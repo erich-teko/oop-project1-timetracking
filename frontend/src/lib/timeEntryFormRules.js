@@ -8,8 +8,9 @@
 /** Höchstlänge der Beschreibung für das Eingabefeld. Verbindlich prüft das Backend (FR-25). */
 export const MAX_DESCRIPTION_LENGTH = 200;
 
-const PROJECT_REQUIRED_MESSAGE = "Bitte ein Projekt auswählen.";
-const DESCRIPTION_REQUIRED_MESSAGE = "Bitte eine Beschreibung eingeben.";
+/** Diese Meldungen gelten auch für die Stoppuhr (US-14). */
+export const PROJECT_REQUIRED_MESSAGE = "Bitte ein Projekt auswählen.";
+export const DESCRIPTION_REQUIRED_MESSAGE = "Bitte eine Beschreibung eingeben.";
 const START_REQUIRED_MESSAGE = "Bitte Datum und Uhrzeit des Beginns angeben.";
 const END_DATE_REQUIRED_MESSAGE = "Bitte auch das Datum des Endes angeben.";
 const END_INCOMPLETE_MESSAGE = "Bitte Datum und Uhrzeit des Endes vollständig angeben oder die Uhrzeit ganz leeren.";
