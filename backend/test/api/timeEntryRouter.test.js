@@ -15,7 +15,7 @@ const at = (value) => new Date(`${value}+01:00`);
 
 /**
  * Integrationstests über die ganze App: Anmeldung per Cookie, Router, Service und Repository im Speicher.
- * Die Einträge entstehen direkt im Repository, weil es noch keine Endpunkte zum Erfassen gibt (US-14, US-16).
+ * Die Einträge entstehen direkt im Repository. Die Endpunkte zum Starten und Erfassen haben eigene Tests (US-14, US-16).
  */
 describe('Zeiten-API (#75)', () => {
   let server;
