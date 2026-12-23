@@ -4,6 +4,7 @@ import { TimeRange } from '../../../src/domain/timeEntries/TimeRange.js';
 import { Project, PROJECT_STATUS } from '../../../src/domain/projects/Project.js';
 import { ValidationError } from '../../../src/domain/errors/ValidationError.js';
 import { FixedClock } from '../../support/FixedClock.js';
+import { captureError } from '../../support/captureError.js';
 
 const project = () => new Project({ id: 1, userId: 1, customerId: 1, name: 'Website', targetHours: 40 });
 
@@ -125,5 +126,122 @@ describe('TimeEntry.assertOpenEntryHasStarted (A-20)', () => {
   it('A-20: erlaubt einen Eintrag mit Ende in der Zukunft', () => {
     const planned = entryWith('2026-11-23T13:00+01:00', new Date('2026-11-23T14:00+01:00'));
     expect(() => planned.assertOpenEntryHasStarted(now)).not.toThrow();
+  });
+});
+
+/** Projekt "Website" (ID 1) und "Hosting" (ID 2), wie in L2. */
+const WEBSITE = project();
+const HOSTING = new Project({ id: 2, userId: 1, customerId: 1, name: 'Hosting', targetHours: 40 });
+const start = (selected, value) => TimeEntry.start(1, selected, 'Analyse', new Date(value));
+
+describe('TimeEntry.start (#61, US-14)', () => {
+  it('AK-14.1 / FR-18: Wenn ich um 08:00:40 starte, dann läuft eine Zeit mit Beginn 08:00', () => {
+    const entry = start(WEBSITE, '2026-11-23T08:00:40+01:00');
+
+    expect(entry.isOpen()).toBe(true);
+    expect(entry.range.start).toEqual(new Date('2026-11-23T08:00:00+01:00'));
+    expect([entry.projectId, entry.description]).toEqual([1, 'Analyse']);
+  });
+
+  it('AK-14.4 / FR-25: Wenn ich ohne Beschreibung starte, dann ist das Feld Beschreibung als Fehler markiert', () => {
+    const error = captureError(() => TimeEntry.start(1, WEBSITE, '  ', new Date('2026-11-23T08:00+01:00')));
+
+    expect(error).toBeInstanceOf(ValidationError);
+    expect(error.field).toBe('description');
+  });
+});
+
+describe('TimeEntry.stopForNewEntry (#61, US-14)', () => {
+  it('AK-14.2 / FR-20: Gegeben Website läuft seit 08:00, wenn Hosting um 10:15:30 startet, dann endet Website um 10:15', () => {
+    const website = start(WEBSITE, '2026-11-23T08:00+01:00');
+    const hosting = start(HOSTING, '2026-11-23T10:15:30+01:00');
+
+    expect(website.stopForNewEntry(hosting)).toBe(true);
+
+    expect(website.range.end).toEqual(new Date('2026-11-23T10:15:00+01:00'));
+    expect(website.range.end).toEqual(hosting.range.start);
+    expect(hosting.isOpen()).toBe(true);
+  });
+
+  it('AK-14.3 / FR-21: Gegeben eine Zeit läuft seit Sonntag, dann verhindert sie am Montag den Start', () => {
+    const forgotten = start(WEBSITE, '2026-11-22T17:00+01:00');
+    const monday = start(HOSTING, '2026-11-23T08:00+01:00');
+
+    expect(() => forgotten.stopForNewEntry(monday))
+      .toThrow('Bitte zuerst die offene Zeit vom 22.11.2026 abschliessen');
+    expect(forgotten.isOpen()).toBe(true);
+  });
+
+  it('AK-14.5 / FR-19: Gegeben eine Zeit läuft seit 10:15:10, wenn um 10:15:50 eine neue startet, dann ist sie zu verwerfen', () => {
+    const running = start(WEBSITE, '2026-11-23T10:15:10+01:00');
+    const next = start(HOSTING, '2026-11-23T10:15:50+01:00');
+
+    expect(running.stopForNewEntry(next)).toBe(false);
+    expect(next.range.start).toEqual(new Date('2026-11-23T10:15:00+01:00'));
+  });
+});
+
+describe('TimeEntry.stopOrDiscard (#61, US-15)', () => {
+  it('AK-15.1 / FR-18: Gegeben eine Zeit läuft seit 08:00, wenn ich um 09:30:59 stoppe, dann ist das Ende 09:30 und die Dauer 1:30', () => {
+    const entry = start(WEBSITE, '2026-11-23T08:00+01:00');
+
+    expect(entry.stopOrDiscard(new Date('2026-11-23T09:30:59+01:00'))).toBe(true);
+
+    expect(entry.range.end).toEqual(new Date('2026-11-23T09:30:00+01:00'));
+    expect(entry.range.durationMinutes()).toBe(90);
+  });
+
+  it('AK-15.2 / FR-19: Gegeben eine Zeit läuft seit 08:00:40, wenn ich um 08:00:59 stoppe, dann ist sie zu verwerfen', () => {
+    const entry = start(WEBSITE, '2026-11-23T08:00:40+01:00');
+
+    expect(entry.stopOrDiscard(new Date('2026-11-23T08:00:59+01:00'))).toBe(false);
+    expect(entry.isOpen()).toBe(true);
+  });
+
+  it('FR-19: speichert ab der nächsten vollen Minute, auch wenn nur Sekunden vergangen sind', () => {
+    const entry = start(WEBSITE, '2026-11-23T08:00:59+01:00');
+
+    expect(entry.stopOrDiscard(new Date('2026-11-23T08:01:00+01:00'))).toBe(true);
+    expect(entry.range.durationMinutes()).toBe(1);
+  });
+
+  it('FR-24: stoppt eine Zeit über Mitternacht', () => {
+    const entry = start(WEBSITE, '2026-11-23T22:00+01:00');
+
+    expect(entry.stopOrDiscard(new Date('2026-11-24T02:00+01:00'))).toBe(true);
+    expect(entry.range.durationMinutes()).toBe(240);
+  });
+
+  it('FR-26: zählt bei der Umstellung auf Sommerzeit nur die wirklich vergangenen Minuten', () => {
+    const entry = start(WEBSITE, '2026-03-29T01:30+01:00');
+
+    entry.stopOrDiscard(new Date('2026-03-29T03:30+02:00'));
+
+    expect(entry.range.durationMinutes()).toBe(60);
+  });
+
+  it('FR-23: stoppt nach genau 24 Stunden, danach nicht mehr', () => {
+    const exact = start(WEBSITE, '2026-11-22T17:00+01:00');
+    const tooLong = start(WEBSITE, '2026-11-22T17:00+01:00');
+
+    expect(exact.stopOrDiscard(new Date('2026-11-23T17:00:59+01:00'))).toBe(true);
+    expect(() => tooLong.stopOrDiscard(new Date('2026-11-23T17:01+01:00')))
+      .toThrow('Ein Eintrag darf höchstens 24 Stunden dauern');
+    expect(tooLong.isOpen()).toBe(true);
+  });
+
+  it('FR-23: verwirft keine Zeit, deren Beginn nach dem Stoppen liegt', () => {
+    const entry = start(WEBSITE, '2026-11-23T08:00+01:00');
+
+    expect(() => entry.stopOrDiscard(new Date('2026-11-23T07:59+01:00'))).toThrow('Ende muss nach dem Beginn liegen');
+    expect(entry.isOpen()).toBe(true);
+  });
+
+  it('US-15: lehnt eine schon gestoppte Zeit ab', () => {
+    const entry = start(WEBSITE, '2026-11-23T08:00+01:00');
+    entry.stopOrDiscard(new Date('2026-11-23T09:00+01:00'));
+
+    expect(() => entry.stopOrDiscard(new Date('2026-11-23T10:00+01:00'))).toThrow('bereits gestoppt');
+    expect(entry.range.durationMinutes()).toBe(60);
   });
 });

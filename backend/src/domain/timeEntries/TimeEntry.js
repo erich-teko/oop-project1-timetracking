@@ -101,22 +101,45 @@ export class TimeEntry {
   }
 
   stop(now) {
-    if (!this.isOpen()) throw new BusinessRuleError('Dieser Zeiteintrag wurde bereits gestoppt.');
+    this.#assertOpen();
     this.#range = new TimeRange(this.#range.start, now);
   }
 
+  /**
+   * Beendet die laufende Zeit (US-15). Unter einer Minute bleibt sie unverändert offen
+   * und der Aufrufer verwirft sie (FR-19).
+   * @param {Date} now aktuelle Zeit
+   * @returns {boolean} true: gestoppt und zu speichern, false: zu verwerfen
+   * @throws {BusinessRuleError} wenn der Eintrag schon gestoppt ist
+   * @throws {ValidationError} wenn now vor dem Beginn liegt oder die Zeit über 24 Stunden dauert (FR-23)
+   */
+  stopOrDiscard(now) {
+    this.#assertOpen();
+    if (now < this.#range.start) {
+      throw new ValidationError('Ende muss nach dem Beginn liegen', { field: 'end' });
+    }
+    if (this.isEmpty(now)) return false;
+    this.stop(now);
+    return true;
+  }
+
+  /**
+   * Beendet die laufende Zeit, weil eine neue startet (US-14, FR-20).
+   * @param {TimeEntry} nextEntry die neue Zeit. Ihr Beginn ist das Ende der laufenden.
+   * @returns {boolean} true: gestoppt und zu speichern, false: zu verwerfen (FR-19)
+   * @throws {BusinessRuleError} wenn die laufende Zeit von einem früheren Tag stammt (FR-21)
+   */
   stopForNewEntry(nextEntry) {
-    if (!this.isOpen()) throw new BusinessRuleError('Dieser Zeiteintrag wurde bereits gestoppt.');
+    this.#assertOpen();
     if (!this.#range.isOnSameCalendarDay(nextEntry.range)) {
       const startDate = formatCalendarDate(this.#range.start);
       throw new BusinessRuleError(`Bitte zuerst die offene Zeit vom ${startDate} abschliessen`);
     }
-    if (nextEntry.range.start < this.#range.start) {
-      throw new ValidationError('Ende muss nach dem Beginn liegen', { field: 'end' });
-    }
-    if (this.isEmpty(nextEntry.range.start)) return false;
-    this.stop(nextEntry.range.start);
-    return true;
+    return this.stopOrDiscard(nextEntry.range.start);
+  }
+
+  #assertOpen() {
+    if (!this.isOpen()) throw new BusinessRuleError('Dieser Zeiteintrag wurde bereits gestoppt.');
   }
 }
 
