@@ -1,7 +1,7 @@
 import { BusinessRuleError } from '../errors/BusinessRuleError.js';
 import { ValidationError } from '../errors/ValidationError.js';
 import { TimeRange } from './TimeRange.js';
-import { formatCalendarDate, isSameCalendarDay } from './timeEntryCalendar.js';
+import { formatCalendarDate, formatLocalTime, isSameCalendarDay } from './timeEntryCalendar.js';
 
 const MAX_DESCRIPTION_LENGTH = 200;
 
@@ -98,6 +98,26 @@ export class TimeEntry {
     if (this.isOpen() && this.#range.start > now) {
       throw new ValidationError('Der Beginn einer laufenden Zeit darf nicht in der Zukunft liegen.', { field: 'start' });
     }
+  }
+
+  /**
+   * A-24: Beim Starten müssen alle anderen Einträge schon beendet sein. Sonst würde die laufende Zeit
+   * in einen Eintrag hineinlaufen, der im Voraus erfasst ist. Eine laufende Zeit behandelt FR-20.
+   * @param {TimeEntry[]} others andere Einträge des Benutzers
+   * @throws {BusinessRuleError} wenn ein Eintrag erst nach dem Beginn dieser Zeit endet
+   */
+  assertStartsAfterAll(others) {
+    const blocking = others.find((other) => other.#endsAfter(this.#range.start));
+    if (blocking === undefined) return;
+    const { end } = blocking.range;
+    throw new BusinessRuleError(
+      `Ein anderer Eintrag endet erst am ${formatCalendarDate(end)} um ${formatLocalTime(end)}. Bitte zuerst diesen Eintrag anpassen`,
+    );
+  }
+
+  /** Eine laufende Zeit hat noch kein Ende und zählt hier nicht. */
+  #endsAfter(moment) {
+    return !this.isOpen() && this.#range.end > moment;
   }
 
   stop(now) {

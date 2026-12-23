@@ -61,7 +61,9 @@ export class InMemoryTimeEntryRepository {
    */
 
   /**
+   * Speichert einen neuen Eintrag. Eine offene Zeit beendet dabei die laufende (US-14, FR-20).
    * @param {TimeEntry} entry
+   * @throws {import('../../domain/errors/BusinessRuleError.js').BusinessRuleError} bei FR-16, FR-21 oder A-24
    * @returns {Promise<{ entry: TimeEntry, previousEntry: FinishedEntry | null }>}
    */
   async add(entry) {
@@ -69,6 +71,7 @@ export class InMemoryTimeEntryRepository {
       await this.#requireActiveProject(entry.userId, entry.projectId);
       let previousEntry = null;
       if (entry.isOpen()) {
+        entry.assertStartsAfterAll(await this.list(entry.userId));
         previousEntry = await this.#finishOpenEntry(entry.userId, (current) => current.stopForNewEntry(entry));
       }
       const id = this.#nextId++;

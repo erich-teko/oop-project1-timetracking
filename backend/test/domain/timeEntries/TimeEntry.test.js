@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TimeEntry } from '../../../src/domain/timeEntries/TimeEntry.js';
 import { TimeRange } from '../../../src/domain/timeEntries/TimeRange.js';
 import { Project, PROJECT_STATUS } from '../../../src/domain/projects/Project.js';
+import { BusinessRuleError } from '../../../src/domain/errors/BusinessRuleError.js';
 import { ValidationError } from '../../../src/domain/errors/ValidationError.js';
 import { FixedClock } from '../../support/FixedClock.js';
 import { captureError } from '../../support/captureError.js';
@@ -243,5 +244,37 @@ describe('TimeEntry.stopOrDiscard (#61, US-15)', () => {
 
     expect(() => entry.stopOrDiscard(new Date('2026-11-23T10:00+01:00'))).toThrow('bereits gestoppt');
     expect(entry.range.durationMinutes()).toBe(60);
+  });
+});
+
+describe('TimeEntry.assertStartsAfterAll (#61, US-14, A-24)', () => {
+  const entryBetween = (from, to) => new TimeEntry({
+    userId: 1, projectId: 1, description: 'Geplant', range: new TimeRange(new Date(from), new Date(to)),
+  });
+  const planned = entryBetween('2026-11-23T14:00+01:00', '2026-11-23T15:00+01:00');
+  const MESSAGE = 'Ein anderer Eintrag endet erst am 23.11.2026 um 15:00. Bitte zuerst diesen Eintrag anpassen';
+
+  it.each([
+    ['vor dem Eintrag', '13:30'],
+    ['während des Eintrags', '14:30'],
+    ['in der letzten Minute', '14:59:59'],
+  ])('A-24: Gegeben der Eintrag 14:00–15:00, wenn ich %s starte, dann lehnt das System ab', (when, clockTime) => {
+    const entry = start(WEBSITE, `2026-11-23T${clockTime}+01:00`);
+
+    const error = captureError(() => entry.assertStartsAfterAll([planned]));
+
+    expect(error).toBeInstanceOf(BusinessRuleError);
+    expect(error.message).toBe(MESSAGE);
+  });
+
+  it('A-24 / FR-28: erlaubt den Start in der Minute, in der der andere Eintrag endet', () => {
+    expect(() => start(WEBSITE, '2026-11-23T15:00:40+01:00').assertStartsAfterAll([planned])).not.toThrow();
+  });
+
+  it('A-24 / FR-20: beachtet eine laufende Zeit nicht', () => {
+    const running = start(HOSTING, '2026-11-23T08:00+01:00');
+
+    expect(() => start(WEBSITE, '2026-11-23T10:15+01:00').assertStartsAfterAll([running])).not.toThrow();
+    expect(() => start(WEBSITE, '2026-11-23T10:15+01:00').assertStartsAfterAll([])).not.toThrow();
   });
 });
