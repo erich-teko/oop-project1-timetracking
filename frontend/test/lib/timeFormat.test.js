@@ -7,6 +7,7 @@ import {
   isPartOfEntry,
   openReminderText,
   RUNNING_LABEL,
+  runningSinceText,
 } from "../../src/lib/timeFormat.js";
 
 describe("timeFormat (#75)", () => {
@@ -78,5 +79,11 @@ describe("timeFormat (#75)", () => {
       expect(openReminderText({ id: 7, date: "2026-11-22", startTime: "17:00" }))
         .toBe("Offene Zeit seit 22.11.2026 17:00");
     });
+  });
+});
+
+describe("runningSinceText (#61)", () => {
+  it("US-15 / NFR-08: nennt Datum und Uhrzeit des Beginns", () => {
+    expect(runningSinceText({ startDate: "2026-11-23", startTime: "08:00" })).toBe("läuft seit 23.11.2026 08:00");
   });
 });
