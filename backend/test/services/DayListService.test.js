@@ -97,17 +97,17 @@ describe('DayListService (#75)', () => {
       expect(totalMinutes).toBe(225);
     });
 
-    it('AK-23.3: Gegeben 23.11. 22:00 bis 24.11. 02:00, dann steht er am 23.11. und zählt an beiden Tagen 2:00', async () => {
+    it('AK-23.3: Gegeben 23.11. 22:00 bis 24.11. 02:00, dann steht er an beiden Tagen mit 2:00 von 4:00', async () => {
       await addEntry(website, 'Nachtarbeit', '2026-11-23T22:00', '2026-11-24T02:00');
 
       const nov23 = await service.dayList(USER_ID, '2026-11-23');
       const nov24 = await service.dayList(USER_ID, '2026-11-24');
 
-      expect(nov23.rows.map((row) => row.entry.description)).toEqual(['Nachtarbeit']);
-      expect(nov23.rows[0].durationMinutes).toBe(240);
-      expect(nov23.totalMinutes).toBe(120);
-      expect(nov24.rows).toEqual([]);
-      expect(nov24.totalMinutes).toBe(120);
+      for (const { rows, totalMinutes } of [nov23, nov24]) {
+        expect(rows).toMatchObject([{ dayMinutes: 120, durationMinutes: 240, projectName: 'Website' }]);
+        expect(rows[0].entry.description).toBe('Nachtarbeit');
+        expect(totalMinutes).toBe(120);
+      }
     });
 
     it('AK-23.4 / A-18: Gegeben eine Zeit läuft seit 08:00 und es ist 10:30, dann erscheint sie offen und zählt 2:30', async () => {
@@ -122,13 +122,13 @@ describe('DayListService (#75)', () => {
       expect(totalMinutes).toBe(150);
     });
 
-    it('A-18: Gegeben eine Zeit läuft seit drei Tagen, dann zählt sie auch heute, obwohl sie vor dem Suchfenster beginnt', async () => {
+    it('A-18: Gegeben eine Zeit läuft seit drei Tagen, dann steht sie auch heute in der Liste, obwohl sie vor dem Suchfenster beginnt', async () => {
       clock.setTo(at('2026-11-25T09:00'));
       await addEntry(website, 'Vergessen', '2026-11-22T17:00');
 
       const { rows, totalMinutes } = await service.dayList(USER_ID, '2026-11-25');
 
-      expect(rows).toEqual([]);
+      expect(rows).toMatchObject([{ dayMinutes: 540, durationMinutes: 3840 }]);
       expect(totalMinutes).toBe(540);
     });
 

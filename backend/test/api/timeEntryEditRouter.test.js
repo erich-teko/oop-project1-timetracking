@@ -12,6 +12,9 @@ const DAY = '2026-11-23';
 const NEXT_DAY = '2026-11-24';
 const FR_22_MESSAGE = 'Es läuft eine Zeit seit 08:00. Ein Eintrag darf nicht später beginnen';
 
+/** Angaben einer laufenden Zeit: Datum und Uhrzeit des Endes fehlen (A-21). */
+const OPEN_END = Object.freeze({ endDate: null, endTime: null });
+
 /** Integrationstests über die ganze App: Anmeldung, Router, Services und Repository im Speicher. */
 describe('Zeiten-API: erfassen, bearbeiten, löschen (#62, #63)', () => {
   let server;
@@ -74,7 +77,7 @@ describe('Zeiten-API: erfassen, bearbeiten, löschen (#62, #63)', () => {
     return body.entry;
   }
 
-  /** Es gibt noch keinen Endpunkt zum Starten (US-14). Die laufende Zeit entsteht darum im Repository. */
+  /** Die laufende Zeit entsteht direkt im Repository. So hängt ihr Beginn nicht von der Clock ab. */
   async function startAt(time) {
     const { entry } = await repositories.timeEntries.add(new TimeEntry({
       userId: anna.userId, projectId: website.id, description: 'Laufend',
@@ -141,6 +144,63 @@ describe('Zeiten-API: erfassen, bearbeiten, löschen (#62, #63)', () => {
       expect(await dayTimes()).toEqual(['06:00–07:30', '08:00–läuft']);
     });
 
+    it('A-21: speichert eine Zeit ohne Ende als laufende Zeit', async () => {
+      await store('06:00', '07:30');
+      const entry = await store('08:00', null, OPEN_END);
+
+      expect(entry).toMatchObject({ startTime: '08:00', endDate: null, endTime: null });
+      expect(await dayTimes()).toEqual(['06:00–07:30', '08:00–läuft']);
+    });
+
+    it.each(['07:00', '08:00', '09:00'])('A-21 / FR-20: lehnt eine zweite laufende Zeit ab %s ab', async (startTime) => {
+      await startAt('08:00');
+      const { status, body } = await send('POST', '', values(startTime, null, OPEN_END));
+
+      expect(status).toBe(409);
+      expect(body).toEqual({ error: { message: 'Bitte zuerst die laufende Zeit stoppen' } });
+      expect(await dayTimes()).toEqual(['08:00–läuft']);
+    });
+
+    it('A-21 / FR-22: lehnt eine laufende Zeit ab, wenn ein geplanter Eintrag später beginnt', async () => {
+      clock.setTo(`${DAY}T11:00:00+01:00`);
+      await store('13:00', '15:00');
+      const { status, body } = await send('POST', '', values('08:00', null, OPEN_END));
+
+      expect(status).toBe(409);
+      expect(body.error.message).toBe('Die Zeit braucht ein Ende, weil der Eintrag 13:00–15:00 in der Zukunft endet.');
+      expect(await dayTimes()).toEqual(['13:00–15:00']);
+    });
+
+    it('A-20 / A-21: lehnt eine laufende Zeit mit Beginn in der Zukunft ab', async () => {
+      clock.setTo(`${DAY}T11:00:00+01:00`);
+      const { status, body } = await send('POST', '', values('11:01', null, OPEN_END));
+
+      expect(status).toBe(400);
+      expect(body.error.field).toBe('start');
+      expect(await dayTimes()).toEqual([]);
+    });
+
+    it('A-21 / AK-20.1: schlägt auch bei einer laufenden Zeit die Korrektur vor', async () => {
+      await store('08:00', '09:30');
+      const { status, body } = await send('POST', '', values('09:00', null, OPEN_END));
+
+      expect(status).toBe(409);
+      expect(body.error.details.corrections[0].description).toBe('08:00–09:30 wird auf 08:00–09:00 gekürzt');
+    });
+
+    it('A-21 / AK-20.2: schlägt vor, einen Eintrag zu löschen, der ganz in der laufenden Zeit liegt', async () => {
+      await store('13:00', '15:00');
+      const { status, body } = await send('POST', '', values('08:00', null, OPEN_END));
+
+      expect(status).toBe(409);
+      expect(body.error.details.corrections[0].description).toBe('13:00–15:00 wird gelöscht');
+    });
+
+    it('A-22: behält Zeilenumbrüche in der Beschreibung', async () => {
+      const entry = await store('13:00', '15:00', { description: 'Analyse\nUmsetzung' });
+      expect(entry.description).toBe('Analyse\nUmsetzung');
+    });
+
     it.each([
       ['description', { description: ' ' }],
       ['projectId', { projectId: 'Website' }],
@@ -148,7 +208,6 @@ describe('Zeiten-API: erfassen, bearbeiten, löschen (#62, #63)', () => {
       ['startDate', { startDate: '23.11.2026' }],
       ['startTime', { startTime: '9 Uhr' }],
       ['endTime', { endTime: '25:00' }],
-      ['end', { endDate: null, endTime: null }],
       ['endTime', { endTime: null }],
       ['confirmedFingerprint', { confirmedFingerprint: 1 }],
     ])('NFR-02: meldet ein ungültiges Feld %s mit 400', async (field, fields) => {
@@ -285,24 +344,55 @@ describe('Zeiten-API: erfassen, bearbeiten, löschen (#62, #63)', () => {
       expect(body.error.message).toBe(FR_22_MESSAGE);
     });
 
-    it('US-17 / FR-21: ändert eine laufende Zeit ohne Ende und schliesst sie mit Ende ab', async () => {
+    it('US-17 / FR-21: ändert eine laufende Zeit, schliesst sie mit Ende ab und öffnet sie ohne Ende wieder (A-21)', async () => {
       const running = await startAt('08:00');
-      const open = { endDate: null, endTime: null };
-      const changed = await send('PUT', `/${running.id}`, values('07:30', null, open));
+      const changed = await send('PUT', `/${running.id}`, values('07:30', null, OPEN_END));
       expect(changed.body.entry).toMatchObject({ startTime: '07:30', endDate: null, endTime: null });
 
       await send('PUT', `/${running.id}`, values('07:30', '12:00'));
       expect(await dayTimes()).toEqual(['07:30–12:00']);
 
-      const reopened = await send('PUT', `/${running.id}`, values('07:30', null, open));
-      expect(reopened.status).toBe(400);
-      expect(reopened.body.error.field).toBe('end');
+      const reopened = await send('PUT', `/${running.id}`, values('07:30', null, OPEN_END));
+      expect(reopened.status).toBe(200);
+      expect(await dayTimes()).toEqual(['07:30–läuft']);
+    });
+
+    it('A-21 / FR-20: öffnet einen beendeten Eintrag nicht, wenn schon eine Zeit läuft', async () => {
+      const finished = await store('06:00', '07:00');
+      await startAt('08:00');
+      const { status, body } = await send('PUT', `/${finished.id}`, values('06:00', null, OPEN_END));
+
+      expect(status).toBe(409);
+      expect(body.error.message).toBe('Bitte zuerst die laufende Zeit stoppen');
+      expect(await dayTimes()).toEqual(['06:00–07:00', '08:00–läuft']);
+    });
+
+    it('A-21 / FR-22: lehnt eine laufende Zeit ab dieser Minute ab, wenn ein Eintrag erst später endet', async () => {
+      clock.setTo(`${DAY}T10:00:00+01:00`);
+      await store('08:00', '12:00');
+      const { status, body } = await send('POST', '', values('10:00', null, OPEN_END));
+
+      expect(status).toBe(409);
+      expect(body.error.message).toBe('Die Zeit braucht ein Ende, weil der Eintrag 08:00–12:00 in der Zukunft endet.');
+      expect(await dayTimes()).toEqual(['08:00–12:00']);
+    });
+
+    it('A-21 / FR-22: öffnet eine beendete Zeit nicht, wenn morgen schon ein Eintrag geplant ist', async () => {
+      clock.setTo(`${DAY}T11:57:00+01:00`);
+      const today = await store('07:00', '12:00');
+      await store('07:00', '12:00', { startDate: NEXT_DAY, endDate: NEXT_DAY });
+      const { status, body } = await send('PUT', `/${today.id}`, values('07:00', null, OPEN_END));
+
+      expect(status).toBe(409);
+      expect(body.error.message)
+        .toBe('Die Zeit braucht ein Ende, weil der Eintrag 24.11.2026 07:00–24.11.2026 12:00 in der Zukunft endet.');
+      expect(await dayTimes()).toEqual(['07:00–12:00']);
     });
 
     it('US-17 / A-20: lehnt einen Beginn in der Zukunft bei einer laufenden Zeit mit 400 ab', async () => {
       const running = await startAt('08:00');
       clock.setTo(`${DAY}T11:00:00+01:00`);
-      const { status, body } = await send('PUT', `/${running.id}`, values('13:00', null, { endDate: null, endTime: null }));
+      const { status, body } = await send('PUT', `/${running.id}`, values('13:00', null, OPEN_END));
 
       expect(status).toBe(400);
       expect(body.error).toEqual({

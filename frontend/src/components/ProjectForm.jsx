@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import ErrorBanner from "@/components/ErrorBanner";
 import FormField from "@/components/FormField";
+import SelectField from "@/components/SelectField";
+import TextareaField from "@/components/TextareaField";
 import { GENERAL_ERROR } from "@/lib/formErrors";
 import { submitForm } from "@/lib/submitForm";
 import {
@@ -12,10 +13,6 @@ import {
 } from "@/lib/projectFormRules";
 
 const PROJECT_FIELD_NAMES = ["customerId", "name", "description", "targetHours"];
-const SELECT_CLASS =
-  "h-8 w-full min-w-0 rounded-lg border border-input bg-background px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive md:text-sm";
-const TEXTAREA_CLASS =
-  "min-h-24 w-full rounded-lg border border-input bg-background px-2.5 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive";
 
 /**
  * Formular für Projekte erfassen und bearbeiten (US-10, US-11).
@@ -79,8 +76,11 @@ function ProjectForm({ project, customers, customerName, onSubmit, onSaved, onCa
             <span className="font-medium">Kunde:</span> {customerName}
           </p>
         ) : (
-          <CustomerField
-            customers={customers}
+          <SelectField
+            id="project-customer"
+            name="customerId"
+            label="Kunde"
+            options={customers.map(({ id, displayName }) => ({ value: id, label: displayName }))}
             value={values.customerId}
             error={errors.customerId}
             onChange={handleChange}
@@ -99,7 +99,11 @@ function ProjectForm({ project, customers, customerName, onSubmit, onSaved, onCa
           disabled={isSubmitting}
         />
 
-        <DescriptionField
+        <TextareaField
+          id="project-description"
+          name="description"
+          label="Auftragsbeschreibung (optional)"
+          maxLength={2000}
           value={values.description}
           error={errors.description}
           onChange={handleChange}
@@ -131,64 +135,6 @@ function ProjectForm({ project, customers, customerName, onSubmit, onSaved, onCa
         </div>
       </form>
     </section>
-  );
-}
-
-function CustomerField({ customers, value, error, onChange, disabled }) {
-  const errorId = "project-customer-error";
-
-  return (
-    <div className="grid gap-1.5">
-      <Label htmlFor="project-customer">Kunde</Label>
-      <select
-        id="project-customer"
-        name="customerId"
-        className={SELECT_CLASS}
-        value={value}
-        onChange={onChange}
-        aria-invalid={Boolean(error)}
-        aria-describedby={error ? errorId : undefined}
-        disabled={disabled}
-      >
-        <option value="">Bitte auswählen</option>
-        {customers.map((customer) => (
-          <option key={customer.id} value={customer.id}>
-            {customer.displayName}
-          </option>
-        ))}
-      </select>
-      {error && (
-        <p id={errorId} className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
-
-function DescriptionField({ value, error, onChange, disabled }) {
-  const errorId = "project-description-error";
-
-  return (
-    <div className="grid gap-1.5">
-      <Label htmlFor="project-description">Auftragsbeschreibung (optional)</Label>
-      <textarea
-        id="project-description"
-        name="description"
-        className={TEXTAREA_CLASS}
-        maxLength={2000}
-        value={value}
-        onChange={onChange}
-        aria-invalid={Boolean(error)}
-        aria-describedby={error ? errorId : undefined}
-        disabled={disabled}
-      />
-      {error && (
-        <p id={errorId} className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
-    </div>
   );
 }
 

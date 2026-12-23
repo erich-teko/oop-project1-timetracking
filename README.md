@@ -193,6 +193,16 @@ Die Anleitung zur Installation und zum Starten des Frontends steht in der [Front
 
 Die Datenbank speichert Zeiteinträge mit Benutzer- und Projektbezug. Repository-Abfragen begrenzen den Zugriff auf den jeweiligen Benutzer. Ein laufender Eintrag wird beim Start einer weiteren Zeit gestoppt oder verworfen.
 
+Die Stoppuhr startet und stoppt eine Zeit per Klick (US-14, US-15). Sie steht nach der Anmeldung auf jeder Seite.
+
+| Methode | Adresse | Wirkung |
+|---|---|---|
+| GET | `/api/time-entries/running` | Laufende Zeit oder `null` |
+| POST | `/api/time-entries/start` | Zeit ab jetzt starten, mit `projectId` und `description` |
+| POST | `/api/time-entries/stop` | Laufende Zeit stoppen, unter einer Minute verwerfen (FR-19) |
+
+Endet ein anderer Eintrag erst in der Zukunft, lässt sich keine Zeit starten (A-24).
+
 ## Projekte
 
 - Im Reiter "Projekte" lassen sich Projekte anlegen, bearbeiten und abschliessen.

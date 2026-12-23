@@ -47,24 +47,41 @@ describe('DayList (#75)', () => {
     expect(list.totalMinutes()).toBe(225);
   });
 
-  it('AK-23.3: Gegeben 23.11. 22:00 bis 24.11. 02:00, dann steht er in der Liste vom 23.11. und zählt dort 2:00', () => {
+  it('AK-23.3: Gegeben 23.11. 22:00 bis 24.11. 02:00, dann steht er in der Liste vom 23.11. mit 2:00 von 4:00', () => {
     const overnight = entry(1, '2026-11-23T22:00', '2026-11-24T02:00');
 
     const list = dayList(NOV_23, [overnight]);
 
     expect(list.entries()).toEqual([overnight]);
     expect(list.totalMinutes()).toBe(120);
+    expect(list.minutesOf(overnight)).toBe(120);
     expect(list.durationOf(overnight)).toBe(240);
   });
 
-  it('AK-23.3 / FR-24: Gegeben derselbe Eintrag, dann fehlt er in der Liste vom 24.11., zählt dort aber 2:00', () => {
+  it('AK-23.3 / FR-24: Gegeben derselbe Eintrag, dann steht er auch in der Liste vom 24.11. mit 2:00, vor den Einträgen dieses Tages', () => {
     const overnight = entry(1, '2026-11-23T22:00', '2026-11-24T02:00');
     const morning = entry(2, '2026-11-24T08:00', '2026-11-24T09:00');
 
-    const list = dayList(NOV_24, [overnight, morning]);
+    const list = dayList(NOV_24, [morning, overnight]);
 
-    expect(list.entries()).toEqual([morning]);
+    expect(list.entries()).toEqual([overnight, morning]);
+    expect(list.entries().map((item) => list.minutesOf(item))).toEqual([120, 60]);
     expect(list.totalMinutes()).toBe(180);
+  });
+
+  it('AK-23.3: Gegeben ein Eintrag endet genau um 00:00, dann steht er nur am Tag seines Beginns', () => {
+    const untilMidnight = entry(1, '2026-11-23T22:00', '2026-11-24T00:00');
+
+    expect(dayList(NOV_23, [untilMidnight]).entries()).toEqual([untilMidnight]);
+    expect(dayList(NOV_24, [untilMidnight]).entries()).toEqual([]);
+  });
+
+  it('AK-23.4: Gegeben eine Zeit ist eben gestartet, dann steht sie mit 0 Minuten in der Liste', () => {
+    const running = entry(1, '2026-11-23T08:00');
+    const list = dayList(NOV_23, [running], new Date('2026-11-23T08:00:30+01:00'));
+
+    expect(list.entries()).toEqual([running]);
+    expect(list.totalMinutes()).toBe(0);
   });
 
   it('AK-23.4 / A-18: Gegeben eine Zeit läuft seit 08:00 und es ist 10:30, dann zählt sie in Dauer und Summe 2:30', () => {
@@ -78,21 +95,23 @@ describe('DayList (#75)', () => {
     expect(list.totalMinutes()).toBe(150);
   });
 
-  it('A-18 / FR-24: Gegeben eine Zeit läuft seit dem Vortag 17:00 und es ist 09:00, dann zählen heute 9:00', () => {
+  it('A-18 / FR-24: Gegeben eine Zeit läuft seit dem Vortag 17:00 und es ist 09:00, dann steht sie auch heute in der Liste mit 9:00', () => {
     const running = entry(1, '2026-11-22T17:00');
     const now = new Date('2026-11-23T09:00+01:00');
 
     const list = dayList(NOV_23, [running], now);
 
-    expect(list.entries()).toEqual([]);
+    expect(list.entries()).toEqual([running]);
     expect(list.totalMinutes()).toBe(540);
   });
 
-  it('A-18: Gegeben ein späterer Tag, dann zählt eine laufende Zeit dort nichts', () => {
+  it('A-18: Gegeben ein späterer Tag, dann fehlt eine laufende Zeit dort und zählt nichts', () => {
     const running = entry(1, '2026-11-23T08:00');
     const now = new Date('2026-11-23T10:00+01:00');
 
-    expect(dayList(NOV_24, [running], now).totalMinutes()).toBe(0);
+    const list = dayList(NOV_24, [running], now);
+    expect(list.entries()).toEqual([]);
+    expect(list.totalMinutes()).toBe(0);
   });
 
   it('FR-24: Gegeben ein Eintrag, der am nächsten Tag beginnt, dann fehlt er und zählt nichts', () => {

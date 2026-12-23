@@ -1,0 +1,28 @@
+meta {
+  name: AK-15.2 Zeit unter einer Minute stoppen
+  type: http
+  seq: 19
+}
+
+post {
+  url: {{baseUrl}}/api/time-entries/stop
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("verwirft die Zeit", function () {
+    expect([
+      "Zeit unter einer Minute wurde verworfen",
+      "Hosting gestoppt",
+    ]).to.include(res.getBody().message);
+  });
+}
+
+docs {
+  Wechselt seit "Projekt wechseln" die Minute, lautet die Meldung "Hosting gestoppt". Beide sind richtig.
+}

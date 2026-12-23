@@ -1,0 +1,29 @@
+meta {
+  name: AK-14.4 400 Start ohne Beschreibung
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/api/time-entries/start
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "projectId": {{stopwatchWebsiteId}},
+    "description": ""
+  }
+}
+
+assert {
+  res.status: eq 400
+}
+
+tests {
+  test("nennt das Feld Beschreibung", function () {
+    expect(res.getBody().error.message).to.equal("Beschreibung: 1 bis 200 Zeichen");
+    expect(res.getBody().error.field).to.equal("description");
+  });
+}

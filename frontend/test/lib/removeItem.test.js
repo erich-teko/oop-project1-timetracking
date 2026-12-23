@@ -1,16 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../src/api/ApiError.js";
-import { removeCustomer } from "../../src/lib/removeCustomer.js";
+import { removeItem } from "../../src/lib/removeItem.js";
 
 const MUSTER_AG = Object.freeze({ id: 4, displayName: "Muster AG" });
 
 async function noReload() {}
 
-describe("removeCustomer", () => {
+describe("removeItem", () => {
   it("AK-09.1: löscht den Kunden über seine ID", async () => {
     const remove = vi.fn().mockResolvedValue(undefined);
 
-    const outcome = await removeCustomer({ customer: MUSTER_AG, remove, reload: noReload });
+    const outcome = await removeItem({ item: MUSTER_AG, remove, reload: noReload });
 
     expect(remove).toHaveBeenCalledWith(4);
     expect(outcome).toEqual({ error: null });
@@ -21,15 +21,25 @@ describe("removeCustomer", () => {
       new ApiError("Kunde hat noch Projekte und kann nicht gelöscht werden", { status: 409 }),
     );
 
-    const outcome = await removeCustomer({ customer: MUSTER_AG, remove, reload: noReload });
+    const outcome = await removeItem({ item: MUSTER_AG, remove, reload: noReload });
 
     expect(outcome).toEqual({ error: "Kunde hat noch Projekte und kann nicht gelöscht werden" });
+  });
+
+  it("AK-18.3: gibt die Meldung bei einem abgeschlossenen Projekt unverändert weiter", async () => {
+    const message = "Zeiten eines abgeschlossenen Projekts lassen sich nicht verändern.";
+    const remove = vi.fn().mockRejectedValue(new ApiError(message, { status: 409 }));
+
+    const outcome = await removeItem({ item: { id: 5 }, remove, reload: noReload });
+
+    expect(remove).toHaveBeenCalledWith(5);
+    expect(outcome).toEqual({ error: message });
   });
 
   it("NFR-03: zeigt bei einem unerwarteten Fehler keine technischen Details", async () => {
     const remove = vi.fn().mockRejectedValue(new TypeError("Cannot read properties of undefined"));
 
-    const outcome = await removeCustomer({ customer: MUSTER_AG, remove, reload: noReload });
+    const outcome = await removeItem({ item: MUSTER_AG, remove, reload: noReload });
 
     expect(outcome.error).toBe("Ein unerwarteter Fehler ist aufgetreten. Bitte später erneut versuchen.");
   });
@@ -44,7 +54,7 @@ describe("removeCustomer", () => {
       steps.push("neu geladen");
     });
 
-    await removeCustomer({ customer: MUSTER_AG, remove, reload });
+    await removeItem({ item: MUSTER_AG, remove, reload });
     steps.push("fertig");
 
     expect(steps).toEqual(["gelöscht", "neu geladen", "fertig"]);
@@ -56,7 +66,7 @@ describe("removeCustomer", () => {
     );
     const reload = vi.fn().mockResolvedValue(undefined);
 
-    await removeCustomer({ customer: MUSTER_AG, remove, reload });
+    await removeItem({ item: MUSTER_AG, remove, reload });
 
     expect(reload).toHaveBeenCalledTimes(1);
   });

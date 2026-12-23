@@ -40,11 +40,14 @@ export class DayListService {
    *   totalMinutes: number,
    *   rows: Array<{
    *     entry: import('../domain/timeEntries/TimeEntry.js').TimeEntry,
+   *     dayMinutes: number,
    *     durationMinutes: number,
    *     projectName: string,
    *     customerName: string,
+   *     projectClosed: boolean,
    *   }>,
-   * }>} rows nach Beginn sortiert (AK-23.1)
+   * }>} rows nach Beginn sortiert (AK-23.1). dayMinutes ist der Anteil dieses Tages (AK-23.3),
+   *   durationMinutes die ganze Dauer. projectClosed sperrt das Ändern und Löschen (FR-16)
    * @throws {ValidationError} mit field "date", wenn das Datum ungültig ist (NFR-02)
    */
   async dayList(userId, isoDate) {
@@ -53,11 +56,13 @@ export class DayListService {
     const entries = await this.#entriesAround(userId, day);
     const list = new DayList({ day, entries, now });
 
-    const names = new NameLookup(userId, this.#projectRepository, this.#customerRepository);
+    const projects = new ProjectLookup(userId, this.#projectRepository, this.#customerRepository);
     const rows = [];
     for (const entry of list.entries()) {
-      const { projectName, customerName } = await names.forProject(entry.projectId);
-      rows.push({ entry, durationMinutes: list.durationOf(entry), projectName, customerName });
+      const project = await projects.find(entry.projectId);
+      rows.push({
+        entry, dayMinutes: list.minutesOf(entry), durationMinutes: list.durationOf(entry), ...project,
+      });
     }
 
     return { day, totalMinutes: list.totalMinutes(), rows };
@@ -86,14 +91,14 @@ export class DayListService {
 }
 
 /**
- * Sucht Projekt- und Kundennamen und merkt sie sich.
+ * Sucht die Angaben zum Projekt eines Eintrags und merkt sie sich.
  * So lädt die Tagesliste jedes Projekt und jeden Kunden nur einmal.
  */
-class NameLookup {
+class ProjectLookup {
   #userId;
   #projectRepository;
   #customerRepository;
-  #namesByProjectId = new Map();
+  #detailsByProjectId = new Map();
 
   constructor(userId, projectRepository, customerRepository) {
     this.#userId = userId;
@@ -103,13 +108,13 @@ class NameLookup {
 
   /**
    * @param {number} projectId
-   * @returns {Promise<{ projectName: string, customerName: string }>}
+   * @returns {Promise<{ projectName: string, customerName: string, projectClosed: boolean }>}
    */
-  async forProject(projectId) {
-    if (!this.#namesByProjectId.has(projectId)) {
-      this.#namesByProjectId.set(projectId, await this.#load(projectId));
+  async find(projectId) {
+    if (!this.#detailsByProjectId.has(projectId)) {
+      this.#detailsByProjectId.set(projectId, await this.#load(projectId));
     }
-    return this.#namesByProjectId.get(projectId);
+    return this.#detailsByProjectId.get(projectId);
   }
 
   async #load(projectId) {
@@ -122,6 +127,6 @@ class NameLookup {
     if (customer === null) {
       throw new Error(`Kunde ${project.customerId} zum Projekt ${projectId} fehlt.`);
     }
-    return { projectName: project.name, customerName: customer.displayName() };
+    return { projectName: project.name, customerName: customer.displayName(), projectClosed: project.isClosed() };
   }
 }

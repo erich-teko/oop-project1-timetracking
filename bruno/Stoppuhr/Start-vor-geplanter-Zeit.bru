@@ -1,0 +1,31 @@
+meta {
+  name: A-24 409 Start vor einer geplanten Zeit
+  type: http
+  seq: 21
+}
+
+post {
+  url: {{baseUrl}}/api/time-entries/start
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "projectId": {{stopwatchWebsiteId}},
+    "description": "Analyse"
+  }
+}
+
+assert {
+  res.status: eq 409
+}
+
+tests {
+  test("nennt das Ende des anderen Eintrags", function () {
+    const [year, month, day] = bru.getVar("stopwatchTomorrow").split("-");
+    expect(res.getBody().error.message).to.equal(
+      `Ein anderer Eintrag endet erst am ${day}.${month}.${year} um 15:00. Bitte zuerst diesen Eintrag anpassen`,
+    );
+  });
+}

@@ -253,7 +253,7 @@ Im Frontend liest der API-Client `message` und `field` und wirft einen `ApiError
 ### Kontext
 
 Massgebend ist die Zeitzone Europe/Zurich mit Sommer- und Winterzeit (FR-26).  
-Sie bestimmt, an welchem Tag ein Eintrag beginnt (FR-24), wann ein Tag anfängt und endet und welche Uhrzeit angezeigt wird.  
+Sie bestimmt, in welchen Tageslisten ein Eintrag steht (FR-24), wann ein Tag anfängt und endet und welche Uhrzeit angezeigt wird.  
 Ein Tag dauert nicht immer 24 Stunden. Bei der Umstellung auf Sommerzeit sind es 23, bei der Umstellung auf Winterzeit 25.  
 Der Browser kann in einer anderen Zeitzone laufen als die Schweiz.  
 Das Frontend darf keine Fachregeln aus Kapitel 5 enthalten (NFR-12).  

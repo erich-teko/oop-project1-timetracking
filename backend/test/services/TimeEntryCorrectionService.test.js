@@ -140,14 +140,14 @@ describe('TimeEntryCorrectionService (#62)', () => {
   });
 
   it('FR-22: lehnt ab, wenn neben der bearbeiteten laufenden Zeit ein Eintrag später beginnt', async () => {
-    await store('09:30', '11:00');
     const running = await store('09:45');
+    await store('09:30', '11:00');
     clock.setTo(at('10:00'));
 
     const error = await rejectionOf(service.save(USER_ID, running.copyWithRange(range('09:00'))));
 
     expect(error).not.toBeInstanceOf(CorrectionConfirmationRequiredError);
-    expect(error.message).toBe('Es läuft eine Zeit seit 09:00. Ein Eintrag darf nicht später beginnen');
+    expect(error.message).toBe('Die Zeit braucht ein Ende, weil der Eintrag 09:30–11:00 in der Zukunft endet.');
     expect(await listTimes()).toEqual([[at('09:30'), at('11:00')], [at('09:45'), null]]);
   });
 

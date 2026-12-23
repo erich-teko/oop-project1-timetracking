@@ -15,7 +15,7 @@ const at = (value) => new Date(`${value}+01:00`);
 
 /**
  * Integrationstests über die ganze App: Anmeldung per Cookie, Router, Service und Repository im Speicher.
- * Die Einträge entstehen direkt im Repository, weil es noch keine Endpunkte zum Erfassen gibt (US-14, US-16).
+ * Die Einträge entstehen direkt im Repository. Die Endpunkte zum Starten und Erfassen haben eigene Tests (US-14, US-16).
  */
 describe('Zeiten-API (#75)', () => {
   let server;
@@ -88,8 +88,8 @@ describe('Zeiten-API (#75)', () => {
     it('FR-01 / NFR-06: ein anderer Benutzer sieht weder Einträge noch Hinweis', async () => {
       clock.setTo(at('2026-11-23T10:00'));
       const website = await addProject(userId, 'Website', { type: 'company', companyName: 'Muster AG' });
-      await addEntry(website, 'Analyse', '2026-11-23T08:00', '2026-11-23T09:30');
       await addEntry(website, 'Vergessen', '2026-11-22T17:00');
+      await addEntry(website, 'Analyse', '2026-11-23T08:00', '2026-11-23T09:30');
       const other = await register('ben.beispiel');
 
       const day = await (await get('/day?date=2026-11-23', other.cookie)).json();
@@ -118,31 +118,51 @@ describe('Zeiten-API (#75)', () => {
         totalMinutes: 225,
         entries: [
           {
-            id: morning.id, projectId: website.id, startTime: '08:00', endDate: '2026-11-23', endTime: '09:30',
-            isRunning: false, durationMinutes: 90, customerName: 'Muster AG', projectName: 'Website',
-            description: 'Analyse',
+            id: morning.id, projectId: website.id, startDate: '2026-11-23', startTime: '08:00',
+            endDate: '2026-11-23', endTime: '09:30', isRunning: false, dayMinutes: 90, durationMinutes: 90, customerName: 'Muster AG', projectName: 'Website',
+            projectClosed: false, description: 'Analyse',
           },
           {
-            id: afternoon.id, projectId: hosting.id, startTime: '13:00', endDate: '2026-11-23', endTime: '15:15',
-            isRunning: false, durationMinutes: 135, customerName: 'Meier Hans', projectName: 'Hosting',
-            description: 'Server',
+            id: afternoon.id, projectId: hosting.id, startDate: '2026-11-23', startTime: '13:00',
+            endDate: '2026-11-23', endTime: '15:15', isRunning: false, dayMinutes: 135, durationMinutes: 135, customerName: 'Meier Hans', projectName: 'Hosting',
+            projectClosed: false, description: 'Server',
           },
         ],
       });
     });
 
-    it('AK-23.3: zeigt den Eintrag über Mitternacht am 23.11. mit Ende 24.11. 02:00 und zählt an beiden Tagen 2:00', async () => {
+    it('AK-17.3 / AK-18.3: kennzeichnet Einträge eines abgeschlossenen Projekts', async () => {
       const website = await addProject(userId, 'Website', { type: 'company', companyName: 'Muster AG' });
-      await addEntry(website, 'Nachtarbeit', '2026-11-23T22:00', '2026-11-24T02:00');
+      const hosting = await addProject(userId, 'Hosting', { type: 'private', firstName: 'Hans', lastName: 'Meier' });
+      await addEntry(website, 'Analyse', '2026-11-23T08:00', '2026-11-23T09:30');
+      await addEntry(hosting, 'Server', '2026-11-23T13:00', '2026-11-23T15:15');
+      const closing = await fetch(`${server.baseUrl}/api/projects/${website.id}/close`, {
+        method: 'POST', headers: { Cookie: cookie },
+      });
+      expect(closing.ok).toBe(true);
+
+      const body = await (await get('/day?date=2026-11-23')).json();
+
+      expect(body.entries).toMatchObject([
+        { projectName: 'Website', projectClosed: true },
+        { projectName: 'Hosting', projectClosed: false },
+      ]);
+    });
+
+    it('AK-23.3: zeigt den Eintrag über Mitternacht an beiden Tagen mit 2:00 von 4:00', async () => {
+      const website = await addProject(userId, 'Website', { type: 'company', companyName: 'Muster AG' });
+      const { id } = await addEntry(website, 'Nachtarbeit', '2026-11-23T22:00', '2026-11-24T02:00');
 
       const nov23 = await (await get('/day?date=2026-11-23')).json();
       const nov24 = await (await get('/day?date=2026-11-24')).json();
 
-      expect(nov23.entries).toMatchObject([
-        { startTime: '22:00', endDate: '2026-11-24', endTime: '02:00', durationMinutes: 240 },
-      ]);
+      const overnight = {
+        id, startDate: '2026-11-23', startTime: '22:00', endDate: '2026-11-24', endTime: '02:00',
+        dayMinutes: 120, durationMinutes: 240,
+      };
+      expect(nov23.entries).toMatchObject([overnight]);
       expect(nov23.totalMinutes).toBe(120);
-      expect(nov24.entries).toEqual([]);
+      expect(nov24.entries).toMatchObject([overnight]);
       expect(nov24.totalMinutes).toBe(120);
     });
 

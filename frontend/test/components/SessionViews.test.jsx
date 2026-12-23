@@ -70,4 +70,10 @@ describe("MainLayout", () => {
   it("AK-19.3: zeigt ohne offene Zeit vom Vortag keinen Hinweis", () => {
     expect(html).not.toContain("Offene Zeit seit");
   });
+
+  it("US-14 / NFR-07: zeigt die Stoppuhr schon auf der Startseite, beim Laden ohne Stoppen", () => {
+    expect(html).toContain('aria-label="Stoppuhr"');
+    expect(html).toContain("Starten");
+    expect(html).not.toContain("Stoppen");
+  });
 });

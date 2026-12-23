@@ -31,6 +31,9 @@ describe('Infoseite des Backends', () => {
         timeEntries: '/api/time-entries',
         dayList: '/api/time-entries/day',
         openReminder: '/api/time-entries/open-reminder',
+        runningEntry: '/api/time-entries/running',
+        startEntry: '/api/time-entries/start',
+        stopEntry: '/api/time-entries/stop',
       },
     });
   });

@@ -9,8 +9,7 @@ import { openReminderText } from "@/lib/timeFormat";
  * Ohne Hinweis zeigt die Komponente nichts. Ist die Zeit abgeschlossen, liefert das Backend
  * keinen Hinweis mehr und die Komponente verschwindet (AK-19.3).
  *
- * Der Link zum Bearbeiten (AK-19.2) erscheint nur, wenn onEdit übergeben wird.
- * Das Bearbeiten kommt mit US-17. Bis dahin übergibt MainLayout kein onEdit.
+ * Der Link öffnet den Eintrag zum Bearbeiten (AK-19.2). Er erscheint nur, wenn onEdit übergeben wird.
  *
  * @param {{
  *   reminder: import("@/api/timeEntryApi").OpenReminder | null,
@@ -42,7 +41,7 @@ function EditLink({ reminder, onEdit }) {
     return null;
   }
   return (
-    <Button variant="link" onClick={() => onEdit(reminder.id)}>
+    <Button variant="outline" size="sm" onClick={() => onEdit(reminder.id)}>
       Eintrag bearbeiten
     </Button>
   );
