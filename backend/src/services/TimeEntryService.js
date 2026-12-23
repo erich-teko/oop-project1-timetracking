@@ -1,11 +1,9 @@
 import { NotFoundError } from '../domain/errors/NotFoundError.js';
-import { ValidationError } from '../domain/errors/ValidationError.js';
 import { TimeEntry } from '../domain/timeEntries/TimeEntry.js';
 import { TimeRange } from '../domain/timeEntries/TimeRange.js';
 
 const ENTRY_NOT_FOUND_MESSAGE = 'Zeiteintrag nicht gefunden.';
 const PROJECT_NOT_FOUND_MESSAGE = 'Projekt nicht gefunden.';
-const END_REQUIRED_MESSAGE = 'Bitte ein Ende angeben.';
 
 /**
  * Anwendungsfälle zum Erfassen, Bearbeiten und Löschen einer Zeit (US-16, US-17, US-18).
@@ -34,21 +32,20 @@ export class TimeEntryService {
   }
 
   /**
-   * Erfasst eine Zeit nachträglich (US-16). Sie braucht immer ein Ende.
+   * Erfasst eine Zeit nachträglich (US-16). Ohne Ende läuft sie weiter (A-21).
    * @param {number} userId angemeldeter Benutzer
    * @param {TimeEntryValues} values
    * @param {string} [confirmedFingerprint] bestätigter Korrekturvorschlag (AK-21.1)
    * @returns {Promise<SaveResult>}
    */
   async create(userId, values, confirmedFingerprint) {
-    if (values.end === null) throw new ValidationError(END_REQUIRED_MESSAGE, { field: 'end' });
     const entry = entryFrom(userId, null, values);
     (await this.#loadProject(userId, entry.projectId)).assertCanRecordTime();
     return this.#correctionService.save(userId, entry, confirmedFingerprint);
   }
 
   /**
-   * Ändert eine Zeit (US-17). Nur eine laufende Zeit darf ohne Ende bleiben.
+   * Ändert eine Zeit (US-17). Ohne Ende läuft sie weiter, auch wenn sie vorher beendet war (A-21).
    * @param {number} userId angemeldeter Benutzer
    * @param {number} entryId
    * @param {TimeEntryValues} values alle Felder des Formulars
@@ -60,7 +57,6 @@ export class TimeEntryService {
     if (stored === null) throw new NotFoundError(ENTRY_NOT_FOUND_MESSAGE);
     (await this.#loadProject(userId, stored.projectId)).assertCanChangeTimeEntries();
 
-    if (values.end === null && !stored.isOpen()) throw new ValidationError(END_REQUIRED_MESSAGE, { field: 'end' });
     const entry = entryFrom(userId, entryId, values);
     (await this.#loadProject(userId, entry.projectId)).assertCanRecordTime();
     return this.#correctionService.save(userId, entry, confirmedFingerprint);

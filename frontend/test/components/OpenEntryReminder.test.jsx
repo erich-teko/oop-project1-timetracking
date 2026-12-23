@@ -30,7 +30,7 @@ describe("OpenEntryReminder (#75)", () => {
     expect(onEdit).toHaveBeenCalledWith(7);
   });
 
-  it("AK-19.2: zeigt ohne onEdit keinen Link, solange US-17 fehlt", () => {
+  it("AK-19.2: zeigt ohne onEdit keinen Link", () => {
     const html = renderToStaticMarkup(<OpenEntryReminder reminder={REMINDER} />);
 
     expect(html).not.toContain("Eintrag bearbeiten");

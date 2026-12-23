@@ -27,8 +27,15 @@ describe('Span (#62)', () => {
     expect(span('10:00', null, '10:30').overlaps(edited)).toBe(false);
   });
 
-  it('FR-19 / FR-29: eine laufende Zeit aus dieser Minute überschneidet nichts', () => {
-    expect(span('09:30', null, '09:30').overlaps(edited)).toBe(false);
+  it('FR-29: eine laufende Zeit aus dieser Minute zählt als eine Minute lang', () => {
+    const justStarted = span('09:30', null, '09:30');
+    expect(justStarted.end).toEqual(at('09:31'));
+    expect(justStarted.overlaps(edited)).toBe(true);
+    expect(edited.overlaps(justStarted)).toBe(true);
+  });
+
+  it('FR-28 / FR-29: eine laufende Zeit aus dieser Minute darf die andere Zeit berühren', () => {
+    expect(span('10:00', null, '10:00').overlaps(edited)).toBe(false);
   });
 
   it('beschreibt die Lage zur bearbeiteten Zeit', () => {

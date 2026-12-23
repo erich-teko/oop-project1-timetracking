@@ -18,6 +18,18 @@ assert {
   res.status: eq 200
 }
 
+tests {
+  test("kennzeichnet, dass das Demo-Projekt nicht abgeschlossen ist (AK-17.3, AK-18.3)", function () {
+    res.getBody().entries.forEach((entry) => expect(entry.projectClosed).to.equal(false));
+  });
+
+  test("die Anteile der Einträge ergeben die Tagessumme (AK-23.3)", function () {
+    const body = res.getBody();
+    const sum = body.entries.reduce((total, entry) => total + entry.dayMinutes, 0);
+    expect(sum).to.equal(body.totalMinutes);
+  });
+}
+
 docs {
   Zeigt nach jedem Fall das Ergebnis. Die Fälle rufen ihn auch selbst auf.
 }

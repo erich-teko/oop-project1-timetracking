@@ -69,9 +69,11 @@ function toDayListResponse({ day, totalMinutes, rows }) {
 
 /**
  * Eine Zeile der Tagesliste (AK-23.1). Bei einer laufenden Zeit sind endDate und endTime null (AK-23.4).
- * endDate zeigt, ob ein Eintrag über Mitternacht geht (AK-23.3).
+ * Ein Eintrag über Mitternacht steht an beiden Tagen, mit startDate und endDate (AK-23.3).
+ * dayMinutes ist der Anteil des angezeigten Tages, durationMinutes die ganze Dauer.
+ * projectClosed zeigt, dass sich der Eintrag weder ändern noch löschen lässt (FR-16, AK-17.3, AK-18.3).
  */
-function toEntryResponse({ entry, durationMinutes, projectName, customerName }) {
+function toEntryResponse({ entry, dayMinutes, durationMinutes, projectName, customerName, projectClosed }) {
   const { start, end } = entry.range;
   let endDate = null;
   let endTime = null;
@@ -83,13 +85,16 @@ function toEntryResponse({ entry, durationMinutes, projectName, customerName }) 
   return {
     id: entry.id,
     projectId: entry.projectId,
+    startDate: calendarDateKey(start),
     startTime: formatLocalTime(start),
     endDate,
     endTime,
     isRunning: entry.isOpen(),
+    dayMinutes,
     durationMinutes,
     customerName,
     projectName,
+    projectClosed,
     description: entry.description,
   };
 }

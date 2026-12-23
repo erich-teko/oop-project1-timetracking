@@ -1,4 +1,5 @@
 import { BusinessRuleError } from '../errors/BusinessRuleError.js';
+import { TimeEntry } from '../timeEntries/TimeEntry.js';
 import { formatLocalTime } from '../timeEntries/timeEntryCalendar.js';
 import { createCorrection } from './correctionTypes.js';
 import { CorrectionText } from './CorrectionText.js';
@@ -38,11 +39,13 @@ export class CorrectionProposal {
    * @param {Date} input.now aktuelle Zeit, aus der Clock (FR-29)
    * @param {Iterable<number>} [input.closedProjectIds] IDs der abgeschlossenen Projekte (FR-34)
    * @returns {CorrectionProposal}
-   * @throws {BusinessRuleError} bei einem Verstoss gegen FR-22 oder FR-34. Dann gibt es keinen Vorschlag.
+   * @throws {BusinessRuleError} bei einem Verstoss gegen FR-20, FR-22 oder FR-34. Dann gibt es keinen Vorschlag.
    */
   static create({ edited, others, now, closedProjectIds = [] }) {
     if (!(now instanceof Date)) throw new TypeError('now muss die aktuelle Zeit sein.');
     const candidates = others.filter((other) => isOtherEntryOfSameUser(other, edited));
+    // FR-20 zuerst: Zwei laufende Zeiten lassen sich nicht mit einer Korrektur auflösen (A-21).
+    TimeEntry.assertNoOtherOpenEntry(edited, candidates.some((other) => other.isOpen()));
     assertNotLaterThanOpenEntry(edited, candidates);
 
     const editedSpan = Span.of(edited.range, now);
@@ -51,9 +54,9 @@ export class CorrectionProposal {
       .sort(byStart);
     assertNoClosedProject(overlapping, new Set(closedProjectIds), editedSpan);
 
-    const proposal = new CorrectionProposal(edited, overlapping.map((other) => createCorrection(other, editedSpan, now)));
-    assertEditedStaysLatestWhenOpen(edited, proposal.toChangeSet().othersAfter(candidates));
-    return proposal;
+    assertNothingEndsLaterWhenOpen(edited, candidates, now);
+
+    return new CorrectionProposal(edited, overlapping.map((other) => createCorrection(other, editedSpan, now)));
   }
 
   get edited() { return this.#edited; }
@@ -112,11 +115,20 @@ function assertNotLaterThanOpenEntry(edited, candidates) {
   }
 }
 
-/** FR-22: Läuft die bearbeitete Zeit selbst, darf auch nach den Korrekturen kein anderer Eintrag später beginnen. */
-function assertEditedStaysLatestWhenOpen(edited, othersAfter) {
-  if (edited.isOpen() && othersAfter.some((other) => other.range.start > edited.range.start)) {
-    throw laterThanOpenEntryError(edited);
-  }
+/**
+ * FR-22 / A-21: Läuft die bearbeitete Zeit selbst, darf kein anderer Eintrag nach "jetzt" enden.
+ * Ein solcher Eintrag würde auch nach den Korrekturen später beginnen, oder die laufende Zeit liefe in ihn hinein.
+ * Das gilt auch, wenn sie erst in dieser Minute beginnt.
+ * Die Meldung nennt den frühesten dieser Einträge.
+ */
+function assertNothingEndsLaterWhenOpen(edited, candidates, now) {
+  if (!edited.isOpen()) return;
+  const [blocking] = candidates.filter((other) => other.range.endAt(now) > now).sort(byStart);
+  if (blocking === undefined) return;
+
+  const { start, end } = blocking.range;
+  const text = new CorrectionText(edited.range.start, [start, end]).range(blocking.range);
+  throw new BusinessRuleError(`Die Zeit braucht ein Ende, weil der Eintrag ${text} in der Zukunft endet.`);
 }
 
 function laterThanOpenEntryError(open) {

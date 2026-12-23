@@ -99,15 +99,29 @@ describe('CorrectionProposal (#62)', () => {
   });
 
   it.each([
-    ['Fall C', '09:30', '11:00'],
-    ['Fall C mit gleichem Beginn', '09:00', '11:00'],
-    ['Fall D', '08:00', '12:00'],
-    ['ohne Überschneidung, erst später', '14:00', '15:00'],
-  ])('FR-22: lehnt eine laufende bearbeitete Zeit ab, wenn danach ein Eintrag später beginnt (%s)', (_, from, to) => {
+    ['Fall C', '09:30', '11:00', '09:30–11:00'],
+    ['Fall C mit gleichem Beginn', '09:00', '11:00', '09:00–11:00'],
+    ['Fall D', '08:00', '12:00', '08:00–12:00'],
+    ['ohne Überschneidung, erst später', '14:00', '15:00', '14:00–15:00'],
+    ['erst am nächsten Tag', '24.11. 07:00', '24.11. 12:00', '24.11.2026 07:00–24.11.2026 12:00'],
+  ])('FR-22 / A-21: lehnt eine laufende bearbeitete Zeit ab und nennt den Eintrag, der in der Zukunft endet (%s)', (_, from, to, text) => {
     const running = entry('09:00', null, { id: 42 });
     const error = captureError(() => propose([entry(from, to)], { editedEntry: running, now: '10:00' }));
     expect(error).toBeInstanceOf(BusinessRuleError);
-    expect(error.message).toBe('Es läuft eine Zeit seit 09:00. Ein Eintrag darf nicht später beginnen');
+    expect(error.message).toBe(`Die Zeit braucht ein Ende, weil der Eintrag ${text} in der Zukunft endet.`);
+  });
+
+  it('FR-22 / A-21: nennt bei mehreren Einträgen in der Zukunft den frühesten und keinen vergangenen', () => {
+    const others = [entry('16:00', '17:00'), entry('07:00', '08:00'), entry('14:00', '15:00')];
+    const error = captureError(() => propose(others, { editedEntry: entry('09:00', null, { id: 42 }), now: '10:00' }));
+    expect(error.message).toBe('Die Zeit braucht ein Ende, weil der Eintrag 14:00–15:00 in der Zukunft endet.');
+  });
+
+  it.each(['08:00', '09:00', '09:30'])('A-21 / FR-20: lehnt eine zweite laufende Zeit ab, wenn schon eine seit %s läuft', (since) => {
+    const secondOpen = entry('09:00', null, { id: null });
+    const error = captureError(() => propose([entry(since)], { editedEntry: secondOpen, now: '10:00' }));
+    expect(error).toBeInstanceOf(BusinessRuleError);
+    expect(error.message).toBe('Bitte zuerst die laufende Zeit stoppen');
   });
 
   it('FR-22: erlaubt spätere Einträge, wenn die bearbeitete Zeit ein Ende hat', () => {
@@ -115,9 +129,27 @@ describe('CorrectionProposal (#62)', () => {
     expect(propose([entry('14:00', '15:00')], { editedEntry: stopped }).isEmpty()).toBe(true);
   });
 
-  it('FR-19: eine laufende Zeit aus dieser Minute überschneidet nichts', () => {
+  it('FR-19 / FR-28: eine laufende Zeit aus dieser Minute darf an einen Eintrag anschliessen, der jetzt endet', () => {
     const running = entry('09:30', null, { id: 42 });
-    expect(propose([entry('09:15', '09:45')], { editedEntry: running, now: '09:30' }).isEmpty()).toBe(true);
+    expect(propose([entry('09:15', '09:30')], { editedEntry: running, now: '09:30' }).isEmpty()).toBe(true);
+  });
+
+  it.each(['10:00', '10:01'])('AK-20.8 / FR-29: löscht um %s eine laufende Zeit seit 10:00, wenn ich 09:00–12:00 speichere', (now) => {
+    const editedEntry = entry('09:00', '12:00', { id: null });
+    const proposal = propose([entry('10:00')], { editedEntry, now });
+    expect(proposal.descriptions()).toEqual(['10:00–läuft wird gelöscht']);
+  });
+
+  it('FR-28 / FR-29: 09:00–10:00 berührt eine laufende Zeit, die um 10:00 beginnt', () => {
+    const editedEntry = entry('09:00', '10:00', { id: null });
+    expect(propose([entry('10:00')], { editedEntry, now: '10:00' }).isEmpty()).toBe(true);
+  });
+
+  it.each(['09:59', '10:00'])('A-21 / FR-22: lehnt eine laufende Zeit ab %s um 10:00 neben 08:00–12:00 ab', (from) => {
+    const running = entry(from, null, { id: null });
+    const error = captureError(() => propose([entry('08:00', '12:00')], { editedEntry: running, now: '10:00' }));
+    expect(error).toBeInstanceOf(BusinessRuleError);
+    expect(error.message).toBe('Die Zeit braucht ein Ende, weil der Eintrag 08:00–12:00 in der Zukunft endet.');
   });
 
   it('FR-24 / NFR-08: prüft auch über Mitternacht', () => {

@@ -70,6 +70,18 @@ describe("API-Client", () => {
     expect(error.field).toBeUndefined();
   });
 
+  it("US-20: gibt die Zusatzangaben der Fehlerantwort weiter", async () => {
+    const details = { corrections: [{ description: "08:00–09:30 wird auf 08:00–09:00 gekürzt" }], fingerprint: "abc" };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+      ok: false,
+      status: 409,
+      json: async () => ({ error: { message: "Bitte die Korrekturen bestätigen.", details } }),
+    }));
+    const { apiPost } = await getClient();
+    const error = await apiPost("/time-entries", {}).catch((caught) => caught);
+    expect(error.details).toEqual(details);
+  });
+
   it("zeigt bei einer ungültigen Fehlerantwort den HTTP-Status", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
       ok: false,

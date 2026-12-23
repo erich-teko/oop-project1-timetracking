@@ -3,6 +3,8 @@ import {
   formatDate,
   formatDuration,
   formatEntryEnd,
+  formatEntryStart,
+  isPartOfEntry,
   openReminderText,
   RUNNING_LABEL,
 } from "../../src/lib/timeFormat.js";
@@ -29,6 +31,23 @@ describe("timeFormat (#75)", () => {
     it("gibt einen unerwarteten Wert unverändert zurück", () => {
       expect(formatDate("morgen")).toBe("morgen");
     });
+  });
+
+  describe("formatEntryStart", () => {
+    const entry = { startDate: "2026-11-23", startTime: "22:00" };
+
+    it("AK-23.1: zeigt bei einem Beginn am selben Tag nur die Uhrzeit", () => {
+      expect(formatEntryStart(entry, "2026-11-23")).toBe("22:00");
+    });
+
+    it("AK-23.3: zeigt bei einem Beginn am Vortag das Datum dazu", () => {
+      expect(formatEntryStart(entry, "2026-11-24")).toBe("22:00 (23.11.2026)");
+    });
+  });
+
+  it("AK-23.3: erkennt, ob nur ein Teil des Eintrags zum Tag zählt", () => {
+    expect(isPartOfEntry({ dayMinutes: 120, durationMinutes: 240 })).toBe(true);
+    expect(isPartOfEntry({ dayMinutes: 90, durationMinutes: 90 })).toBe(false);
   });
 
   describe("formatEntryEnd", () => {
