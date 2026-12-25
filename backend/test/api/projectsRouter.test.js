@@ -5,6 +5,8 @@ import { Project } from '../../src/domain/projects/Project.js';
 import { TimeEntry } from '../../src/domain/timeEntries/TimeEntry.js';
 import { createCustomer } from '../../src/domain/customer/customerTypes.js';
 import { startServer } from '../support/startServer.js';
+import { TimeRange } from '../../src/domain/timeEntries/TimeRange.js';
+import { FixedClock } from '../support/FixedClock.js';
 
 const payload = { customerId: 1, name: 'Website', targetHours: 40 };
 const json = (method, body) => ({ method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -12,10 +14,12 @@ const json = (method, body) => ({ method, headers: { 'Content-Type': 'applicatio
 describe('Projekt-API (#60)', () => {
   let server;
   let repositories;
+  let clock;
 
   beforeEach(async () => {
     repositories = new InMemoryRepositories();
-    server = await startServer(createAppForTests({ repositories }));
+    clock = new FixedClock('2026-12-03T09:00:59Z');
+    server = await startServer(createAppForTests({ repositories, clock }));
     const registered = await fetch(`${server.baseUrl}/api/auth/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -35,6 +39,61 @@ describe('Projekt-API (#60)', () => {
   const send = (path = '', options = {}) => fetch(`${server.baseUrl}/api/projects${path}`, {
     ...options,
     headers: { ...options.headers, Cookie: sessionCookie },
+  });
+
+  it.each([
+    ['AK-13.2', 40, [1440, 360], 1800, 75, false],
+    ['AK-13.3', 40, [1440, 1080], 2520, 105, true],
+    ['AK-13.4', 3, [60], 60, 33, false],
+    ['AK-13.1', 40, [], 0, 0, false],
+  ])('%s: liefert Ist-Minuten, gerundete Prozent und Hervorhebung', async (_id, targetHours, durations, actualMinutes, budgetPercent, isOverBudget) => {
+    const description = 'Neue Website\nmit Formular';
+    const created = await send('', json('POST', { ...payload, targetHours, description }));
+    const project = await created.json();
+    for (const [index, duration] of durations.entries()) {
+      const start = new Date(`2026-12-0${index + 1}T00:00Z`);
+      await repositories.timeEntries.add(new TimeEntry({
+        userId: 1, projectId: project.id, description: 'Arbeit',
+        range: new TimeRange(start, new Date(start.getTime() + duration * 60_000)),
+      }));
+    }
+    const response = await send('?userId=2');
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual([{ ...project, actualMinutes, budgetPercent, isOverBudget }]);
+    expect(project.description).toBe(description);
+    expect((await repositories.projects.findById(1, project.id)).status).toBe('ACTIVE');
+    if (isOverBudget) {
+      const saved = await repositories.projects.findById(1, project.id);
+      await expect(repositories.timeEntries.add(TimeEntry.start(1, saved, 'Weitere Arbeit', clock.now())))
+        .resolves.toMatchObject({ entry: { projectId: project.id } });
+    }
+  });
+
+  it('AK-13.5: liefert auch nach Abschluss die vollständige Beschreibung mit Zeilenumbrüchen', async () => {
+    const description = `${'A'.repeat(995)}\n${'B'.repeat(1004)}`;
+    const project = await (await send('', json('POST', { ...payload, description }))).json();
+    await send(`/${project.id}/close`, { method: 'POST' });
+    expect(await (await send()).json()).toEqual([
+      { ...project, status: 'CLOSED', actualMinutes: 0, budgetPercent: 0, isOverBudget: false },
+    ]);
+    expect(await (await send('?active=true')).json()).toEqual([]);
+  });
+
+  it('A-18 / NFR-06: zählt eigene laufende Zeiten bis zur aktuellen Minute und keine fremden Zeiten', async () => {
+    const project = await (await send('', json('POST', payload))).json();
+    const own = await repositories.projects.findById(1, project.id);
+    await repositories.timeEntries.add(TimeEntry.start(1, own, 'Arbeit', new Date('2026-12-01T08:00:59Z')));
+    await repositories.customers.create(createCustomer({
+      userId: 2, type: 'company', companyName: 'Fremde AG',
+      street: 'Bahnhofstrasse 2', zip: '6003', city: 'Luzern', country: 'Schweiz',
+    }));
+    const foreign = await repositories.projects.add(new Project({ ...payload, userId: 2, customerId: 2 }));
+    await repositories.timeEntries.add(TimeEntry.start(2, foreign, 'Geheim', new Date('2026-12-01T00:00Z')));
+    expect(await (await send()).json()).toEqual([
+      { ...project, actualMinutes: 2940, budgetPercent: 123, isOverBudget: true },
+    ]);
+    clock.setTo('2026-12-03T09:01:59Z');
+    expect((await (await send()).json())[0].actualMinutes).toBe(2941);
   });
 
   it('AK-04.3: schützt Projekt-Endpunkte vor nicht angemeldeten Anfragen', async () => {

@@ -4,10 +4,15 @@ meta {
 }
 
 docs {
-  Projekte verwalten (US-10 bis US-12).
+  Projekte verwalten und Budgetübersicht prüfen (US-10 bis US-13).
   Die Einträge legen ein eigenes Konto und einen echten Kunden an.
   Die Projektauswahl nutzt GET /api/customers und dessen Feld displayName.
   Projektbearbeitungen senden PUT mit Name und Zielstunden sowie optionaler Beschreibung.
   Fremde und nicht vorhandene Kunden ergeben bei der Projektanlage denselben 404-Fehler.
+  Ohne Zeiteinträge zeigt die Übersicht 0 Minuten und 0 Prozent.
+  Nach Abschluss bleiben Budget und mehrzeilige Auftragsbeschreibung lesbar.
+  Schreib-Endpunkte für Zeiten sind seit PR #93 vorhanden (US-16 bis US-18).
+  Die konkreten Budgetbeispiele werden in diesem Ordner noch nicht durch eigens erfasste Zeiten aufgebaut.
+  Die Beispiele mit Zeiten decken Backend-Tests ab.
   Darum den ganzen Ordner ausführen.
 }

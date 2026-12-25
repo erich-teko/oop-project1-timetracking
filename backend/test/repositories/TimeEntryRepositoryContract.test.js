@@ -9,6 +9,8 @@ import { TimeRange } from '../../src/domain/timeEntries/TimeRange.js';
 import { BusinessRuleError } from '../../src/domain/errors/BusinessRuleError.js';
 import { NotFoundError } from '../../src/domain/errors/NotFoundError.js';
 import { createCustomer } from '../../src/domain/customer/customerTypes.js';
+import { ProjectOverviewService } from '../../src/services/ProjectOverviewService.js';
+import { FixedClock } from '../support/FixedClock.js';
 
 const projectFor = (userId) => new Project({ userId, customerId: userId, name: 'Website', targetHours: 40 });
 const time = (value) => new Date(`2026-12-08T${value}:00Z`);
@@ -57,6 +59,43 @@ describe.each(['InMemory', 'Prisma'])('Repository-Vertrag mit %s (#78)', (backen
   afterAll(async () => {
     if (repositories) await repositories.close();
     if (db) await db.remove();
+  });
+
+  it('AK-13.2 / AK-13.3 / A-18 / NFR-06: liefert konsistente Budgets und erlaubt Zeiten über Budget', async () => {
+    const project = await repositories.projects.add(projectFor(1));
+    const empty = await repositories.projects.add(projectFor(1));
+    const foreign = await repositories.projects.add(projectFor(2));
+    const clock = new FixedClock('2026-12-02T06:00:59Z');
+    const overview = new ProjectOverviewService({
+      projects: repositories.projects, timeEntries: repositories.timeEntries, clock,
+    });
+    await repositories.timeEntries.add(new TimeEntry({
+      userId: 1, projectId: project.id, description: 'Arbeit',
+      range: new TimeRange(dateTime('2026-12-01T00:00Z'), dateTime('2026-12-02T00:00Z')),
+    }));
+    await repositories.timeEntries.add(TimeEntry.start(1, project, 'Fortsetzung', dateTime('2026-12-02T00:00Z')));
+    await repositories.timeEntries.add(TimeEntry.start(2, foreign, 'Andere Arbeit', dateTime('2026-12-01T00:00Z')));
+    const rows = await overview.list(1);
+    expect(rows).toHaveLength(2);
+    expect(rows.find((row) => row.project.id === project.id).budget)
+      .toMatchObject({ actualMinutes: 1800, budgetPercent: 75, isOverBudget: false });
+    expect(rows.find((row) => row.project.id === empty.id).budget)
+      .toMatchObject({ actualMinutes: 0, budgetPercent: 0 });
+    clock.setTo('2026-12-02T18:00Z');
+    expect((await overview.list(1)).find((row) => row.project.id === project.id).budget)
+      .toMatchObject({ actualMinutes: 2520, budgetPercent: 105, isOverBudget: true });
+    const { entry: next } = await repositories.timeEntries.add(TimeEntry.start(1, project, 'Weitere Arbeit', clock.now()));
+    expect(next.isOpen()).toBe(true);
+    expect((await overview.list(1)).find((row) => row.project.id === project.id).budget.actualMinutes).toBe(2520);
+    next.stop(dateTime('2026-12-02T18:01Z'));
+    await repositories.timeEntries.update(next);
+    await repositories.projects.close(project);
+    const closed = (await overview.list(1)).find((row) => row.project.id === project.id);
+    expect(closed.project.isClosed()).toBe(true);
+    expect(closed.budget.actualMinutes).toBe(2521);
+    expect((await overview.list(1, { activeOnly: true })).map((row) => row.project.id)).toEqual([empty.id]);
+    expect((await overview.list(2)).map((row) => row.project.id)).toEqual([foreign.id]);
+    expect(await overview.list(3)).toEqual([]);
   });
 
   it('#78 / NFR-06: mappt Zeiteinträge und begrenzt Lesen und Bearbeiten auf ihren Besitzer', async () => {

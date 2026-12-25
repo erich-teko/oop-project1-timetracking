@@ -289,3 +289,6 @@ Nur das Backend rechnet mit der Zeitzone und mit Kalendertagen.
 - `backend/src/domain/timeEntries/CalendarDay.js`
 - `backend/src/api/routes/timeEntryRouter.js`
 - `frontend/src/lib/timeFormat.js`
+- `backend/src/domain/projects/ProjectBudget.js`: vollständige Dauern für US-13, laufende Zeiten gemäss A-18
+- `backend/src/services/ProjectOverviewService.js`: ein Zeitpunkt der injizierten Clock je Übersicht
+- `frontend/src/components/ProjectList.jsx`: formatiert Minuten und übernimmt Prozentwert und Hervorhebung aus der API

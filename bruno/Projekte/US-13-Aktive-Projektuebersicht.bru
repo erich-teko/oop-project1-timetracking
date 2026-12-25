@@ -1,0 +1,28 @@
+meta {
+  name: US-13 Aktive Projektübersicht
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{baseUrl}}/api/projects?active=true
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("AK-12.3 / US-13: aktive Auswahl enthält keine abgeschlossenen Projekte", function () {
+    const projects = res.getBody();
+    expect(projects.some((project) => project.id === Number(bru.getVar("projectId")))).to.equal(false);
+    projects.forEach((project) => {
+      expect(project.status).to.equal("ACTIVE");
+      expect(project.actualMinutes).to.equal(0);
+      expect(project.budgetPercent).to.equal(0);
+      expect(project.isOverBudget).to.equal(false);
+    });
+  });
+}
