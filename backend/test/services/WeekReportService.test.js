@@ -8,6 +8,7 @@ import { TimeEntry } from '../../src/domain/timeEntries/TimeEntry.js';
 import { TimeRange } from '../../src/domain/timeEntries/TimeRange.js';
 import { ValidationError } from '../../src/domain/errors/ValidationError.js';
 import { FixedClock } from '../support/FixedClock.js';
+import { runAfterFirstRead } from '../support/runAfterFirstRead.js';
 
 const USER_ID = 1;
 const OTHER_USER_ID = 2;
@@ -16,21 +17,6 @@ const OTHER_USER_ID = 2;
 const at = (value) => new Date(`${value}+01:00`);
 
 const minutesPerDay = ({ days }) => days.map(({ minutes }) => minutes);
-
-/** Repository, bei dem nach der ersten Abfrage eine andere Änderung gespeichert wird. */
-function runAfterFirstRead(repository, change) {
-  let isFirstRead = true;
-  return new Proxy(repository, {
-    get: (target, method) => async (...args) => {
-      const result = await target[method](...args);
-      if (isFirstRead) {
-        isFirstRead = false;
-        await change();
-      }
-      return result;
-    },
-  });
-}
 
 describe('WeekReportService (#76)', () => {
   let repositories;
