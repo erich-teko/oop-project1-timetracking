@@ -17,7 +17,7 @@ export class WeekReportService {
 
   /**
    * @param {{
-   *   timeEntryRepository: { listStartingBetween: Function, findOpen: Function },
+   *   timeEntryRepository: { listStartingBetweenOrOpen: Function },
    *   projectRepository: { findById: Function },
    *   customerRepository: { findById: Function },
    *   clock: import('../domain/clock/Clock.js').Clock,
@@ -68,15 +68,11 @@ export class WeekReportService {
   /**
    * Einträge aus dem Suchfenster der Woche und dazu die offene Zeit.
    * Diese kann länger als 24 Stunden laufen und vor dem Suchfenster beginnen (A-18).
+   * Beides kommt aus einer Abfrage. Sonst zählt eine Zeit doppelt, wenn dazwischen eine Korrektur speichert.
    */
-  async #entriesAround(userId, week) {
+  #entriesAround(userId, week) {
     const { from, to } = WeekReport.searchWindow(week);
-    const entries = await this.#timeEntryRepository.listStartingBetween(userId, from, to);
-    const open = await this.#timeEntryRepository.findOpen(userId);
-    if (open !== null && !entries.some((entry) => entry.id === open.id)) {
-      entries.push(open);
-    }
-    return entries;
+    return this.#timeEntryRepository.listStartingBetweenOrOpen(userId, from, to);
   }
 
   async #withNames(userId, { projectId, minutes }) {

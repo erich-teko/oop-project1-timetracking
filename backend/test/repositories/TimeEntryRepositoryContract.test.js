@@ -296,6 +296,49 @@ describe.each(['InMemory', 'Prisma'])('Repository-Vertrag mit %s (#78)', (backen
     expect(entries).toEqual([]);
   });
 
+  it('#76 / A-18: liefert die Einträge im Zeitraum und die offene Zeit von vorher, sortiert nach Beginn', async () => {
+    const project = await repositories.projects.add(projectFor(1));
+    const inside = await addClosed(1, project, '2026-11-23T08:00', '2026-11-23T09:30');
+    await addClosed(1, project, '2026-11-22T08:00', '2026-11-22T09:00');
+    await addClosed(1, project, '2026-11-24T00:00', '2026-11-24T01:00');
+    const { entry: open } = await repositories.timeEntries.add(
+      TimeEntry.start(1, project, 'Vergessen', dateTime('2026-11-20T17:00+01:00')),
+    );
+
+    const entries = await repositories.timeEntries.listStartingBetweenOrOpen(
+      1, dateTime('2026-11-23T00:00+01:00'), dateTime('2026-11-24T00:00+01:00'),
+    );
+
+    expect(entries.map((entry) => entry.id)).toEqual([open.id, inside.id]);
+  });
+
+  it('#76 / A-18: liefert eine offene Zeit im Zeitraum nur einmal', async () => {
+    const project = await repositories.projects.add(projectFor(1));
+    const { entry: open } = await repositories.timeEntries.add(
+      TimeEntry.start(1, project, 'Arbeit', dateTime('2026-11-23T08:00+01:00')),
+    );
+
+    const entries = await repositories.timeEntries.listStartingBetweenOrOpen(
+      1, dateTime('2026-11-23T00:00+01:00'), dateTime('2026-11-24T00:00+01:00'),
+    );
+
+    expect(entries.map((entry) => entry.id)).toEqual([open.id]);
+  });
+
+  it('#76 / FR-01 / NFR-06: liefert im Zeitraum weder Einträge noch die offene Zeit eines anderen Benutzers', async () => {
+    const project = await repositories.projects.add(projectFor(2));
+    await addClosed(2, project, '2026-11-23T08:00', '2026-11-23T09:30');
+    await repositories.timeEntries.add(
+      TimeEntry.start(2, project, 'Fremd', dateTime('2026-11-23T10:00+01:00')),
+    );
+
+    const entries = await repositories.timeEntries.listStartingBetweenOrOpen(
+      1, dateTime('2026-11-23T00:00+01:00'), dateTime('2026-11-24T00:00+01:00'),
+    );
+
+    expect(entries).toEqual([]);
+  });
+
   it('#75 / AK-19.1: findet die offene Zeit des Benutzers', async () => {
     const project = await repositories.projects.add(projectFor(1));
     await addClosed(1, project, '2026-11-22T08:00', '2026-11-22T09:00');

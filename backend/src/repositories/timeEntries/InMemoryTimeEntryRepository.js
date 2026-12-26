@@ -36,6 +36,20 @@ export class InMemoryTimeEntryRepository {
   }
 
   /**
+   * Einträge des Benutzers, die ab from und vor to beginnen, und dazu seine offene Zeit,
+   * auch wenn sie vor from beginnt (US-24, A-18). Nach Beginn sortiert, jeder Eintrag nur einmal.
+   * Alle Einträge stammen aus demselben Datenstand.
+   * @param {number} userId
+   * @param {Date} from inklusive
+   * @param {Date} to exklusive
+   * @returns {Promise<TimeEntry[]>}
+   */
+  async listStartingBetweenOrOpen(userId, from, to) {
+    const entries = await this.list(userId);
+    return entries.filter((entry) => entry.isOpen() || (entry.range.start >= from && entry.range.start < to));
+  }
+
+  /**
    * Die offene Zeit des Benutzers (US-19). Es gibt höchstens eine (FR-20).
    * @param {number} userId
    * @returns {Promise<TimeEntry | null>}

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { WeekReportService } from '../../src/services/WeekReportService.js';
 import { InMemoryRepositories } from '../../src/repositories/InMemoryRepositories.js';
 import { createCustomer } from '../../src/domain/customer/customerTypes.js';
+import { EntryChangeSet } from '../../src/domain/overlaps/EntryChangeSet.js';
 import { Project } from '../../src/domain/projects/Project.js';
 import { TimeEntry } from '../../src/domain/timeEntries/TimeEntry.js';
 import { TimeRange } from '../../src/domain/timeEntries/TimeRange.js';
@@ -15,6 +16,21 @@ const OTHER_USER_ID = 2;
 const at = (value) => new Date(`${value}+01:00`);
 
 const minutesPerDay = ({ days }) => days.map(({ minutes }) => minutes);
+
+/** Repository, bei dem nach der ersten Abfrage eine andere Änderung gespeichert wird. */
+function runAfterFirstRead(repository, change) {
+  let isFirstRead = true;
+  return new Proxy(repository, {
+    get: (target, method) => async (...args) => {
+      const result = await target[method](...args);
+      if (isFirstRead) {
+        isFirstRead = false;
+        await change();
+      }
+      return result;
+    },
+  });
+}
 
 describe('WeekReportService (#76)', () => {
   let repositories;
@@ -137,6 +153,28 @@ describe('WeekReportService (#76)', () => {
     await addEntry(website, '2026-11-23T08:00');
 
     expect((await service.weekReport(USER_ID, '2026-11-23')).totalMinutes).toBe(120);
+  });
+
+  it('AK-24.1 / AK-24.2: Gegeben eine Korrektur speichert während des Lesens, dann zählt keine Zeit doppelt', async () => {
+    clock.setTo(at('2026-11-23T10:00'));
+    await addEntry(website, '2026-11-23T08:00', '2026-11-23T10:00');
+    const [existing] = await repositories.timeEntries.list(USER_ID);
+    const changes = new EntryChangeSet(new TimeEntry({
+      userId: USER_ID, projectId: hosting.id, description: 'Laufend', range: new TimeRange(at('2026-11-23T09:00')),
+    }));
+    changes.update(new TimeEntry({
+      id: existing.id, userId: USER_ID, projectId: website.id, description: 'Umsetzung',
+      range: new TimeRange(at('2026-11-23T08:00'), at('2026-11-23T09:00')),
+    }));
+    const correct = () => repositories.timeEntries.applyChanges(USER_ID, () => changes);
+
+    const report = await createService({
+      timeEntryRepository: runAfterFirstRead(repositories.timeEntries, correct),
+    }).weekReport(USER_ID, '2026-11-23');
+
+    expect(await repositories.timeEntries.list(USER_ID)).toHaveLength(2);
+    expect(report.totalMinutes).toBe(120);
+    expect(report.projects.map(({ minutes }) => minutes)).toEqual([120]);
   });
 
   it('A-23 / FR-26: Gegeben kein Datum, dann gilt die aktuelle Woche in Europe/Zurich', async () => {
