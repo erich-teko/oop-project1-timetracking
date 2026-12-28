@@ -1,0 +1,29 @@
+meta {
+  name: AK-13.1 AK-13.5 Abgeschlossenes Projekt mit Budget und Beschreibung
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{baseUrl}}/api/projects
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("AK-13.1 / AK-13.5: Abschluss erhält Budgetfelder und vollständige Beschreibung", function () {
+    const project = res.getBody().find((item) => item.id === Number(bru.getVar("projectId")));
+    expect(project).to.include({
+      status: "CLOSED",
+      targetHours: 60,
+      description: "Neue Website\nZusätzlich: Newsletter-Anmeldung",
+      actualMinutes: 0,
+      budgetPercent: 0,
+      isOverBudget: false,
+    });
+  });
+}

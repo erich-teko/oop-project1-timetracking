@@ -8,6 +8,16 @@ afterEach(() => {
 });
 
 describe("Projekte: REST-Client", () => {
+  it("AK-13.1 / AK-13.5: reicht Budgetwerte und mehrzeilige Beschreibung unverändert weiter", async () => {
+    const projects = [{
+      id: 5, customerId: 1, name: "Website", status: "ACTIVE", targetHours: 40,
+      description: "Neue Website\nmit Formular", actualMinutes: 2520, budgetPercent: 105, isOverBudget: true,
+    }];
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => projects }));
+    const { listProjects } = await import("../../src/api/projectApi.js");
+    expect(await listProjects()).toEqual(projects);
+  });
+
   it("AK-10.1 / AK-11.1 / AK-12.1: ruft Projekt-Routen mit der richtigen Methode auf", async () => {
     const mock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ id: 5 }) });
     vi.stubGlobal("fetch", mock);

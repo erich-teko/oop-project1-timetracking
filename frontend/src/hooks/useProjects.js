@@ -18,7 +18,7 @@ export function projectsKey(user) {
 }
 
 /**
- * Lädt Projekte und Kunden für die Projektverwaltung (US-10 bis US-12).
+ * Lädt Projekte mit Budget und Kunden für die Projektverwaltung (US-10 bis US-13).
  * Kundennamen stammen aus GET /api/customers (AK-10.1).
  *
  * @returns {{

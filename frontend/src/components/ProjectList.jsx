@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import CloseProjectDialog from "@/components/CloseProjectDialog";
+import { formatDuration } from "@/lib/timeFormat.js";
 
 const EMPTY_MESSAGE = "Noch keine Projekte erfasst";
 const NO_MATCH_MESSAGE = "Keine Projekte mit diesem Status";
@@ -14,7 +15,7 @@ const STATUS_FILTERS = [
 ];
 
 /**
- * Projektübersicht mit Statusfilter (US-10 bis US-12).
+ * Projektübersicht mit Statusfilter und Budget aus der API (US-10 bis US-13).
  *
  * Abgeschlossene Projekte bieten weder Bearbeiten noch erneutes Öffnen an (AK-11.2, AK-12.4).
  *
@@ -62,7 +63,9 @@ function ProjectList({ projects, customers, onEdit, onClose, disabled = false })
             <TableRow>
               <TableHead>Projekt</TableHead>
               <TableHead>Kunde</TableHead>
+              <TableHead className="text-right">Ist-Zeit (h:mm)</TableHead>
               <TableHead className="text-right">Zielstunden</TableHead>
+              <TableHead className="text-right">Budgetverbrauch</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="text-right">Aktionen</TableHead>
             </TableRow>
@@ -71,15 +74,27 @@ function ProjectList({ projects, customers, onEdit, onClose, disabled = false })
             {visibleProjects.map((project) => (
               <TableRow key={project.id}>
                 <TableCell className="whitespace-normal">
-                  <p className="font-medium">{project.name}</p>
-                  {project.description && (
-                    <p className="mt-1 whitespace-pre-wrap text-muted-foreground">
-                      {project.description}
+                  <details className="min-w-40 max-w-md">
+                    <summary
+                      className="cursor-pointer rounded-sm font-medium focus-visible:outline-2 focus-visible:outline-ring"
+                      aria-label={`${project.name} – Auftragsbeschreibung anzeigen`}
+                    >
+                      {project.name}
+                    </summary>
+                    <p className="mt-2 whitespace-pre-wrap break-words text-muted-foreground">
+                      {project.description || "Keine Auftragsbeschreibung erfasst."}
                     </p>
-                  )}
+                  </details>
                 </TableCell>
                 <TableCell>{customersById.get(project.customerId)?.displayName}</TableCell>
+                <TableCell className="text-right tabular-nums">{formatDuration(project.actualMinutes)}</TableCell>
                 <TableCell className="text-right">{project.targetHours}</TableCell>
+                <TableCell className="text-right tabular-nums">
+                  <span className={project.isOverBudget ? "font-semibold text-destructive" : undefined}>
+                    {`${project.budgetPercent} %`}
+                    {project.isOverBudget && <span className="block text-xs">Budget überschritten</span>}
+                  </span>
+                </TableCell>
                 <TableCell>{project.status === "CLOSED" ? "Abgeschlossen" : "Aktiv"}</TableCell>
                 <TableCell>
                   {project.status === "ACTIVE" && (

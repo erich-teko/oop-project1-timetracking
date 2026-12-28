@@ -80,6 +80,18 @@ Die Prüfungen in `src/lib/customerFormRules.js` sind nur eine Eingabehilfe mit 
 | `src/lib/removeCustomer.js` | Ablauf nach der Bestätigung "Löschen": löschen, Liste neu laden, erst dann zurückmelden |
 | `src/lib/deleteDialogActions.js` | Was "Löschen" und "Abbrechen" in der Rückfrage tun (AK-09.1, AK-09.3) |
 
+## Projekte und Budget (US-10 bis US-13)
+
+Die Seite "Projekte" zeigt Kunde, Name, Status, Ist-Zeit (`h:mm`), Zielstunden und Budgetverbrauch. Der Statusfilter zeigt alle, aktive oder abgeschlossene Projekte.
+
+Der Projektname ist aufklappbar, auch mit der Tastatur. Darunter steht die vollständige Auftragsbeschreibung mit Zeilenumbrüchen (AK-13.5). Abgeschlossene Projekte bleiben lesbar und bieten keine Bearbeitungsaktionen an.
+
+`GET /api/projects` liefert `actualMinutes`, `budgetPercent` und `isOverBudget`. `ProjectList` verwendet diese Werte unverändert und formatiert nur die Minuten mit `formatDuration()`.
+
+`isOverBudget` steuert die Hervorhebung mit der Theme-Farbe `destructive` und dem Text "Budget überschritten". Die Hervorhebung sperrt keine Aktion (FR-17). Sie funktioniert im hellen und dunklen Theme.
+
+`useProjects` lädt die Werte nach Änderungen erneut. Laufende Zeiten berechnet ausschliesslich das Backend (A-18). Der SWR-Schlüssel bleibt je Benutzer getrennt (NFR-06). Die Kundennamen kommen weiterhin aus `GET /api/customers`.
+
 ## Helles und dunkles Theme
 
 Der Knopf mit Mond oder Sonne oben rechts wechselt das Theme. Er ist auch auf der Anmeldeseite sichtbar.  
@@ -115,12 +127,13 @@ npm test
 
 - Registrierung, Anmeldung und Abmelden (US-01 bis US-03)
 - Kunden erfassen, auflisten, bearbeiten und löschen (US-05 bis US-09)
+- Projekte erfassen, bearbeiten, abschliessen und mit Budget anzeigen (US-10 bis US-13)
+- Tagesliste und Hinweis auf offene Zeit (US-19, US-23)
 - Fehler der API erscheinen beim betroffenen Feld oder allgemein über dem Formular
 - Vier React-Seiten mit Navigation, nur mit Anmeldung sichtbar
 - Zentraler API-Client
 - Zentrale Fehleranzeige
 - Automatische Anzeige "Online" oder "Offline" für die Verbindung zur API
-- SWR für die Sitzung, die Kundenliste und den Status der API
+- SWR für Sitzung, Kunden, Projekte, Tagesliste, offene Zeit und Status der API
 
-Projekte, Zeiten und Auswertungen zeigen noch Platzhalter.  
-API-Client, Formularprüfungen, Fehlerzuordnung und Seiten werden mit Vitest getestet.
+Auswertungen und das Erfassen von Zeiten im Frontend stehen noch aus. API-Client, Formularprüfungen, Fehlerzuordnung und Seiten werden mit Vitest getestet.

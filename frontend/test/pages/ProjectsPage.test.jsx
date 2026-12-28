@@ -17,6 +17,9 @@ const PROJECTS = Object.freeze([
     description: "Neue Website",
     targetHours: 40,
     status: "ACTIVE",
+    actualMinutes: 1800,
+    budgetPercent: 75,
+    isOverBudget: false,
   },
   {
     id: 6,
@@ -25,6 +28,9 @@ const PROJECTS = Object.freeze([
     description: "",
     targetHours: 12,
     status: "CLOSED",
+    actualMinutes: 0,
+    budgetPercent: 0,
+    isOverBudget: false,
   },
 ]);
 

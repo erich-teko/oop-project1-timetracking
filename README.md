@@ -66,11 +66,43 @@ npm test
 npm run coverage
 ```
 
-`npm test` führt alle Tests aus. Die Unit-Tests brauchen keine Datenbank.  
+`npm test` führt die Backend-Tests aus. Die Unit-Tests brauchen keine Datenbank.
+
 Die Tests der Repositories legen selbst eine temporäre Datenbank an und löschen sie danach.  
 `npm run coverage` zeigt zusätzlich die Abdeckung pro Ordner, also auch für `src/domain`.  
 Liegt die Domänenschicht unter 70 % Zeilenabdeckung, schlägt der Befehl fehl (NFR-11).  
 Den ausführlichen Bericht öffnet `backend/coverage/index.html` im Browser.
+
+Das Frontend hat eigene Abhängigkeiten und Prüfungen:
+
+```bash
+npm ci --prefix frontend
+npm test --prefix frontend
+npm run lint --prefix frontend
+npm run build --prefix frontend
+```
+
+## Projektübersicht mit Budget (US-13)
+
+Die Seite "Projekte" zeigt Kunde, Projektname, Status, Ist-Zeit als `h:mm`, Zielstunden und Budgetverbrauch. Ein Klick auf den Projektnamen öffnet die vollständige Auftragsbeschreibung mit Zeilenumbrüchen. Das funktioniert auch bei abgeschlossenen Projekten (AK-13.5).
+
+Prozentwerte über 100 sind hervorgehoben und mit "Budget überschritten" beschriftet. Die Zeiterfassung bleibt möglich (FR-17).
+
+`GET /api/projects` ergänzt die bisherigen Projektfelder um:
+
+| Feld | Bedeutung | Beispiel |
+|---|---|---|
+| `actualMinutes` | Summe aller Projektzeiten in ganzen Minuten | `1800` |
+| `budgetPercent` | Verbrauch, auf ganze Prozent gerundet | `75` |
+| `isOverBudget` | Der gerundete Prozentwert liegt über 100 | `false` |
+
+30:00 Stunden bei 40 Zielstunden ergeben 75 %, 42:00 ergeben 105 %. 1:00 Stunde bei 3 Zielstunden ergibt 33 % (AK-13.2 bis AK-13.4). Ohne Zeiten sind beide Werte 0.
+
+Laufende Zeiten zählen bis zur aktuellen Minute der Backend-Clock, auch nach mehreren Tagen (A-18). Über Mitternacht und Zeitumstellungen zählt jede Minute einmal.
+
+`ProjectOverviewService` lädt nur Projekte und Zeiten des angemeldeten Benutzers (NFR-06). `ProjectBudget` berechnet die Werte in der Domäne mit `TimeRange.durationMinutes()`.
+
+Das Frontend formatiert nur. `?active=true` filtert weiterhin auf aktive Projekte. Die Antworten beim Anlegen, Bearbeiten und Abschliessen bleiben unverändert. Es gibt keine neue Migration oder Abhängigkeit.
 
 ## Codequalität
 

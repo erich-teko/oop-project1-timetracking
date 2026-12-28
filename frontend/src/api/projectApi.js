@@ -3,7 +3,8 @@ import { apiGet, apiPost, apiPut } from "@/api/client.js";
 const PROJECTS_PATH = "/projects";
 
 /**
- * Projekte des angemeldeten Benutzers (US-10 bis US-12).
+ * Projekte des angemeldeten Benutzers mit Budget (US-10 bis US-13).
+ * actualMinutes, budgetPercent und isOverBudget werden ausschliesslich im Backend berechnet.
  * @returns {Promise<Array<object>>}
  */
 export async function listProjects() {

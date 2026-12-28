@@ -2,23 +2,31 @@ import { Router } from 'express';
 import { ValidationError } from '../../domain/errors/ValidationError.js';
 
 /**
- * Geschützte Endpunkte für Projekte (US-10 bis US-12).
+ * Geschützte Endpunkte für Projekte (US-10 bis US-13).
  *
  * | Methode | Adresse | Wirkung |
  * |---|---|---|
- * | GET | / | Projekte des Benutzers auflisten |
+ * | GET | / | Projekte des Benutzers mit Budget auflisten |
  * | POST | / | Projekt erfassen |
  * | PUT | /:id | Projekt vollständig bearbeiten |
  * | POST | /:id/close | Projekt abschliessen |
  *
- * @param {{ projectService: import('../../services/ProjectService.js').ProjectService }} dependencies
+ * @param {{
+ *   projectService: import('../../services/ProjectService.js').ProjectService,
+ *   projectOverviewService: import('../../services/ProjectOverviewService.js').ProjectOverviewService,
+ * }} dependencies
  */
-export function createProjectsRouter({ projectService }) {
+export function createProjectsRouter({ projectService, projectOverviewService }) {
   const router = Router();
 
   router.get('/', async (req, res) => {
-    const projects = await projectService.list(req.userId, { activeOnly: req.query.active === 'true' });
-    res.json(projects.map(toResponse));
+    const rows = await projectOverviewService.list(req.userId, { activeOnly: req.query.active === 'true' });
+    res.json(rows.map(({ project, budget }) => ({
+      ...toResponse(project),
+      actualMinutes: budget.actualMinutes,
+      budgetPercent: budget.budgetPercent,
+      isOverBudget: budget.isOverBudget,
+    })));
   });
 
   router.post('/', async (req, res) => {

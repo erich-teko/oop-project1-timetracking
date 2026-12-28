@@ -20,7 +20,7 @@ Jeder Endpunkt hat mindestens einen Eintrag mit Tests für Status und Antwort.
 | `Benutzerkonto` | Registrieren, Anmelden, Abmelden und Zugriffsschutz (US-01 bis US-04) |
 | `Kunden` | Kunden erfassen, auflisten, bearbeiten und löschen (US-05 bis US-09), mit eigenem Konto |
 | `Zeiten` | Tagesliste und Hinweis auf eine offene Zeit (US-19, US-23), mit dem Konto aus `Benutzerkonto` |
-| `Projekte` | Projekte verwalten und FR-10-Kundensperre prüfen (US-10 bis US-12), mit eigenem Konto und Kunden; Projektauswahl über `GET /api/customers` |
+| `Projekte` | Projekte verwalten, Budgetübersicht und FR-10-Kundensperre prüfen (US-10 bis US-13), mit eigenem Konto und Kunden; Projektauswahl über `GET /api/customers` |
 | `Ueberschneidungen` | Zeiten erfassen, bearbeiten, löschen (US-16 bis US-18) und die Fälle A bis D auflösen (US-20, US-21), mit dem Demo-Benutzer |
 | `environments` | Umgebung `local` mit allen Variablen |
 
@@ -101,3 +101,23 @@ Im Frontend darf das Token nie im localStorage liegen, sonst verliert das HttpOn
 - `US-10-404-Kunde-nicht-gefunden.bru` prüft den 404-Fehler bei einer nicht vorhandenen Kunden-ID.
 - Fremde und nicht vorhandene Kunden erhalten dieselbe Meldung. Die Besitzprüfung ist zusätzlich durch API-Tests abgesichert.
 - Der Zugriffsschutz für `GET /api/customers` wird bereits im Ordner `Kunden` geprüft; der doppelte 401-Request wurde darum aus `Projekte` entfernt.
+
+## Projektbudget (US-13, FR-17)
+
+`Projektliste.bru` prüft die bisherigen Felder sowie `actualMinutes: 0`, `budgetPercent: 0` und `isOverBudget: false` für ein Projekt ohne Zeiten (AK-13.1).
+
+`US-13-Abgeschlossenes-Projekt.bru` prüft Budgetfelder und die vollständige mehrzeilige Beschreibung nach dem Abschluss (AK-13.5).
+
+`US-13-Aktive-Projektuebersicht.bru` prüft, dass die aktive Auswahl abgeschlossene Projekte ausschliesst.
+
+Der bestehende 401-Test schützt auch die erweiterten Budgetdaten.
+
+Der Projekteordner lässt sich vollständig mit der Bruno-CLI ausführen:
+
+```bash
+bru run Projekte --env local
+```
+
+Die API-Endpunkte zum Erfassen, Bearbeiten und Löschen von Zeiten sind seit PR #93 vorhanden (US-16 bis US-18). Die konkreten Budgetbeispiele mit 30:00, 42:00 oder 1:00 Stunden werden im Ordner `Projekte` noch nicht durch eigens erfasste Zeiten aufgebaut.
+
+Die Domänen-, Service-, API- und Repository-Tests prüfen diese Werte sowie Rundung, laufende Zeiten und Benutzertrennung. Die UI-Tests prüfen die Anzeige von 75 %, 105 % und 33 % einschliesslich Hervorhebung.
