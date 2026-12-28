@@ -12,7 +12,7 @@ import { useProjects } from "@/hooks/useProjects";
 import { useRunningEntry } from "@/hooks/useRunningEntry";
 import { GENERAL_ERROR, formErrorsFrom } from "@/lib/formErrors";
 import { removeItem } from "@/lib/removeItem";
-import { projectOptions } from "@/lib/timeEntryFormRules";
+import { currentEntry, projectOptions } from "@/lib/timeEntryFormRules";
 
 /**
  * Seite "Zeiten" mit der Tagesliste (US-23) und dem Formular zum Erfassen und Bearbeiten (US-16, US-17).
@@ -25,9 +25,13 @@ import { projectOptions } from "@/lib/timeEntryFormRules";
  *
  * @param {{
  *   initialForm?: { entry: import("@/api/timeEntryApi").DayListEntry, date: string },
- * }} props initialForm öffnet die Seite direkt mit diesem Eintrag im Formular (AK-19.2)
+ *   isStopwatchBusy?: boolean,
+ *   stoppedEntry?: import("@/api/stopwatchApi").StoppedEntry | null,
+ * }} props initialForm öffnet die Seite direkt mit diesem Eintrag im Formular (AK-19.2).
+ *   isStopwatchBusy sperrt das Speichern, bis der Stand nach dem Starten oder Stoppen geladen ist.
+ *   stoppedEntry ist die zuletzt gestoppte Zeit. Ein offenes Formular übernimmt ihr Ende (A-26).
  */
-function TimesPage({ initialForm }) {
+function TimesPage({ initialForm, isStopwatchBusy = false, stoppedEntry = null }) {
   // undefined: heute. Sonst der gewählte Tag im Format JJJJ-MM-TT.
   const [date, setDate] = useState(initialForm?.date);
   // null: Liste. { entry: undefined }: Zeit erfassen. { entry }: diese Zeit bearbeiten.
@@ -98,7 +102,16 @@ function TimesPage({ initialForm }) {
 
       <ErrorBanner message={deleteError} onClose={() => setDeleteError(null)} />
 
-      {form !== null && <TimeEntryFormLoader form={form} onSaved={handleSaved} onCancel={closeForm} />}
+      {form !== null && (
+        <TimeEntryFormLoader
+          entry={currentEntry(form.entry, dayList)}
+          date={form.date}
+          isLocked={isStopwatchBusy}
+          stoppedEntry={stoppedEntry}
+          onSaved={handleSaved}
+          onCancel={closeForm}
+        />
+      )}
       {form === null && (
         <TimesContent
           dayList={dayList}
@@ -115,7 +128,7 @@ function TimesPage({ initialForm }) {
 }
 
 /** Lädt die Projekte für die Auswahl und zeigt danach das Formular. */
-function TimeEntryFormLoader({ form, onSaved, onCancel }) {
+function TimeEntryFormLoader({ entry, date, isLocked, stoppedEntry, onSaved, onCancel }) {
   const { projects, customers, isLoading, error, reload } = useProjects();
 
   if (isLoading) {
@@ -129,10 +142,12 @@ function TimeEntryFormLoader({ form, onSaved, onCancel }) {
 
   return (
     <TimeEntryForm
-      entry={form.entry}
-      date={form.date}
+      entry={entry}
+      date={date}
+      isLocked={isLocked}
+      stoppedEntry={stoppedEntry}
       projects={projectOptions(projects, customers)}
-      onSubmit={submitFor(form.entry)}
+      onSubmit={submitFor(entry)}
       onSaved={onSaved}
       onCancel={onCancel}
     />

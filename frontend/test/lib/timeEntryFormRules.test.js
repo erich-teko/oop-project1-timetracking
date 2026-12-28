@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  currentEntry,
   dateTimeError,
   emptyTimeEntryValues,
   incompleteFieldNames,
+  knownEnd,
   projectOptions,
   timeEntryValuesForApi,
   validateTimeEntry,
+  valuesAfterStop,
   valuesFromTimeEntry,
   withoutErrorsOf,
 } from "../../src/lib/timeEntryFormRules.js";
@@ -119,5 +122,78 @@ describe("timeEntryFormRules (#63)", () => {
     expect(projectOptions(projects, [{ id: 7, displayName: "Muster AG" }])).toEqual([
       { value: 1, label: "Website (Muster AG)" },
     ]);
+  });
+});
+
+describe("Zeit im offenen Formular stoppen (#61, US-15, US-17, A-26)", () => {
+  const RUNNING = Object.freeze({
+    id: 9, projectId: 1, description: "Analyse",
+    startDate: "2026-11-23", startTime: "08:00", endDate: null, endTime: null, isRunning: true,
+  });
+  const STOPPED = Object.freeze({ ...RUNNING, endDate: "2026-11-23", endTime: "09:30", isRunning: false });
+  const STOP_RESPONSE = Object.freeze({ id: 9, endDate: "2026-11-23", endTime: "09:30" });
+  const END = Object.freeze({ endDate: "2026-11-23", endTime: "09:30" });
+  const OPENED = Object.freeze(valuesFromTimeEntry(RUNNING, "2026-11-23"));
+  const dayListWith = (...entries) => ({ date: "2026-11-23", entries });
+
+  it("AK-15.1: Gegeben das Formular der laufenden Zeit ist offen, wenn ich stoppe und speichere, dann bleibt sie gestoppt", () => {
+    const opened = { ...OPENED, description: "Analyse geändert" };
+
+    const values = valuesAfterStop(opened, knownEnd(currentEntry(RUNNING, dayListWith(STOPPED)), STOP_RESPONSE));
+
+    expect(timeEntryValuesForApi(values)).toEqual({
+      projectId: 1, description: "Analyse geändert",
+      startDate: "2026-11-23", startTime: "08:00", ...END,
+    });
+  });
+
+  it("A-26: Gegeben die Tagesliste lädt nach dem Stoppen nicht, dann kommt das Ende aus der Antwort der Stoppuhr", () => {
+    const staleList = dayListWith(RUNNING);
+
+    expect(knownEnd(currentEntry(RUNNING, staleList), STOP_RESPONSE)).toEqual(END);
+  });
+
+  it("A-26 / FR-24: Gegeben eine Zeit läuft seit 23:00, wenn ich um 00:00:30 stoppe, dann übernimmt das Formular das Ende am Folgetag", () => {
+    const running = { ...RUNNING, startTime: "23:00" };
+    // Um Mitternacht wechselt "heute". Die neue Liste enthält die Zeit nicht mehr.
+    const entry = currentEntry(running, { date: "2026-11-24", entries: [] });
+    const end = knownEnd(entry, { id: 9, endDate: "2026-11-24", endTime: "00:00" });
+
+    expect(timeEntryValuesForApi(valuesAfterStop(valuesFromTimeEntry(running, "2026-11-23"), end)))
+      .toMatchObject({ startTime: "23:00", endDate: "2026-11-24", endTime: "00:00" });
+  });
+
+  it("A-26: übernimmt das Ende auch aus der Tagesliste, zum Beispiel nach dem Stoppen in einem anderen Tab", () => {
+    expect(knownEnd(currentEntry(RUNNING, dayListWith(STOPPED)), null)).toEqual(END);
+  });
+
+  it("A-26: kennt kein Ende, solange die Zeit läuft, beim Erfassen und wenn eine andere Zeit gestoppt ist", () => {
+    expect(knownEnd(RUNNING, null)).toBeNull();
+    expect(knownEnd(undefined, STOP_RESPONSE)).toBeNull();
+    expect(knownEnd(RUNNING, { ...STOP_RESPONSE, id: 4 })).toBeNull();
+  });
+
+  it("US-17: behält eine selbst eingegebene Uhrzeit", () => {
+    const entered = { ...OPENED, endTime: "09:15" };
+
+    expect(valuesAfterStop(entered, END)).toBe(entered);
+  });
+
+  it("A-26: sendet mit, dass das Formular die Zeit für laufend hält", () => {
+    expect(timeEntryValuesForApi(OPENED, true)).toMatchObject({ endDate: null, endTime: null, expectsRunning: true });
+  });
+
+  it("A-21: sendet beim bewussten Öffnen einer gestoppten Zeit kein expectsRunning", () => {
+    const reopened = { ...valuesFromTimeEntry(STOPPED, "2026-11-23"), endTime: "" };
+
+    expect(timeEntryValuesForApi(reopened, false)).toEqual({
+      projectId: 1, description: "Analyse", startDate: "2026-11-23", startTime: "08:00", endDate: null, endTime: null,
+    });
+  });
+
+  it("behält den bisherigen Stand ohne Liste, ohne Eintrag in der Liste und beim Erfassen", () => {
+    expect(currentEntry(RUNNING, undefined)).toBe(RUNNING);
+    expect(currentEntry(RUNNING, dayListWith())).toBe(RUNNING);
+    expect(currentEntry(undefined, dayListWith(STOPPED))).toBeUndefined();
   });
 });

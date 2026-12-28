@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useSWRConfig } from "swr";
 import { startTimeEntry, stopTimeEntry } from "@/api/stopwatchApi";
 import { useDayList } from "@/hooks/useDayList";
@@ -21,15 +22,21 @@ import { projectOptions } from "@/lib/timeEntryFormRules";
  *   running: import("@/api/stopwatchApi").RunningEntry | null | undefined,
  *   projects: Array<{ value: number, label: string }> | undefined,
  *   loadError: string | null,
+ *   isBusy: boolean,
+ *   stoppedEntry: import("@/api/stopwatchApi").StoppedEntry | null,
  *   start: (values: { projectId: number, description: string }) => Promise<{ message: string }>,
  *   stop: () => Promise<{ message: string }>,
  * }} running und projects sind undefined, solange nichts geladen ist. loadError nennt den Grund, wenn das Laden scheitert (NFR-03).
+ * stoppedEntry ist die zuletzt gestoppte Zeit. Sie steht fest, bevor etwas neu lädt.
+ * isBusy ist true vom Klick auf Starten oder Stoppen bis alles neu geladen ist.
  */
 export function useStopwatch() {
   const { user } = useSession();
   const { mutate } = useSWRConfig();
   const { running, error: runningError, reload: reloadRunning } = useRunningEntry();
   const { reload: reloadDayList } = useDayList();
+  const [isBusy, setIsBusy] = useState(false);
+  const [stoppedEntry, setStoppedEntry] = useState(null);
   const { reload: reloadReminder } = useOpenEntryReminder();
   const { projects, customers, isLoading, error: projectsError, reload: reloadProjects } = useProjects();
 
@@ -56,11 +63,30 @@ export function useStopwatch() {
     ]);
   }
 
+  async function send(request) {
+    const result = await request();
+    if (result.stoppedEntry !== null) {
+      setStoppedEntry(result.stoppedEntry);
+    }
+    return result;
+  }
+
+  async function change(request) {
+    setIsBusy(true);
+    try {
+      return await runAndReload(() => send(request), reloadAll);
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
   return {
     running,
     projects: options,
     loadError,
-    start: (values) => runAndReload(() => startTimeEntry(values), reloadAll),
-    stop: () => runAndReload(stopTimeEntry, reloadAll),
+    isBusy,
+    stoppedEntry,
+    start: (values) => change(() => startTimeEntry(values)),
+    stop: () => change(stopTimeEntry),
   };
 }

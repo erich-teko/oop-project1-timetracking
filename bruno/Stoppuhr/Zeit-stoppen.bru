@@ -17,5 +17,6 @@ assert {
 tests {
   test("stoppt die Zeit auf Website", function () {
     expect(res.getBody().message).to.equal("Website gestoppt");
+    expect(res.getBody().stoppedEntry.id).to.equal(bru.getVar("stopwatchEntryId"));
   });
 }

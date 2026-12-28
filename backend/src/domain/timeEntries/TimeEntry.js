@@ -158,6 +158,18 @@ export class TimeEntry {
     return this.stopOrDiscard(nextEntry.range.start);
   }
 
+  /**
+   * A-26: Schützt eine gestoppte Zeit. Ein Formular, das sie noch für laufend hält, darf sie nicht wieder öffnen.
+   * @throws {BusinessRuleError} mit dem Ende, wenn die Zeit inzwischen gestoppt ist
+   */
+  assertStillRunning() {
+    if (this.isOpen()) return;
+    const { end } = this.#range;
+    throw new BusinessRuleError(
+      `Die Zeit wurde inzwischen gestoppt. Bitte als Ende ${formatCalendarDate(end)} ${formatLocalTime(end)} eintragen oder das Formular neu öffnen`,
+    );
+  }
+
   #assertOpen() {
     if (!this.isOpen()) throw new BusinessRuleError('Dieser Zeiteintrag wurde bereits gestoppt.');
   }

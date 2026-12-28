@@ -278,3 +278,18 @@ describe('TimeEntry.assertStartsAfterAll (#61, US-14, A-24)', () => {
     expect(() => start(WEBSITE, '2026-11-23T10:15+01:00').assertStartsAfterAll([])).not.toThrow();
   });
 });
+
+describe('TimeEntry.assertStillRunning (#61, A-26)', () => {
+  it('A-26: nennt das Ende einer inzwischen gestoppten Zeit', () => {
+    const entry = start(WEBSITE, '2026-11-23T08:00+01:00');
+    expect(() => entry.assertStillRunning()).not.toThrow();
+
+    entry.stopOrDiscard(new Date('2026-11-23T09:30:59+01:00'));
+
+    const error = captureError(() => entry.assertStillRunning());
+    expect(error).toBeInstanceOf(BusinessRuleError);
+    expect(error.message).toBe(
+      'Die Zeit wurde inzwischen gestoppt. Bitte als Ende 23.11.2026 09:30 eintragen oder das Formular neu öffnen',
+    );
+  });
+});

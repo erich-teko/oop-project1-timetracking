@@ -1,0 +1,39 @@
+meta {
+  name: A-26 409 Gestoppte Zeit nicht wieder öffnen
+  type: http
+  seq: 17
+}
+
+put {
+  url: {{baseUrl}}/api/time-entries/{{stopwatchEntryId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "projectId": {{stopwatchWebsiteId}},
+    "description": "Analyse",
+    "startDate": "{{stopwatchYesterday}}",
+    "startTime": "23:59",
+    "endDate": null,
+    "endTime": null,
+    "expectsRunning": true
+  }
+}
+
+assert {
+  res.status: eq 409
+}
+
+tests {
+  test("nennt das Ende der inzwischen gestoppten Zeit", function () {
+    expect(res.getBody().error.message).to.match(
+      /^Die Zeit wurde inzwischen gestoppt\. Bitte als Ende \d{2}\.\d{2}\.\d{4} \d{2}:\d{2} eintragen oder das Formular neu öffnen$/,
+    );
+  });
+}
+
+docs {
+  So speichert ein Formular, das die Zeit noch für laufend hält, zum Beispiel in einem zweiten Tab.
+}

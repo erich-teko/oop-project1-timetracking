@@ -233,4 +233,75 @@ describe('Stoppuhr-API (#61)', () => {
       expect((await send('GET', '/running')).body.running).not.toBeNull();
     });
   });
+
+  describe('Gestoppte Zeit im offenen Formular speichern (A-26)', () => {
+    /** Angaben des Formulars, das die Zeit noch für laufend hält. */
+    const staleValues = () => ({
+      projectId: website.id, description: 'Analyse geändert', startDate: '2026-11-23', startTime: '08:00',
+      endDate: null, endTime: null, expectsRunning: true,
+    });
+
+    async function runningId() {
+      const { body } = await startAt('2026-11-23T08:00', website);
+      return body.running.id;
+    }
+
+    it('A-26: öffnet eine inzwischen gestoppte Zeit nicht wieder und ändert nichts', async () => {
+      const id = await runningId();
+      await stopAt('2026-11-23T09:30:59');
+
+      const { status, body } = await send('PUT', `/${id}`, staleValues());
+
+      expect(status).toBe(409);
+      expect(body.error.message).toBe(
+        'Die Zeit wurde inzwischen gestoppt. Bitte als Ende 23.11.2026 09:30 eintragen oder das Formular neu öffnen',
+      );
+      const { body: { entries } } = await send('GET', '/day?date=2026-11-23');
+      expect(entries).toMatchObject([{ description: 'Analyse', endTime: '09:30', isRunning: false }]);
+    });
+
+    it('A-26: gilt auch, wenn der Start einer anderen Zeit sie gestoppt hat', async () => {
+      const id = await runningId();
+      await startAt('2026-11-23T10:15', hosting);
+      await stopAt('2026-11-23T11:00');
+
+      expect((await send('PUT', `/${id}`, staleValues())).body.error.message).toContain('23.11.2026 10:15');
+    });
+
+    it('A-26: speichert mit eingetragenem Ende', async () => {
+      const id = await runningId();
+      await stopAt('2026-11-23T09:30');
+
+      const { status } = await send('PUT', `/${id}`, { ...staleValues(), endDate: '2026-11-23', endTime: '09:30' });
+
+      expect(status).toBe(200);
+    });
+
+    it('US-17: ändert eine Zeit, die wirklich noch läuft', async () => {
+      const id = await runningId();
+      clock.setTo(at('2026-11-23T09:00'));
+
+      expect((await send('PUT', `/${id}`, staleValues())).status).toBe(200);
+      expect((await send('GET', '/running')).body.running.description).toBe('Analyse geändert');
+    });
+
+    it('A-21: öffnet eine gestoppte Zeit weiterhin bewusst, ohne expectsRunning', async () => {
+      const id = await runningId();
+      await stopAt('2026-11-23T09:30');
+
+      const { status } = await send('PUT', `/${id}`, { ...staleValues(), expectsRunning: undefined });
+
+      expect(status).toBe(200);
+      expect((await send('GET', '/running')).body.running.id).toBe(id);
+    });
+
+    it('NFR-02: lehnt ein ungültiges expectsRunning ab', async () => {
+      const id = await runningId();
+
+      const { status, body } = await send('PUT', `/${id}`, { ...staleValues(), expectsRunning: 'ja' });
+
+      expect(status).toBe(400);
+      expect(body.error.field).toBe('expectsRunning');
+    });
+  });
 });

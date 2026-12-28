@@ -60,6 +60,58 @@ export function valuesFromTimeEntry(entry, isoDate) {
 }
 
 /**
+ * Aktueller Stand des bearbeiteten Eintrags. Er ändert sich, wenn die Stoppuhr die Zeit im offenen Formular stoppt.
+ * @param {import("@/api/timeEntryApi.js").DayListEntry | undefined} entry Eintrag beim Öffnen des Formulars
+ * @param {{ entries: import("@/api/timeEntryApi.js").DayListEntry[] } | undefined} dayList neu geladene Tagesliste
+ * @returns {import("@/api/timeEntryApi.js").DayListEntry | undefined} entry, wenn die Liste ihn nicht enthält
+ */
+export function currentEntry(entry, dayList) {
+  if (entry === undefined || dayList === undefined) {
+    return entry;
+  }
+  const loaded = dayList.entries.find(({ id }) => id === entry.id);
+  if (loaded === undefined) {
+    return entry;
+  }
+  return loaded;
+}
+
+/**
+ * Ende der bearbeiteten Zeit, sobald das Frontend vom Stoppen weiss.
+ * Die Antwort der Stoppuhr geht vor. Sie gilt auch, wenn die Tagesliste nicht lädt
+ * oder die Zeit nach Mitternacht nicht mehr enthält.
+ * @param {import("@/api/timeEntryApi.js").DayListEntry | undefined} entry Stand aus der Tagesliste
+ * @param {import("@/api/stopwatchApi.js").StoppedEntry | null} stoppedEntry seit dem Öffnen des Formulars gestoppte Zeit
+ * @returns {{ endDate: string, endTime: string } | null} null, solange die Zeit läuft
+ */
+export function knownEnd(entry, stoppedEntry) {
+  if (entry === undefined) {
+    return null;
+  }
+  if (stoppedEntry !== null && stoppedEntry.id === entry.id) {
+    return { endDate: stoppedEntry.endDate, endTime: stoppedEntry.endTime };
+  }
+  if (entry.isRunning) {
+    return null;
+  }
+  return { endDate: entry.endDate, endTime: entry.endTime };
+}
+
+/**
+ * Übernimmt das Ende der gestoppten Zeit ins Formular (A-26). Alle anderen Eingaben bleiben,
+ * auch eine selbst eingegebene Uhrzeit des Endes.
+ * @param {TimeEntryFormValues} values Eingaben im Formular
+ * @param {{ endDate: string, endTime: string }} end
+ * @returns {TimeEntryFormValues}
+ */
+export function valuesAfterStop(values, end) {
+  if (values.endTime !== "") {
+    return values;
+  }
+  return { ...values, ...end };
+}
+
+/**
  * Felder mit einer halb getippten Eingabe, zum Beispiel "07:--". Der Browser liefert dafür den Wert "".
  * Nur an badInput ist zu erkennen, dass das Feld nicht leer ist.
  * @param {Iterable<HTMLInputElement>} inputs Eingabefelder des Formulars
@@ -125,21 +177,26 @@ export function withoutErrorsOf(errors, fieldName) {
  * Wandelt die Texte des Formulars in die Werte der API um (ADR-05).
  * Ist die Uhrzeit des Endes leer, geht die Zeit ohne Ende an die API (A-21).
  * @param {TimeEntryFormValues} values
+ * @param {boolean} [expectsRunning] true: Das Formular hält die Zeit für laufend. Das Backend prüft das (A-26).
  * @returns {import("@/api/timeEntryApi.js").TimeEntryValues}
  */
-export function timeEntryValuesForApi(values) {
+export function timeEntryValuesForApi(values, expectsRunning = false) {
   let end = { endDate: values.endDate, endTime: values.endTime };
   if (values.endTime === "") {
     end = { endDate: null, endTime: null };
   }
 
-  return {
+  const valuesForApi = {
     projectId: Number(values.projectId),
     description: values.description,
     startDate: values.startDate,
     startTime: values.startTime,
     ...end,
   };
+  if (expectsRunning) {
+    valuesForApi.expectsRunning = true;
+  }
+  return valuesForApi;
 }
 
 /**

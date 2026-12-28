@@ -22,6 +22,8 @@ const ID_PATTERN = /^[1-9]\d*$/;
  *
  * Inhalt von POST und PUT, Datum und Uhrzeit in Europe/Zurich (ADR-05):
  * `{ projectId, description, startDate, startTime, endDate, endTime, confirmedFingerprint? }`.
+ * PUT kennt zusätzlich `expectsRunning: true`. Damit sagt das Formular, dass es die Zeit für laufend hält.
+ * Ist sie inzwischen gestoppt, antwortet die API mit 409, statt sie wieder zu öffnen (A-26).
  *
  * Bei einer Überschneidung antwortet die API mit 409, und nichts ist gespeichert (FR-32).
  * `error.details` enthält die Korrekturen und ihren `fingerprint`. Zum Bestätigen sendet das Frontend
@@ -41,7 +43,8 @@ export function createTimeEntryEditRouter({ timeEntryService }) {
   router.put('/:id', async (req, res) => {
     const entryId = entryIdFrom(req);
     const { values, confirmedFingerprint } = inputFrom(req);
-    res.json(toSaveResponse(await timeEntryService.update(req.userId, entryId, values, confirmedFingerprint)));
+    const options = { expectsRunning: expectsRunningFrom(req) };
+    res.json(toSaveResponse(await timeEntryService.update(req.userId, entryId, values, confirmedFingerprint, options)));
   });
 
   router.delete('/:id', async (req, res) => {
@@ -78,6 +81,14 @@ function inputFrom(req) {
 
   const start = instantFromLocal(body.startDate, body.startTime, 'start');
   return { values: { projectId, description, start, end: endFrom(body) }, confirmedFingerprint };
+}
+
+/** Ohne Angabe gilt false. Dann öffnet ein leeres Ende die Zeit bewusst wieder (A-21). */
+function expectsRunningFrom({ body: { expectsRunning = false } }) {
+  if (typeof expectsRunning !== 'boolean') {
+    throw new ValidationError('Die Angabe zur laufenden Zeit ist ungültig.', { field: 'expectsRunning' });
+  }
+  return expectsRunning;
 }
 
 /** @returns {Date | null} null, wenn Datum und Uhrzeit des Endes fehlen. Dann läuft die Zeit weiter (A-21). */

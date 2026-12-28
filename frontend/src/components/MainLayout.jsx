@@ -126,7 +126,12 @@ function MainLayout({ onLogout }) {
         ))}
       </nav>
 
-      <ActiveComponent key={timesStart.openCount} initialForm={timesStart.initialForm} />
+      <ActiveComponent
+        key={timesStart.openCount}
+        initialForm={timesStart.initialForm}
+        isStopwatchBusy={stopwatch.isBusy}
+        stoppedEntry={stopwatch.stoppedEntry}
+      />
     </>
   );
 }

@@ -157,7 +157,9 @@ Die Meldung nach dem Klick kommt vom Backend, zum Beispiel "Website gestoppt, Ho
 
 Danach laden die laufende Zeit, alle Tageslisten, der Hinweis auf eine offene Zeit, die Projekte mit Budget und eine angezeigte Wochenauswertung neu (AK-19.3, AK-23.4, US-13, US-24).  
 Wer eine Zeit oder einen Projektnamen ändert, ruft darum auch `reload()` aus `useRunningEntry` auf.  
-Wer einen Kunden ändert, lädt auch die Projekte neu, weil die Auswahl den Kundennamen zeigt.
+Wer einen Kunden ändert, lädt auch die Projekte neu, weil die Auswahl den Kundennamen zeigt.  
+Stoppt jemand die Zeit, die gerade im Formular offen ist, übernimmt das Formular das Ende aus `stoppedEntry` der Antwort (A-26).  
+Weiss das Formular nichts davon, zum Beispiel in einem zweiten Tab, lehnt das Backend das Speichern ab (`expectsRunning`).
 
 | Datei | Aufgabe |
 |---|---|
