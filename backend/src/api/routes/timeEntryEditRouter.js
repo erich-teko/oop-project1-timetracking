@@ -80,7 +80,7 @@ function inputFrom(req) {
   return { values: { projectId, description, start, end: endFrom(body) }, confirmedFingerprint };
 }
 
-/** @returns {Date | null} null, wenn Datum und Uhrzeit des Endes fehlen. Ob das erlaubt ist, prüft der Service. */
+/** @returns {Date | null} null, wenn Datum und Uhrzeit des Endes fehlen. Dann läuft die Zeit weiter (A-21). */
 function endFrom({ endDate = null, endTime = null }) {
   if (endDate === null && endTime === null) return null;
   return instantFromLocal(endDate, endTime, 'end');

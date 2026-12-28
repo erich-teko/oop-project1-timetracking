@@ -5,8 +5,8 @@
 Das Frontend unserer Zeiterfassungs-App wurde mit React,
 Vite, Tailwind CSS und shadcn/ui erstellt.
 
-Es enthält die Registrierung und Anmeldung, die Verwaltung der Kunden
-sowie die Navigation für Projekte, Zeiten und Auswertungen.
+Es enthält die Registrierung und Anmeldung, die Verwaltung der Kunden und Projekte
+sowie das Erfassen, Bearbeiten und Löschen von Zeiten. Die Auswertungen folgen noch.
 
 ## Voraussetzungen
 
@@ -77,7 +77,7 @@ Die Prüfungen in `src/lib/customerFormRules.js` sind nur eine Eingabehilfe mit 
 | `src/api/customerApi.js` | Anfragen an `/api/customers` |
 | `src/lib/customerFormRules.js` | Eingabehilfe und Formularwerte, mit Höchstlänge 100 Zeichen |
 | `src/lib/submitForm.js` | Ablauf beim Absenden, auch für Anmelden und Registrieren |
-| `src/lib/removeCustomer.js` | Ablauf nach der Bestätigung "Löschen": löschen, Liste neu laden, erst dann zurückmelden |
+| `src/lib/removeItem.js` | Ablauf nach der Bestätigung "Löschen", auch für Zeiten: löschen, Liste neu laden, erst dann zurückmelden |
 | `src/lib/deleteDialogActions.js` | Was "Löschen" und "Abbrechen" in der Rückfrage tun (AK-09.1, AK-09.3) |
 
 ## Projekte und Budget (US-10 bis US-13)
@@ -91,6 +91,41 @@ Der Projektname ist aufklappbar, auch mit der Tastatur. Darunter steht die volls
 `isOverBudget` steuert die Hervorhebung mit der Theme-Farbe `destructive` und dem Text "Budget überschritten". Die Hervorhebung sperrt keine Aktion (FR-17). Sie funktioniert im hellen und dunklen Theme.
 
 `useProjects` lädt die Werte nach Änderungen erneut. Laufende Zeiten berechnet ausschliesslich das Backend (A-18). Der SWR-Schlüssel bleibt je Benutzer getrennt (NFR-06). Die Kundennamen kommen weiterhin aus `GET /api/customers`.
+
+## Zeiten
+
+Die Seite "Zeiten" zeigt die Tagesliste (US-23).  
+Eine Zeit über Mitternacht steht an beiden Tagen, mit dem Anteil des Tages (`dayMinutes`) und der ganzen Dauer (AK-23.3).  
+Die Pfeile blättern einen Tag zurück oder vor. Ein Klick auf das Datum öffnet den Kalender, "Heute" springt zum heutigen Tag (AK-23.5).  
+"Zeit erfassen" öffnet das Formular mit dem angezeigten Tag (US-16).  
+"Bearbeiten" öffnet dasselbe Formular mit den Daten des Eintrags (US-17).  
+Ist beim Ende keine Uhrzeit eingegeben, ist die Zeit offen. Eine Uhrzeit ohne Datum oder eine halb getippte Uhrzeit meldet das Formular (A-21). Die Beschreibung ist mehrzeilig (A-22).  
+"Löschen" fragt zuerst nach (US-18).  
+Einträge abgeschlossener Projekte haben keine Knöpfe. Das Backend liefert dafür `projectClosed` (AK-17.3, AK-18.3).  
+Nach dem Speichern zeigt die Seite den Tag des Beginns.  
+"Eintrag bearbeiten" im Hinweis auf eine offene Zeit öffnet diese Zeit direkt im Formular (AK-19.2).
+
+Überschneidet sich eine Zeit mit anderen, antwortet das Backend mit einem Korrekturvorschlag (US-20).  
+"Übernehmen" sendet dieselbe Anfrage mit dem Fingerabdruck des Vorschlags nochmals (US-21).  
+Ist der Vorschlag veraltet, erscheint der neue. "Abbrechen" speichert nichts, und das Formular bleibt offen.
+
+Das Formular prüft nur, ob die Pflichtfelder ausgefüllt und die Angaben zum Ende vollständig sind. Alle Fachregeln prüft das Backend.  
+Datum und Uhrzeit gehen als lokale Werte an die API (ADR-05).
+
+| Datei | Aufgabe |
+|---|---|
+| `src/pages/TimesPage.jsx` | Seite: Tagesliste oder Formular, Fehler beim Löschen |
+| `src/components/DayNavigation.jsx` | Tag wählen: Pfeile, Kalender und "Heute" |
+| `src/components/DayList.jsx` | Tabelle mit Tagessumme und den Knöpfen pro Eintrag |
+| `src/components/TimeEntryForm.jsx` | Formular zum Erfassen und Bearbeiten |
+| `src/components/CorrectionDialog.jsx` | Rückfrage mit allen Korrekturen |
+| `src/components/DeleteTimeEntryDialog.jsx` | Rückfrage vor dem Löschen |
+| `src/hooks/useDayList.js` | Lädt die Tagesliste mit SWR und nach einer Änderung alle Tage neu |
+| `src/api/timeEntryApi.js` | Anfragen an `/api/time-entries` |
+| `src/lib/calendarDate.js` | Übersetzt zwischen den Tagen der API und dem Kalender |
+| `src/lib/timeEntryFormRules.js` | Pflichtfelder und Formularwerte |
+| `src/lib/saveOrPropose.js` | Trennt den Korrekturvorschlag von echten Fehlern |
+| `src/lib/findOpenEntry.js` | Sucht die offene Zeit zum Hinweis |
 
 ## Helles und dunkles Theme
 
@@ -128,12 +163,14 @@ npm test
 - Registrierung, Anmeldung und Abmelden (US-01 bis US-03)
 - Kunden erfassen, auflisten, bearbeiten und löschen (US-05 bis US-09)
 - Projekte erfassen, bearbeiten, abschliessen und mit Budget anzeigen (US-10 bis US-13)
-- Tagesliste und Hinweis auf offene Zeit (US-19, US-23)
+- Tagesliste und Hinweis auf eine offene Zeit (US-19, US-23)
+- Zeiten erfassen, bearbeiten und löschen, mit Korrekturvorschlag bei Überschneidungen (US-16 bis US-18, US-20 bis US-22)
 - Fehler der API erscheinen beim betroffenen Feld oder allgemein über dem Formular
 - Vier React-Seiten mit Navigation, nur mit Anmeldung sichtbar
 - Zentraler API-Client
 - Zentrale Fehleranzeige
 - Automatische Anzeige "Online" oder "Offline" für die Verbindung zur API
-- SWR für Sitzung, Kunden, Projekte, Tagesliste, offene Zeit und Status der API
+- SWR für die Sitzung, die Listen, den Hinweis auf eine offene Zeit und den Status der API
 
-Auswertungen und das Erfassen von Zeiten im Frontend stehen noch aus. API-Client, Formularprüfungen, Fehlerzuordnung und Seiten werden mit Vitest getestet.
+Die Auswertungen zeigen noch einen Platzhalter.  
+API-Client, Formularprüfungen, Fehlerzuordnung und Seiten werden mit Vitest getestet.

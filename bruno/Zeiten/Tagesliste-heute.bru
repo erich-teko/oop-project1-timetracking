@@ -11,8 +11,8 @@ get {
 }
 
 script:pre-request {
-  // Meldet das Konto aus dem Ordner Benutzerkonto wieder an. Bruno übernimmt das Cookie.
-  await bru.runRequest("Benutzerkonto/Anmelden");
+  // Legt ein neues Konto ohne Zeiten an und meldet es an. Bruno übernimmt das Cookie.
+  await bru.runRequest("Benutzerkonto/Registrieren");
 }
 
 assert {
@@ -34,6 +34,6 @@ tests {
 }
 
 docs {
-  Meldet vorher das Konto aus dem Ordner Benutzerkonto wieder an.
+  Legt vorher ein neues Konto an. So ist die Liste immer leer.
   Ohne `date` gilt der heutige Tag in Europe/Zurich (FR-26).
 }

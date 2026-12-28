@@ -236,7 +236,7 @@ Der Entscheid ist eine Annahme (A-02). Das Team bestätigt ihn im Review oder w�
 | **FR-21** | Läuft ein Zeiteintrag seit einem früheren Tag, kann keine neue Zeit gestartet werden. Der Benutzer muss den Eintrag zuerst korrekt abschliessen. |
 | **FR-22** | Gibt es einen offenen Zeiteintrag, darf kein anderer Zeiteintrag später beginnen als dieser. Das gilt beim Erfassen und beim Bearbeiten. Der offene Eintrag ist damit immer der jüngste. |
 | **FR-23** | Das Ende liegt nach dem Beginn. Ein Zeiteintrag dauert höchstens 24 Stunden. |
-| **FR-24** | Ein Zeiteintrag darf über Mitternacht gehen. Er gehört zum Tag seines Beginns. Die Auswertungen teilen seine Minuten um 00:00 auf die beiden Tage auf. |
+| **FR-24** | Ein Zeiteintrag darf über Mitternacht gehen. Er bleibt ein einziger Eintrag. Die Auswertungen teilen seine Minuten um 00:00 auf die beiden Tage auf. Die Tagesliste zeigt ihn an beiden Tagen mit dem jeweiligen Anteil. |
 | **FR-25** | Die Beschreibung ist Pflicht und hat 1 bis 200 Zeichen. |
 | **FR-26** | Massgebend ist die Zeitzone Europe/Zurich, inklusive Sommer- und Winterzeit. Eine Woche dauert von Montag 00:00 bis Sonntag 24:00. |
 
@@ -246,7 +246,7 @@ Der Entscheid ist eine Annahme (A-02). Das Team bestätigt ihn im Review oder w�
 |---|---|
 | **FR-27** | Zwei Zeiteinträge überschneiden sich, wenn der Beginn des einen vor dem Ende des anderen liegt und umgekehrt. |
 | **FR-28** | Berühren ist keine Überschneidung. Beispiel: Ende 10:00 und Beginn 10:00 sind erlaubt. |
-| **FR-29** | Ein offener Zeiteintrag gilt bei der Prüfung als bis "jetzt" laufend. |
+| **FR-29** | Ein offener Zeiteintrag gilt bei der Prüfung als bis "jetzt" laufend. Beginnt er in der aktuellen Minute, zählt er bei der Prüfung als eine Minute lang. |
 | **FR-30** | Geprüft wird gegen alle Zeiteinträge des Benutzers über alle Projekte. |
 | **FR-31** | Ausgangspunkt ist immer die bearbeitete Zeit. Sie bleibt unverändert. Angepasst werden nur die anderen Einträge. |
 | **FR-32** | Das System korrigiert nur nach Rückfrage. Der Benutzer bestätigt alle Korrekturen gemeinsam oder bricht ab. |
@@ -642,7 +642,7 @@ Als Freelancer möchte ich alle Zeiten eines Tages sehen, damit ich meinen Tag k
 
 - **AK-23.1** Die Liste zeigt pro Eintrag: Beginn, Ende, Dauer, Kunde, Projekt und Beschreibung. Sie ist nach Beginn sortiert.
 - **AK-23.2** Gegeben die Einträge 08:00–09:30 und 13:00–15:15. Dann zeigt die Liste die Tagessumme 3:45.
-- **AK-23.3** Gegeben der Eintrag 23.11.2026 22:00 bis 24.11.2026 02:00. Dann steht er in der Liste vom 23.11. Die Tagessumme vom 23.11. enthält 2:00. Die Tagessumme vom 24.11. enthält 2:00.
+- **AK-23.3** Gegeben der Eintrag 23.11.2026 22:00 bis 24.11.2026 02:00. Dann steht er in der Liste vom 23.11. und in der Liste vom 24.11. In beiden zeigt er die Dauer 2:00 und dazu die gesamte Dauer 4:00. Beide Tagessummen enthalten 2:00.
 - **AK-23.4** Eine laufende Zeit erscheint mit dem Ende "läuft".
 - **AK-23.5** Ich kann mit "vorheriger Tag" und "nächster Tag" blättern.
 
@@ -820,9 +820,11 @@ Das Team bestätigt sie mit der Freigabe.
 | **A-15** | Jedes Textfeld eines Kunden hat höchstens 100 Zeichen, ohne Leerzeichen am Rand. Für die UID-Nummer gibt es kein vorgeschriebenes Format. | FR-07, FR-08, FR-09 |
 | **A-16** | Die Oberfläche hat ein helles und ein dunkles Theme. Ein Knopf wechselt zwischen beiden. Die letzte Wahl liegt lokal im Browser. Ohne gespeicherte Wahl gilt die Einstellung des Betriebssystems. Das Theme ist eine optionale Ergänzung und kein Abnahmekriterium. | – |
 | **A-17** | Die Oberfläche zeigt neben dem Knopf für das Theme, ob die API erreichbar ist: ein grüner Leuchtpunkt mit "Online" oder ein roter mit "Offline". Die Anzeige ist auch vor der Anmeldung sichtbar. Sie prüft die API alle 10 Sekunden von selbst. Ist die Datenbank nicht erreichbar, gilt das auch als "Offline". Die Anzeige ist eine optionale Ergänzung und kein Abnahmekriterium. | NFR-03 |
-| **A-18** | Eine laufende Zeit zählt in ihrer Dauer und in den Summen bis zur aktuellen Minute, wie bei der Prüfung auf Überschneidungen (FR-29). Läuft sie über Mitternacht, zählt an jedem Tag der Teil bis jetzt. Das gilt auch für eine vergessene Zeit von einem früheren Tag (US-19). In der Tagesliste steht als Ende "läuft". | FR-24, US-19, US-23 |
+| **A-18** | Eine laufende Zeit zählt in ihrer Dauer und in den Summen bis zur aktuellen Minute, wie bei der Prüfung auf Überschneidungen (FR-29). Läuft sie über Mitternacht, steht sie an jedem dieser Tage in der Tagesliste, und es zählt der Teil bis jetzt. Das gilt auch für eine vergessene Zeit von einem früheren Tag (US-19). In der Tagesliste steht als Ende "läuft". | FR-24, US-19, US-23 |
 | **A-19** | Bei der Umstellung auf Winterzeit gibt es die Uhrzeiten von 02:00 bis 02:59 zweimal. Gibt der Benutzer eine solche Uhrzeit ein, gilt die erste, also die Sommerzeit. | FR-26, US-16, US-17 |
-| **A-20** | Der Beginn einer laufenden Zeit darf beim Bearbeiten nicht in der Zukunft liegen. Sonst wird nicht gespeichert. Die Meldung lautet "Der Beginn einer laufenden Zeit darf nicht in der Zukunft liegen." Ein Eintrag mit Ende darf in der Zukunft liegen. | FR-20, FR-22, US-17 |
+| **A-20** | Der Beginn einer laufenden Zeit darf beim Erfassen und beim Bearbeiten nicht in der Zukunft liegen. Sonst wird nicht gespeichert. Die Meldung lautet "Der Beginn einer laufenden Zeit darf nicht in der Zukunft liegen." Ein Eintrag mit Ende darf in der Zukunft liegen. | FR-20, FR-22, US-16, US-17 |
+| **A-21** | Ist beim Erfassen oder Bearbeiten beim Ende keine Uhrzeit eingegeben, ist der Zeiteintrag offen. Er läuft dann ab dem eingegebenen Beginn. Eine Uhrzeit ohne Datum oder eine unvollständige Uhrzeit ist ein Fehler. Sind Datum und Uhrzeit ausgefüllt, ist er beendet. Der Beginn darf nicht in der Zukunft liegen (A-20), und kein anderer Eintrag darf nach "jetzt" enden (FR-22). Sonst wird nicht gespeichert. Die Meldung nennt den Eintrag, zum Beispiel "Die Zeit braucht ein Ende, weil der Eintrag 13:00–15:00 in der Zukunft endet." Überschneidungen bis "jetzt" ergeben wie sonst einen Korrekturvorschlag (US-20). Läuft schon eine andere Zeit, wird nicht gespeichert. Die Meldung lautet "Bitte zuerst die laufende Zeit stoppen". Anders als beim Starten per Klick (US-14) stoppt das System die laufende Zeit nicht von selbst. | FR-20, FR-22, US-16, US-17 |
+| **A-22** | Die Beschreibung einer Zeit darf Zeilenumbrüche enthalten. Sie zählen zu den 200 Zeichen. | FR-25, US-16, US-17, US-23 |
 
 ---
 

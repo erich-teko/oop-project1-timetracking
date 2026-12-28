@@ -81,6 +81,7 @@ async function errorFrom(response) {
 
   let message = `API-Fehler: ${response.status}`;
   let field;
+  let details;
   try {
     const data = await response.json();
     if (typeof data?.error?.message === "string") {
@@ -89,8 +90,9 @@ async function errorFrom(response) {
     if (typeof data?.error?.field === "string") {
       field = data.error.field;
     }
+    details = data?.error?.details;
   } catch {
     // Bei ungültiger Fehlerantwort den HTTP-Status verwenden.
   }
-  return new ApiError(message, { status: response.status, field });
+  return new ApiError(message, { status: response.status, field, details });
 }

@@ -39,6 +39,18 @@ export function formatDate(isoDate) {
 }
 
 /**
+ * Beginn eines Eintrags in der Tagesliste. Begann er an einem früheren Tag, steht das Datum dahinter,
+ * zum Beispiel "22:00 (23.11.2026)" (AK-23.3).
+ *
+ * @param {{ startDate: string, startTime: string }} entry
+ * @param {string} listDate angezeigter Tag im Format JJJJ-MM-TT
+ * @returns {string}
+ */
+export function formatEntryStart(entry, listDate) {
+  return timeWithOtherDate(entry.startTime, entry.startDate, listDate);
+}
+
+/**
  * Ende eines Eintrags in der Tagesliste.
  * - Laufende Zeit: "läuft" (AK-23.4)
  * - Ende am selben Tag: nur die Uhrzeit, zum Beispiel "09:30"
@@ -53,10 +65,24 @@ export function formatEntryEnd(entry, listDate) {
   if (entry.isRunning) {
     return RUNNING_LABEL;
   }
-  if (entry.endDate === listDate) {
-    return entry.endTime;
+  return timeWithOtherDate(entry.endTime, entry.endDate, listDate);
+}
+
+/** Uhrzeit, an einem anderen Tag als dem angezeigten mit Datum dahinter. */
+function timeWithOtherDate(time, isoDate, listDate) {
+  if (isoDate === listDate) {
+    return time;
   }
-  return `${entry.endTime} (${formatDate(entry.endDate)})`;
+  return `${time} (${formatDate(isoDate)})`;
+}
+
+/**
+ * Zählt nur ein Teil des Eintrags zum angezeigten Tag? Dann zeigt die Liste zusätzlich die ganze Dauer (AK-23.3).
+ * @param {{ dayMinutes: number, durationMinutes: number }} entry
+ * @returns {boolean}
+ */
+export function isPartOfEntry(entry) {
+  return entry.dayMinutes !== entry.durationMinutes;
 }
 
 /**

@@ -7,7 +7,7 @@ import ErrorBanner from "@/components/ErrorBanner";
 import { createCustomer, deleteCustomer, updateCustomer } from "@/api/customerApi";
 import { useCustomers } from "@/hooks/useCustomers";
 import { GENERAL_ERROR, formErrorsFrom } from "@/lib/formErrors";
-import { removeCustomer } from "@/lib/removeCustomer";
+import { removeItem } from "@/lib/removeItem";
 
 /**
  * Seite "Kunden" (US-05 bis US-09).
@@ -44,8 +44,8 @@ function CustomersPage() {
   async function handleDelete(customer) {
     setDeleteError(null);
     setIsDeleting(true);
-    // removeCustomer lädt die Liste neu, bevor es zurückkommt. Erst dann sind die Knöpfe wieder frei.
-    const { error } = await removeCustomer({ customer, remove: deleteCustomer, reload });
+    // removeItem lädt die Liste neu, bevor es zurückkommt. Erst dann sind die Knöpfe wieder frei.
+    const { error } = await removeItem({ item: customer, remove: deleteCustomer, reload });
     setDeleteError(error);
     setIsDeleting(false);
   }

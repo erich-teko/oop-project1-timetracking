@@ -1,0 +1,39 @@
+meta {
+  name: A-20 Offene Zeit in der Zukunft
+  type: http
+  seq: 25
+}
+
+post {
+  url: {{baseUrl}}/api/time-entries
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "projectId": {{demoProjectId}},
+    "description": "Offene Zeit",
+    "startDate": "2099-01-01",
+    "startTime": "08:00",
+    "endDate": null,
+    "endTime": null
+  }
+}
+
+assert {
+  res.status: eq 400
+}
+
+tests {
+  test("lehnt eine offene Zeit ab, die noch nicht begonnen hat (A-20)", function () {
+    expect(res.getBody().error.message).to.equal("Der Beginn einer laufenden Zeit darf nicht in der Zukunft liegen.");
+    expect(res.getBody().error.field).to.equal("start");
+  });
+}
+
+docs {
+  Eine Zeit ohne Ende läuft weiter (A-21). Dieser Eintrag prüft nur die Ablehnung.
+  Eine offene Zeit am Testtag würde bis "jetzt" laufen und alle späteren Demo-Zeiten betreffen.
+  Das Speichern einer offenen Zeit decken die Integrationstests im Backend ab.
+}

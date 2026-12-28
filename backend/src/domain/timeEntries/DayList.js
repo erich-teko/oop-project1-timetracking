@@ -6,9 +6,9 @@ const MS_PER_MINUTE = 60 * 1000;
 /**
  * Tagesliste eines Benutzers (US-23).
  *
- * - In der Liste stehen die Einträge, die an diesem Tag beginnen, sortiert nach Beginn (AK-23.1, FR-24).
- * - Die Tagessumme zählt die Minuten aller Einträge, die in den Tag fallen. Ein Eintrag vom Vortag
- *   über Mitternacht zählt mit seinem Teil ab 00:00, steht aber nicht in der Liste (AK-23.3).
+ * - In der Liste stehen alle Einträge, die in diesen Tag fallen, sortiert nach Beginn (AK-23.1).
+ *   Ein Eintrag über Mitternacht steht darum an beiden Tagen (AK-23.3, FR-24).
+ * - Jeder Eintrag zählt mit den Minuten, die in den Tag fallen. Ihre Summe ist die Tagessumme.
  * - Eine laufende Zeit zählt bis jetzt (AK-23.4, Annahme A-18).
  *
  * Massgebend ist der Tag in Europe/Zurich (FR-26). Die Klasse lädt nichts selbst.
@@ -64,13 +64,15 @@ export class DayList {
   }
 
   /**
-   * Einträge, die an diesem Tag beginnen, nach Beginn sortiert (AK-23.1).
+   * Einträge, die in diesen Tag fallen, nach Beginn sortiert (AK-23.1, AK-23.3).
+   * Eine eben gestartete Zeit steht auch mit 0 Minuten in der Liste.
+   * Endet ein Eintrag vom Vortag genau um 00:00, fehlt er.
    * Bei gleichem Beginn entscheidet die ID, damit die Reihenfolge immer gleich ist.
    * @returns {import('./TimeEntry.js').TimeEntry[]}
    */
   entries() {
     return this.#entries
-      .filter((entry) => this.#day.contains(entry.range.start))
+      .filter((entry) => this.#day.contains(entry.range.start) || this.minutesOf(entry) > 0)
       .sort(byStartThenId);
   }
 
@@ -84,15 +86,22 @@ export class DayList {
   }
 
   /**
+   * Anteil eines Eintrags an diesem Tag: seine Minuten zwischen 00:00 und 24:00 (AK-23.3, FR-24).
+   * @param {import('./TimeEntry.js').TimeEntry} entry
+   * @returns {number} Minuten
+   */
+  minutesOf(entry) {
+    return entry.range.minutesWithin(this.#day.startsAt(), this.#day.endsAt(), this.#now);
+  }
+
+  /**
    * Tagessumme: alle Minuten zwischen 00:00 und 24:00 dieses Tages (AK-23.2, AK-23.3, FR-24).
    * @returns {number} Minuten
    */
   totalMinutes() {
-    const from = this.#day.startsAt();
-    const to = this.#day.endsAt();
     let total = 0;
     for (const entry of this.#entries) {
-      total += entry.range.minutesWithin(from, to, this.#now);
+      total += this.minutesOf(entry);
     }
     return total;
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayListKey } from "../../src/hooks/useDayList.js";
+import { dayListKey, isDayListKeyOf } from "../../src/hooks/useDayList.js";
 
 describe("dayListKey (#75)", () => {
   it("FR-01: gibt jedem Benutzer einen eigenen Schlüssel", () => {
@@ -22,5 +22,24 @@ describe("dayListKey (#75)", () => {
 
   it("lädt ohne angemeldeten Benutzer nichts", () => {
     expect(dayListKey(null, "2026-11-23")).toBeNull();
+  });
+});
+
+describe("isDayListKeyOf (#63)", () => {
+  const anna = { id: 1, username: "anna.muster" };
+
+  it("AK-17.1: trifft die Tageslisten aller Tage des Benutzers", () => {
+    const matches = isDayListKeyOf(anna);
+
+    expect(matches(dayListKey(anna))).toBe(true);
+    expect(matches(dayListKey(anna, "2026-11-23"))).toBe(true);
+  });
+
+  it("FR-01: trifft weder andere Benutzer noch andere Daten", () => {
+    const matches = isDayListKeyOf(anna);
+
+    expect(matches(dayListKey({ id: 2, username: "max.muster" }, "2026-11-23"))).toBe(false);
+    expect(matches(["/projects", 1])).toBe(false);
+    expect(matches("/time-entries/day")).toBe(false);
   });
 });
