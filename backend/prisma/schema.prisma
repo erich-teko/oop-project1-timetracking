@@ -1,6 +1,6 @@
 // Datenbankschema der Zeiterfassung (SQLite, Prisma 7).
 //
-// Jedes Feature-Issue ergänzt hier sein Modell gemäss docs/L3-uml-entitaeten.drawio
+// Jedes Feature-Issue ergänzt hier sein Modell gemäss docs/L3-architekturdokument.md
 // und erzeugt danach eine Migration mit `npm run db:migrate:new --workspace backend`.
 // Die Adresse der Datenbank steht nicht hier, sondern in prisma.config.js.
 

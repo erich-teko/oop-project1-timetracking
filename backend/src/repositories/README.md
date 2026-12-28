@@ -53,7 +53,7 @@ Am Beispiel der Kunden aus #59. Die genannten Dateien gibt es, sie dienen als Vo
 
 ### 1. Schema und Migration
 
-Modell in `prisma/schema.prisma` ergänzen, gemäss `docs/L3-uml-entitaeten.drawio`.  
+Modell in `prisma/schema.prisma` ergänzen, gemäss `docs/L3-architekturdokument.md`.  
 Jede Tabelle mit Benutzerdaten hat eine Spalte `userId` (FR-01).  
 Danach die Migration erzeugen und einspielen:
 
