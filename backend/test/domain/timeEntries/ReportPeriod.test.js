@@ -44,6 +44,12 @@ describe('ReportPeriod (#77)', () => {
     expect(hoursOf(ReportPeriod.fromIsoDates(isoDate, isoDate))).toBe(hours);
   });
 
+  it('NFR-02: nimmt den 31.12.9999 als letzten möglichen Tag an', () => {
+    const period = ReportPeriod.fromIsoDates('2026-11-01', '9999-12-31');
+
+    expect(period.endsAt()).toEqual(new Date(Date.UTC(9999, 11, 31, 23)));
+  });
+
   it('FR-26: geht über den Jahreswechsel', () => {
     const period = ReportPeriod.fromIsoDates('2026-12-31', '2027-01-01');
 

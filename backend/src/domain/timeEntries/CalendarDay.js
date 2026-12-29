@@ -49,9 +49,14 @@ export class CalendarDay {
     return new Date(this.#startMs);
   }
 
-  /** @returns {Date} Ende des Tages, 24:00 Ortszeit. Das ist der Beginn des nächsten Tages. */
+  /**
+   * Ende des Tages, 24:00 Ortszeit. Das ist der Beginn des nächsten Tages.
+   * Er braucht kein CalendarDay für den nächsten Tag. So hat auch der 31.12.9999 ein Ende.
+   * @returns {Date}
+   */
   endsAt() {
-    return this.next().startsAt();
+    const { year, month, day } = parseIsoDate(this.#isoDate);
+    return new Date(midnightInZurich(year, month, day + 1));
   }
 
   /** @returns {CalendarDay} der Tag davor (AK-23.5) */
@@ -123,6 +128,7 @@ function parseIsoDate(isoDate) {
  * Die Funktion misst den Versatz um 23:00 UTC des Vortags. Das ist 00:00 oder 01:00 Ortszeit,
  * also nach einer Umstellung am Vortag und vor einer Umstellung am Tag selbst.
  * Dort gilt derselbe Versatz wie um 00:00. Ihn zieht sie von Mitternacht UTC ab.
+ * Ein Tag nach dem Monatsende ist erlaubt. Den 32.12. rechnet Date.UTC in den 01.01. um.
  */
 function midnightInZurich(year, month, day) {
   const midnightUtc = Date.UTC(year, month - 1, day);
