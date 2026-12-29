@@ -1,0 +1,20 @@
+meta {
+  name: NFR-06 Wochenauswertung nicht angemeldet
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/reports/week
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  // Der Ordner davor bleibt angemeldet. Hier braucht es keine Sitzung.
+  await bru.runRequest("Benutzerkonto/Abmelden");
+}
+
+assert {
+  res.status: eq 401
+}

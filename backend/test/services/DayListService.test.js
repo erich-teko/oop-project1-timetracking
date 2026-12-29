@@ -2,11 +2,13 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { DayListService } from '../../src/services/DayListService.js';
 import { InMemoryRepositories } from '../../src/repositories/InMemoryRepositories.js';
 import { createCustomer } from '../../src/domain/customer/customerTypes.js';
+import { EntryChangeSet } from '../../src/domain/overlaps/EntryChangeSet.js';
 import { Project } from '../../src/domain/projects/Project.js';
 import { TimeEntry } from '../../src/domain/timeEntries/TimeEntry.js';
 import { TimeRange } from '../../src/domain/timeEntries/TimeRange.js';
 import { ValidationError } from '../../src/domain/errors/ValidationError.js';
 import { FixedClock } from '../support/FixedClock.js';
+import { runAfterFirstRead } from '../support/runAfterFirstRead.js';
 
 const USER_ID = 1;
 const OTHER_USER_ID = 2;
@@ -140,6 +142,27 @@ describe('DayListService (#75)', () => {
 
       expect(rows).toHaveLength(1);
       expect(totalMinutes).toBe(120);
+    });
+
+    it('AK-23.2: Gegeben eine Korrektur speichert während des Lesens, dann zählt keine Zeit doppelt', async () => {
+      clock.setTo(at('2026-11-23T10:00'));
+      const existing = await addEntry(website, 'Umsetzung', '2026-11-23T08:00', '2026-11-23T10:00');
+      const changes = new EntryChangeSet(new TimeEntry({
+        userId: USER_ID, projectId: hosting.id, description: 'Laufend', range: new TimeRange(at('2026-11-23T09:00')),
+      }));
+      changes.update(new TimeEntry({
+        id: existing.id, userId: USER_ID, projectId: website.id, description: 'Umsetzung',
+        range: new TimeRange(at('2026-11-23T08:00'), at('2026-11-23T09:00')),
+      }));
+      const correct = () => repositories.timeEntries.applyChanges(USER_ID, () => changes);
+
+      const { rows, totalMinutes } = await createService(repositories, {
+        timeEntryRepository: runAfterFirstRead(repositories.timeEntries, correct),
+      }).dayList(USER_ID, '2026-11-23');
+
+      expect(await repositories.timeEntries.list(USER_ID)).toHaveLength(2);
+      expect(totalMinutes).toBe(120);
+      expect(rows.map(({ entry }) => entry.description)).toEqual(['Umsetzung']);
     });
 
     it('FR-26: Gegeben kein Datum, dann zeigt er den heutigen Tag in Europe/Zurich', async () => {

@@ -1,0 +1,38 @@
+meta {
+  name: US-24 Aktuelle Woche
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/reports/week
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  // Meldet den Demo-Benutzer an. Bruno übernimmt das Cookie.
+  await bru.runRequest("Benutzerkonto/Anmelden");
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("liefert sieben Tage von Montag bis Sonntag (AK-24.1)", function () {
+    const body = res.getBody();
+    expect(body.days).to.have.lengthOf(7);
+    expect(body.days[0].date).to.equal(body.startDate);
+    expect(body.days[6].date).to.equal(body.endDate);
+  });
+
+  test("liefert Wochensumme und Projekte (AK-24.1, AK-24.2)", function () {
+    expect(res.getBody().totalMinutes).to.be.a("number");
+    expect(res.getBody().projects).to.be.an("array");
+  });
+}
+
+docs {
+  Ohne `date` gilt die aktuelle Woche in Europe/Zurich (A-23, FR-26).
+}

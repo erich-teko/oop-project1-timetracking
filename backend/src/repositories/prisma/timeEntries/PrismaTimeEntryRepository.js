@@ -26,16 +26,17 @@ export class PrismaTimeEntryRepository {
   }
 
   /**
-   * Einträge des Benutzers, die ab from und vor to beginnen, nach Beginn sortiert (US-23).
-   * Nutzt den Index auf userId und start.
+   * Einträge des Benutzers, die ab from und vor to beginnen, und dazu seine offene Zeit,
+   * auch wenn sie vor from beginnt (US-23, US-24, A-18). Nach Beginn sortiert, jeder Eintrag nur einmal.
+   * Eine einzige Abfrage, damit alle Einträge aus demselben Datenstand stammen.
    * @param {number} userId
    * @param {Date} from inklusive
    * @param {Date} to exklusive
    * @returns {Promise<TimeEntry[]>}
    */
-  async listStartingBetween(userId, from, to) {
+  async listStartingBetweenOrOpen(userId, from, to) {
     const rows = await this.#prisma.timeEntry.findMany({
-      where: { userId, start: { gte: from, lt: to } },
+      where: { userId, OR: [{ start: { gte: from, lt: to } }, { end: null }] },
       orderBy: [{ start: 'asc' }, { id: 'asc' }],
     });
     return rows.map((row) => this.#mapper.toDomain(row));
