@@ -33,7 +33,7 @@ function WeekReport({ weekReport }) {
 function Panel({ title, children }) {
   return (
     <section className="min-w-0 rounded-lg border p-4 sm:p-6">
-      <h4 className="mb-4 font-medium">{title}</h4>
+      <h3 className="mb-4 font-medium">{title}</h3>
       {children}
     </section>
   );

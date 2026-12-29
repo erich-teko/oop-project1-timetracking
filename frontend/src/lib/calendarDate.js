@@ -35,3 +35,27 @@ export function isoFromDate(date) {
 export function weekdayOf(isoDate) {
   return WEEKDAY_FORMAT.format(dateFromIso(isoDate));
 }
+
+/**
+ * Zeitraum für den Kalender.
+ * @param {{ from: string, to: string }} period Tage im Format JJJJ-MM-TT, ohne Auswahl leer
+ * @returns {{ from: Date, to: Date } | undefined} undefined ohne Auswahl
+ */
+export function rangeFromPeriod({ from, to }) {
+  if (from === "") {
+    return undefined;
+  }
+  return { from: dateFromIso(from), to: dateFromIso(to) };
+}
+
+/**
+ * Zeitraum aus der Auswahl im Kalender.
+ * @param {{ from: Date, to: Date | undefined }} range
+ * @returns {{ from: string, to: string } | null} Tage im Format JJJJ-MM-TT, null solange das Ende fehlt
+ */
+export function periodFromRange({ from, to }) {
+  if (to === undefined) {
+    return null;
+  }
+  return { from: isoFromDate(from), to: isoFromDate(to) };
+}

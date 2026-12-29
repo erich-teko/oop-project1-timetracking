@@ -64,7 +64,8 @@ describe("MainLayout", () => {
   it("AK-01.1: zeigt die Startseite mit der Navigation", () => {
     expect(html).toContain("Freelancer Zeiterfassung");
     expect(html).toContain("Kunden");
-    expect(html).toContain("Auswertungen");
+    expect(html).toContain("Wochenauswertung");
+    expect(html).toContain("Projektauswertung");
   });
 
   it("AK-19.3: zeigt ohne offene Zeit vom Vortag keinen Hinweis", () => {
