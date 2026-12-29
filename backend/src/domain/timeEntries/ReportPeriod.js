@@ -67,4 +67,12 @@ export class ReportPeriod {
   endsAt() {
     return this.#lastDay.endsAt();
   }
+
+  /**
+   * @param {Date} instant
+   * @returns {boolean} true, wenn der Zeitpunkt ab dem Beginn und vor dem Ende des Zeitraums liegt
+   */
+  contains(instant) {
+    return instant >= this.startsAt() && instant < this.endsAt();
+  }
 }

@@ -65,6 +65,15 @@ describe('ReportPeriod (#77)', () => {
     },
   );
 
+  it('AK-25.1: enthält seinen Beginn, aber nicht mehr sein Ende', () => {
+    const period = ReportPeriod.fromIsoDates('2026-11-01', '2026-11-30');
+
+    expect(period.contains(new Date('2026-10-31T23:59+01:00'))).toBe(false);
+    expect(period.contains(new Date('2026-11-01T00:00+01:00'))).toBe(true);
+    expect(period.contains(new Date('2026-11-30T23:59+01:00'))).toBe(true);
+    expect(period.contains(new Date('2026-12-01T00:00+01:00'))).toBe(false);
+  });
+
   it('ist unveränderlich', () => {
     const period = ReportPeriod.fromIsoDates('2026-11-01', '2026-11-30');
     period.startsAt().setFullYear(2000);
