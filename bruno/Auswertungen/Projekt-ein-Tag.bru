@@ -1,0 +1,27 @@
+meta {
+  name: A-25 Projekt an einem einzelnen Tag
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/api/reports/project?projectId={{reportProjectId}}&from=2026-11-24&to=2026-11-24
+  body: none
+  auth: none
+}
+
+params:query {
+  projectId: {{reportProjectId}}
+  from: 2026-11-24
+  to: 2026-11-24
+}
+
+assert {
+  res.status: eq 200
+  res.body.totalMinutes: eq 120
+}
+
+docs {
+  Von- und Bis-Datum dürfen gleich sein (A-25).
+  Vom Demo-Eintrag 23.11. 22:00 bis 24.11. 02:00 zählen an diesem Tag 2:00 (FR-24).
+}

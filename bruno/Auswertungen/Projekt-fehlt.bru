@@ -1,0 +1,27 @@
+meta {
+  name: NFR-02 Auswertung ohne Projekt
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/api/reports/project?from=2026-11-01&to=2026-11-30
+  body: none
+  auth: none
+}
+
+params:query {
+  from: 2026-11-01
+  to: 2026-11-30
+}
+
+assert {
+  res.status: eq 400
+  res.body.error.field: eq projectId
+}
+
+tests {
+  test("verlangt ein Projekt (NFR-03)", function () {
+    expect(res.getBody().error.message).to.equal("Bitte ein Projekt auswählen.");
+  });
+}

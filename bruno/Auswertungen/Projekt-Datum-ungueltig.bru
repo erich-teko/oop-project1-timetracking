@@ -1,0 +1,28 @@
+meta {
+  name: NFR-02 Projekt mit Datum, das es nicht gibt
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/api/reports/project?projectId={{reportProjectId}}&from=2026-02-30&to=2026-03-31
+  body: none
+  auth: none
+}
+
+params:query {
+  projectId: {{reportProjectId}}
+  from: 2026-02-30
+  to: 2026-03-31
+}
+
+assert {
+  res.status: eq 400
+  res.body.error.field: eq from
+}
+
+tests {
+  test("meldet ein ungültiges Datum (NFR-03)", function () {
+    expect(res.getBody().error.message).to.equal("Bitte ein gültiges Datum angeben.");
+  });
+}

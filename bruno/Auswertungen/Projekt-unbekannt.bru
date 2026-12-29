@@ -1,0 +1,31 @@
+meta {
+  name: NFR-06 Unbekanntes Projekt
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/api/reports/project?projectId=999999999&from=2026-11-01&to=2026-11-30
+  body: none
+  auth: none
+}
+
+params:query {
+  projectId: 999999999
+  from: 2026-11-01
+  to: 2026-11-30
+}
+
+assert {
+  res.status: eq 404
+}
+
+tests {
+  test("nennt den Grund", function () {
+    expect(res.getBody().error.message).to.equal("Projekt nicht gefunden.");
+  });
+}
+
+docs {
+  Ein fremdes Projekt ergibt dieselbe Antwort (NFR-06). Das prüfen die Integrationstests im Backend.
+}

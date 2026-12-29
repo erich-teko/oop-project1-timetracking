@@ -1,0 +1,64 @@
+meta {
+  name: US-25 Projekt im Zeitraum
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/reports/project?projectId={{reportProjectId}}&from=2026-11-01&to=2026-11-23
+  body: none
+  auth: none
+}
+
+params:query {
+  projectId: {{reportProjectId}}
+  from: 2026-11-01
+  to: 2026-11-23
+}
+
+script:pre-request {
+  // Sucht das Demo-Projekt "Hosting" in der Woche vom 23.11.2026 und merkt sich seine ID.
+  const week = await bru.runRequest("Auswertungen/Woche-blaettern");
+  const project = week.data.projects.find(({ projectName }) => projectName === "Hosting");
+  bru.setEnvVar("reportProjectId", String(project?.projectId ?? ""));
+}
+
+assert {
+  res.status: eq 200
+  res.body.startDate: eq 2026-11-01
+  res.body.endDate: eq 2026-11-23
+}
+
+tests {
+  test("liefert Kunde, Projektname und Auftragsbeschreibung (AK-25.5)", function () {
+    const { project } = res.getBody();
+    expect(project.name).to.equal("Hosting");
+    expect(project.customerName).to.equal("Meier Hans");
+    expect(project.description).to.be.a("string");
+  });
+
+  test("liefert alle Einträge im Zeitraum und deren Summe (AK-25.1)", function () {
+    const { entries, totalMinutes } = res.getBody();
+    expect(entries.map(({ description }) => description)).to.deep.equal(["Server eingerichtet", "Datenbank migriert"]);
+    expect(totalMinutes).to.equal(255);
+  });
+
+  test("zählt den Eintrag über Mitternacht nur bis Ende des Bis-Datums (AK-25.4)", function () {
+    const overnight = res.getBody().entries[1];
+    expect(overnight.periodMinutes).to.equal(120);
+    expect(overnight.durationMinutes).to.equal(240);
+  });
+
+  test("liefert Ist-Zeit, Zielstunden und Verbrauch des ganzen Projekts (AK-25.2)", function () {
+    const { project } = res.getBody();
+    expect(project.actualMinutes).to.be.at.least(375);
+    expect(project.targetHours).to.be.a("number");
+    expect(project.budgetPercent).to.equal(Math.round(project.actualMinutes * 100 / (project.targetHours * 60)));
+  });
+}
+
+docs {
+  Zuerst "US-24 Aktuelle Woche" senden, damit der Demo-Benutzer angemeldet ist.
+  Dieser Eintrag merkt sich das Projekt "Hosting" in `reportProjectId`. Die folgenden Einträge brauchen es.
+  Die Zeiten vom 23.11.2026 stammen aus den Demo-Daten. Fehlen sie, zuerst `npm run db:setup` ausführen.
+}

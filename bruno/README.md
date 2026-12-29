@@ -22,7 +22,7 @@ Jeder Endpunkt hat mindestens einen Eintrag mit Tests für Status und Antwort.
 | `Zeiten` | Tagesliste und Hinweis auf eine offene Zeit (US-19, US-23), mit eigenem Konto |
 | `Projekte` | Projekte verwalten, Budgetübersicht und FR-10-Kundensperre prüfen (US-10 bis US-13), mit eigenem Konto und Kunden; Projektauswahl über `GET /api/customers` |
 | `Ueberschneidungen` | Zeiten erfassen, bearbeiten, löschen (US-16 bis US-18) und die Fälle A bis D auflösen (US-20, US-21), mit dem Demo-Benutzer |
-| `Auswertungen` | Wochenauswertung (US-24), mit dem Demo-Benutzer |
+| `Auswertungen` | Wochenauswertung (US-24) und Projektauswertung für einen Zeitraum (US-25), mit dem Demo-Benutzer |
 | `Stoppuhr` | Zeit starten und stoppen (US-14, US-15), mit eigenem Konto, Kunden und Projekten |
 | `environments` | Umgebung `local` mit allen Variablen |
 
@@ -47,6 +47,7 @@ Die Sammlung selbst definiert keine Variablen. So gibt es keine doppelten Werte.
 | `entryId` | geheim | Zuletzt erfasste Zeit, gesetzt durch "Zeit erfassen" und die Fälle |
 | `otherStart`, `otherEnd` | `17:00`, `18:00` | Beginn und Ende des anderen Eintrags. Jeder Fall überschreibt sie zur Laufzeit. |
 | `fingerprint` | geheim | Vorschlag zum Bestätigen, gesetzt durch "Vorschlag" |
+| `reportProjectId` | geheim | Demo-Projekt "Hosting" für die Projektauswertung, gesetzt durch "US-25 Projekt im Zeitraum" |
 
 "Geheim" heisst hier: Eine Anfrage setzt den Wert, und er kommt nicht in Git.
 
@@ -92,7 +93,7 @@ Der Ordner `Kunden` macht es gleich mit `customerUsername`. Seine Liste beginnt 
 Die IDs der erfassten Kunden merkt er sich in `companyCustomerId` und `privateCustomerId`.  
 Der Ordner `Zeiten` läuft auch allein. Er meldet zuerst ab und legt dann mit `Benutzerkonto/Registrieren` ein neues Konto ohne Zeiten an.  
 Der Ordner `Ueberschneidungen` läuft auch allein. Er meldet den Demo-Benutzer mit `Benutzerkonto/Anmelden` an. Er braucht die Demo-Daten aus `npm run db:setup` und löscht alle Zeiten des Demo-Benutzers am 02.03.2020.
-Der Ordner `Auswertungen` läuft auch allein. Er meldet zuerst ab und danach den Demo-Benutzer mit `Benutzerkonto/Anmelden` an. Er liest nur.
+Der Ordner `Auswertungen` läuft auch allein. Er meldet zuerst ab und danach den Demo-Benutzer mit `Benutzerkonto/Anmelden` an. Er braucht die Demo-Daten aus `npm run db:setup`. Er liest nur und meldet am Schluss wieder ab.
 
 Im Frontend darf das Token nie im localStorage liegen, sonst verliert das HttpOnly-Cookie seinen Schutz.
 
