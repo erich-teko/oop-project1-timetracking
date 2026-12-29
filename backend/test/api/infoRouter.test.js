@@ -32,6 +32,7 @@ describe('Infoseite des Backends', () => {
         dayList: '/api/time-entries/day',
         openReminder: '/api/time-entries/open-reminder',
         weekReport: '/api/reports/week',
+        projectReport: '/api/reports/project',
         runningEntry: '/api/time-entries/running',
         startEntry: '/api/time-entries/start',
         stopEntry: '/api/time-entries/stop',
