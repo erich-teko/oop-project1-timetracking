@@ -22,7 +22,7 @@ const CLOCK_CHANGE_SHIFTS_IN_MINUTES = [-MINUTES_PER_HOUR, 0, MINUTES_PER_HOUR];
  * @throws {ValidationError} wenn es Datum oder Uhrzeit nicht gibt
  */
 export function instantFromLocal(isoDate, time, boundary) {
-  const day = calendarDay(isoDate, `${boundary}Date`);
+  const day = calendarDayForField(isoDate, `${boundary}Date`);
   const field = `${boundary}Time`;
   const minutes = minutesSinceMidnight(time, field);
   const instant = CLOCK_CHANGE_SHIFTS_IN_MINUTES
@@ -41,8 +41,16 @@ function minutesSinceMidnight(time, field) {
   return hours * MINUTES_PER_HOUR + minutes;
 }
 
-/** CalendarDay kennt nur das Feld "date". Das Formular hat zwei Datumsfelder. */
-function calendarDay(isoDate, field) {
+/**
+ * Kalendertag für ein bestimmtes Eingabefeld.
+ * CalendarDay kennt nur das Feld "date". Manche Formulare haben zwei Datumsfelder.
+ *
+ * @param {string} isoDate Datum im Format JJJJ-MM-TT
+ * @param {string} field Name des Eingabefelds, zum Beispiel "startDate" oder "from"
+ * @returns {CalendarDay}
+ * @throws {ValidationError} mit diesem Feld, wenn das Datum fehlt oder es nicht gibt (NFR-03)
+ */
+export function calendarDayForField(isoDate, field) {
   try {
     return new CalendarDay(isoDate);
   } catch (error) {
