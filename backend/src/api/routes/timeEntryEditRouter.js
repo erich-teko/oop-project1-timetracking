@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { NotFoundError } from '../../domain/errors/NotFoundError.js';
 import { ValidationError } from '../../domain/errors/ValidationError.js';
 import { instantFromLocal } from '../../domain/timeEntries/localDateTime.js';
-import { calendarDateKey, formatLocalTime } from '../../domain/timeEntries/timeEntryCalendar.js';
+import { toLocalRange } from '../localRange.js';
 
 const CREATED = 201;
 const NO_CONTENT = 204;
@@ -103,21 +103,6 @@ function toSaveResponse({ entry, corrections }) {
 }
 
 /** Bei einer laufenden Zeit sind endDate und endTime null, wie in der Tagesliste. */
-function toEntryResponse({ id, projectId, description, range: { start, end } }) {
-  let endDate = null;
-  let endTime = null;
-  if (end !== null) {
-    endDate = calendarDateKey(end);
-    endTime = formatLocalTime(end);
-  }
-
-  return {
-    id,
-    projectId,
-    description,
-    startDate: calendarDateKey(start),
-    startTime: formatLocalTime(start),
-    endDate,
-    endTime,
-  };
+function toEntryResponse({ id, projectId, description, range }) {
+  return { id, projectId, description, ...toLocalRange(range) };
 }
