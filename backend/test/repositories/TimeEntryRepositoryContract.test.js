@@ -287,12 +287,12 @@ describe.each(['InMemory', 'Prisma'])('Repository-Vertrag mit %s (#78)', (backen
 
   it('#76 / A-18: liefert die Einträge im Zeitraum und die offene Zeit von vorher, sortiert nach Beginn', async () => {
     const project = await repositories.projects.add(projectFor(1));
-    const inside = await addClosed(1, project, '2026-11-23T08:00', '2026-11-23T09:30');
-    await addClosed(1, project, '2026-11-22T08:00', '2026-11-22T09:00');
-    await addClosed(1, project, '2026-11-24T00:00', '2026-11-24T01:00');
     const { entry: open } = await repositories.timeEntries.add(
       TimeEntry.start(1, project, 'Vergessen', dateTime('2026-11-20T17:00+01:00')),
     );
+    const inside = await addClosed(1, project, '2026-11-23T08:00', '2026-11-23T09:30');
+    await addClosed(1, project, '2026-11-22T08:00', '2026-11-22T09:00');
+    await addClosed(1, project, '2026-11-24T00:00', '2026-11-24T01:00');
 
     const entries = await repositories.timeEntries.listStartingBetweenOrOpen(
       1, dateTime('2026-11-23T00:00+01:00'), dateTime('2026-11-24T00:00+01:00'),
@@ -356,5 +356,95 @@ describe.each(['InMemory', 'Prisma'])('Repository-Vertrag mit %s (#78)', (backen
     await repositories.timeEntries.update(entry);
 
     expect(await repositories.timeEntries.findOpen(1)).toBeNull();
+  });
+
+  it('#61 / AK-15.1: stoppt die laufende Zeit und speichert das Ende auf die Minute', async () => {
+    const project = await repositories.projects.add(projectFor(1));
+    const { entry } = await repositories.timeEntries.add(TimeEntry.start(1, project, 'Analyse', time('08:00')));
+
+    const stopped = await repositories.timeEntries.stopOpen(1, dateTime('2026-12-08T09:30:59Z'));
+
+    expect(stopped.action).toBe('stopped');
+    expect(stopped.entry.id).toBe(entry.id);
+    const stored = await repositories.timeEntries.findById(1, entry.id);
+    expect(stored.range.end).toEqual(time('09:30'));
+    expect(stored.range.durationMinutes()).toBe(90);
+    expect(await repositories.timeEntries.findOpen(1)).toBeNull();
+  });
+
+  it('#61 / AK-15.2 / FR-19: löscht die laufende Zeit, wenn sie unter einer Minute dauerte', async () => {
+    const project = await repositories.projects.add(projectFor(1));
+    const { entry } = await repositories.timeEntries.add(
+      TimeEntry.start(1, project, 'Analyse', dateTime('2026-12-08T08:00:40Z')),
+    );
+
+    const discarded = await repositories.timeEntries.stopOpen(1, dateTime('2026-12-08T08:00:59Z'));
+
+    expect(discarded.action).toBe('discarded');
+    expect(discarded.entry.id).toBe(entry.id);
+    expect(await repositories.timeEntries.list(1)).toEqual([]);
+  });
+
+  it('#61 / AK-15.3 / NFR-06: liefert null ohne laufende Zeit und lässt die Zeit eines anderen Benutzers laufen', async () => {
+    const otherProject = await repositories.projects.add(projectFor(2));
+    const { entry: foreign } = await repositories.timeEntries.add(
+      TimeEntry.start(2, otherProject, 'Fremd', time('08:00')),
+    );
+
+    expect(await repositories.timeEntries.stopOpen(1, time('09:00'))).toBeNull();
+    expect((await repositories.timeEntries.findOpen(2)).id).toBe(foreign.id);
+  });
+
+  it('#61 / US-15: stoppt bei zwei gleichzeitigen Klicks nur einmal', async () => {
+    const project = await repositories.projects.add(projectFor(1));
+    await repositories.timeEntries.add(TimeEntry.start(1, project, 'Analyse', time('08:00')));
+
+    const results = await Promise.all([
+      repositories.timeEntries.stopOpen(1, time('09:00')),
+      repositories.timeEntries.stopOpen(1, time('09:01')),
+    ]);
+
+    expect(results.filter((result) => result !== null)).toHaveLength(1);
+  });
+
+  it('#61 / FR-23: lässt eine Zeit über 24 Stunden unverändert laufen', async () => {
+    const project = await repositories.projects.add(projectFor(1));
+    const { entry } = await repositories.timeEntries.add(TimeEntry.start(1, project, 'Vergessen', time('08:00')));
+
+    await expect(repositories.timeEntries.stopOpen(1, dateTime('2026-12-09T08:01:00Z')))
+      .rejects.toThrow('Ein Eintrag darf höchstens 24 Stunden dauern');
+    expect((await repositories.timeEntries.findOpen(1)).id).toBe(entry.id);
+  });
+
+  it('#61 / A-24: lehnt den Start vor einem geplanten Eintrag ab und lässt die laufende Zeit unverändert', async () => {
+    const project = await repositories.projects.add(projectFor(1));
+    const { entry: running } = await repositories.timeEntries.add(TimeEntry.start(1, project, 'Analyse', time('08:00')));
+    await addClosed(1, project, '2026-12-08T14:00', '2026-12-08T15:00');
+
+    await expect(repositories.timeEntries.add(TimeEntry.start(1, project, 'Neu', time('12:30'))))
+      .rejects.toThrow('Ein anderer Eintrag endet erst am 08.12.2026 um 15:00.');
+
+    expect(await repositories.timeEntries.list(1)).toHaveLength(2);
+    expect((await repositories.timeEntries.findOpen(1)).id).toBe(running.id);
+  });
+
+  it('#61 / A-24 / FR-28 / NFR-06: startet ab dem Ende des Eintrags und beachtet nur eigene Einträge', async () => {
+    const project = await repositories.projects.add(projectFor(1));
+    const otherProject = await repositories.projects.add(projectFor(2));
+    await addClosed(1, project, '2026-12-08T14:00', '2026-12-08T15:00');
+    await addClosed(2, otherProject, '2026-12-08T14:00', '2026-12-08T18:00');
+
+    const { entry } = await repositories.timeEntries.add(TimeEntry.start(1, project, 'Neu', time('14:00')));
+
+    expect(entry.isOpen()).toBe(true);
+  });
+
+  it('#61 / A-24: beachtet beim Erfassen mit Ende keine späteren Einträge', async () => {
+    const project = await repositories.projects.add(projectFor(1));
+    await addClosed(1, project, '2026-12-08T14:00', '2026-12-08T15:00');
+
+    const earlier = await addClosed(1, project, '2026-12-08T08:00', '2026-12-08T09:00');
+
+    expect(earlier.id).not.toBeNull();
   });
 });

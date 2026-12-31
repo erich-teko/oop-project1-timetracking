@@ -70,6 +70,7 @@ export async function getOpenReminder() {
 /**
  * Angaben zum Speichern einer Zeit (US-16, US-17). Datum und Uhrzeit sind lokale Werte (ADR-05).
  * Bleibt eine laufende Zeit offen, sind endDate und endTime null.
+ * Mit expectsRunning lehnt das Backend ab, wenn die Zeit inzwischen gestoppt ist (A-26).
  *
  * @typedef {{
  *   projectId: number,
@@ -78,6 +79,7 @@ export async function getOpenReminder() {
  *   startTime: string,
  *   endDate: string | null,
  *   endTime: string | null,
+ *   expectsRunning?: boolean,
  * }} TimeEntryValues
  */
 

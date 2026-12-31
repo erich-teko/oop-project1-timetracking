@@ -50,16 +50,17 @@ export class TimeEntryService {
    * @param {number} entryId
    * @param {TimeEntryValues} values alle Felder des Formulars
    * @param {string} [confirmedFingerprint] bestätigter Korrekturvorschlag (AK-17.4)
+   * @param {{ expectsRunning?: boolean }} [options] true: Der Benutzer sah die Zeit als laufend (A-26)
    * @returns {Promise<SaveResult>}
    */
-  async update(userId, entryId, values, confirmedFingerprint) {
+  async update(userId, entryId, values, confirmedFingerprint, options) {
     const stored = await this.#timeEntryRepository.findById(userId, entryId);
     if (stored === null) throw new NotFoundError(ENTRY_NOT_FOUND_MESSAGE);
     (await this.#loadProject(userId, stored.projectId)).assertCanChangeTimeEntries();
 
     const entry = entryFrom(userId, entryId, values);
     (await this.#loadProject(userId, entry.projectId)).assertCanRecordTime();
-    return this.#correctionService.save(userId, entry, confirmedFingerprint);
+    return this.#correctionService.save(userId, entry, confirmedFingerprint, options);
   }
 
   /**

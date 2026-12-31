@@ -24,6 +24,15 @@ export function weekReportKey(user, date) {
 }
 
 /**
+ * Prüft, ob ein SWR-Schlüssel zu einer Wochenauswertung des Benutzers gehört, egal zu welcher Woche.
+ * @param {{ id: number } | null} user angemeldeter Benutzer
+ * @returns {(key: unknown) => boolean}
+ */
+export function isWeekReportKeyOf(user) {
+  return (key) => Array.isArray(key) && user !== null && key[0] === WEEK_REPORT_PATH && key[1] === user.id;
+}
+
+/**
  * Wochenauswertung des angemeldeten Benutzers (US-24).
  *
  * Beim Blättern zeigt SWR die bisherige Woche weiter, bis die neue geladen ist. So springt die Seite nicht.

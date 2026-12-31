@@ -77,7 +77,7 @@ describe('Zeiten-API: erfassen, bearbeiten, löschen (#62, #63)', () => {
     return body.entry;
   }
 
-  /** Es gibt noch keinen Endpunkt zum Starten (US-14). Die laufende Zeit entsteht darum im Repository. */
+  /** Die laufende Zeit entsteht direkt im Repository. So hängt ihr Beginn nicht von der Clock ab. */
   async function startAt(time) {
     const { entry } = await repositories.timeEntries.add(new TimeEntry({
       userId: anna.userId, projectId: website.id, description: 'Laufend',

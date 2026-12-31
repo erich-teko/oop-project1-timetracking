@@ -9,9 +9,10 @@ import { createTimeEntry, deleteTimeEntry, updateTimeEntry } from "@/api/timeEnt
 import { useDayList } from "@/hooks/useDayList";
 import { useOpenEntryReminder } from "@/hooks/useOpenEntryReminder";
 import { useProjects } from "@/hooks/useProjects";
+import { useRunningEntry } from "@/hooks/useRunningEntry";
 import { GENERAL_ERROR, formErrorsFrom } from "@/lib/formErrors";
 import { removeItem } from "@/lib/removeItem";
-import { projectOptions } from "@/lib/timeEntryFormRules";
+import { currentEntry, projectOptions } from "@/lib/timeEntryFormRules";
 
 /**
  * Seite "Zeiten" mit der Tagesliste (US-23) und dem Formular zum Erfassen und Bearbeiten (US-16, US-17).
@@ -20,13 +21,17 @@ import { projectOptions } from "@/lib/timeEntryFormRules";
  * Sie beginnt mit dem heutigen Tag. Welcher Tag das ist, bestimmt das Backend (FR-26).
  * Oben lässt sich blättern, ein Tag im Kalender wählen oder zu heute springen (AK-23.5).
  * Die Nachbartage liefert das Backend mit. Das Frontend rechnet nicht mit Daten.
- * Nach jeder Änderung lädt sie die Tagesliste und den Hinweis auf eine offene Zeit neu (AK-19.3).
+ * Nach jeder Änderung lädt sie die Tagesliste, den Hinweis auf eine offene Zeit (AK-19.3) und die Stoppuhr neu.
  *
  * @param {{
  *   initialForm?: { entry: import("@/api/timeEntryApi").DayListEntry, date: string },
- * }} props initialForm öffnet die Seite direkt mit diesem Eintrag im Formular (AK-19.2)
+ *   isStopwatchBusy?: boolean,
+ *   stoppedEntry?: import("@/api/stopwatchApi").StoppedEntry | null,
+ * }} props initialForm öffnet die Seite direkt mit diesem Eintrag im Formular (AK-19.2).
+ *   isStopwatchBusy sperrt das Speichern, bis der Stand nach dem Starten oder Stoppen geladen ist.
+ *   stoppedEntry ist die zuletzt gestoppte Zeit. Ein offenes Formular übernimmt ihr Ende (A-26).
  */
-function TimesPage({ initialForm }) {
+function TimesPage({ initialForm, isStopwatchBusy = false, stoppedEntry = null }) {
   // undefined: heute. Sonst der gewählte Tag im Format JJJJ-MM-TT.
   const [date, setDate] = useState(initialForm?.date);
   // null: Liste. { entry: undefined }: Zeit erfassen. { entry }: diese Zeit bearbeiten.
@@ -38,6 +43,7 @@ function TimesPage({ initialForm }) {
   // Heute laut Backend, für den Knopf "Heute" und die Markierung im Kalender.
   const { dayList: todayList } = useDayList();
   const { reload: reloadReminder } = useOpenEntryReminder();
+  const { reload: reloadRunning } = useRunningEntry();
 
   function openForm(entry) {
     setDeleteError(null);
@@ -54,7 +60,7 @@ function TimesPage({ initialForm }) {
   }
 
   function reloadAll() {
-    return Promise.all([reload(), reloadReminder()]);
+    return Promise.all([reload(), reloadReminder(), reloadRunning()]);
   }
 
   /** Zeigt nach dem Speichern den Tag des Beginns. Dort steht der Eintrag (AK-16.1). */
@@ -96,7 +102,16 @@ function TimesPage({ initialForm }) {
 
       <ErrorBanner message={deleteError} onClose={() => setDeleteError(null)} />
 
-      {form !== null && <TimeEntryFormLoader form={form} onSaved={handleSaved} onCancel={closeForm} />}
+      {form !== null && (
+        <TimeEntryFormLoader
+          entry={currentEntry(form.entry, dayList)}
+          date={form.date}
+          isLocked={isStopwatchBusy}
+          stoppedEntry={stoppedEntry}
+          onSaved={handleSaved}
+          onCancel={closeForm}
+        />
+      )}
       {form === null && (
         <TimesContent
           dayList={dayList}
@@ -113,7 +128,7 @@ function TimesPage({ initialForm }) {
 }
 
 /** Lädt die Projekte für die Auswahl und zeigt danach das Formular. */
-function TimeEntryFormLoader({ form, onSaved, onCancel }) {
+function TimeEntryFormLoader({ entry, date, isLocked, stoppedEntry, onSaved, onCancel }) {
   const { projects, customers, isLoading, error, reload } = useProjects();
 
   if (isLoading) {
@@ -127,10 +142,12 @@ function TimeEntryFormLoader({ form, onSaved, onCancel }) {
 
   return (
     <TimeEntryForm
-      entry={form.entry}
-      date={form.date}
+      entry={entry}
+      date={date}
+      isLocked={isLocked}
+      stoppedEntry={stoppedEntry}
       projects={projectOptions(projects, customers)}
-      onSubmit={submitFor(form.entry)}
+      onSubmit={submitFor(entry)}
       onSaved={onSaved}
       onCancel={onCancel}
     />

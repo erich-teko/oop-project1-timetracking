@@ -93,3 +93,13 @@ export function isPartOfEntry(entry) {
 export function openReminderText(reminder) {
   return `Offene Zeit seit ${formatDate(reminder.date)} ${reminder.startTime}`;
 }
+
+/**
+ * Beginn der laufenden Zeit in der Stoppuhr, zum Beispiel "läuft seit 23.11.2026 08:00" (US-15).
+ * Das Datum steht immer dabei, weil die Zeit auch von einem früheren Tag sein kann (FR-21).
+ * @param {{ startDate: string, startTime: string }} running
+ * @returns {string}
+ */
+export function runningSinceText(running) {
+  return `${RUNNING_LABEL} seit ${formatDate(running.startDate)} ${running.startTime}`;
+}

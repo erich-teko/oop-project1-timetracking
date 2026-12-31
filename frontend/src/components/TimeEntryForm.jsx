@@ -14,8 +14,10 @@ import {
   dateTimeError,
   emptyTimeEntryValues,
   incompleteFieldNames,
+  knownEnd,
   timeEntryValuesForApi,
   validateTimeEntry,
+  valuesAfterStop,
   valuesFromTimeEntry,
   withoutErrorsOf,
 } from "@/lib/timeEntryFormRules";
@@ -28,6 +30,8 @@ const OPEN_END_HINT = "Ohne Uhrzeit läuft die Zeit weiter.";
  *
  * Ohne entry erfasst es eine neue Zeit am angezeigten Tag. Mit entry bearbeitet es diese Zeit.
  * Ist beim Ende keine Uhrzeit eingegeben, ist die Zeit offen. Ein unvollständiges Ende ist ein Fehler (A-21).
+ * Wird die laufende Zeit im offenen Formular gestoppt, übernimmt es das Ende (A-26).
+ * Weiss es nichts davon, lehnt das Backend das Speichern ab, statt die Zeit wieder zu öffnen.
  * Überschneidet sich die Zeit mit anderen, fragt der Korrekturdialog nach (US-20, AK-17.4).
  * Nach "Abbrechen" im Dialog bleibt das Formular mit allen Eingaben offen (AK-21.2).
  * Meldungen erscheinen beim betroffenen Feld, andere über dem Formular (NFR-03).
@@ -36,22 +40,40 @@ const OPEN_END_HINT = "Ohne Uhrzeit läuft die Zeit weiter.";
  *   entry?: import("@/api/timeEntryApi").DayListEntry,
  *   date: string,
  *   projects: Array<{ value: number, label: string }>,
+ *   isLocked?: boolean,
+ *   stoppedEntry?: import("@/api/stopwatchApi").StoppedEntry | null,
  *   onSubmit: (
  *     values: import("@/api/timeEntryApi").TimeEntryValues,
  *     confirmedFingerprint?: string,
  *   ) => Promise<import("@/api/timeEntryApi").SavedTimeEntry>,
  *   onSaved: (saved: import("@/api/timeEntryApi").SavedTimeEntry) => void,
  *   onCancel: () => void,
- * }} props date ist der angezeigte Tag im Format JJJJ-MM-TT, projects die wählbaren Projekte
+ * }} props entry ist der aktuelle Stand des Eintrags, date ist der angezeigte Tag im Format JJJJ-MM-TT, projects die wählbaren Projekte.
+ *   isLocked sperrt "Speichern", solange die Stoppuhr eine Zeit startet oder stoppt. stoppedEntry ist die zuletzt gestoppte Zeit.
  */
-function TimeEntryForm({ entry, date, projects, onSubmit, onSaved, onCancel }) {
+function TimeEntryForm({ entry, date, projects, isLocked = false, stoppedEntry = null, onSubmit, onSaved, onCancel }) {
   const [values, setValues] = useState(() => initialValues(entry, date));
+  // Vor dem Öffnen gestoppte Zeiten zählen nicht. Die Zeit kann seither bewusst wieder geöffnet sein (A-21).
+  const [stoppedBefore] = useState(stoppedEntry);
+  const [expectsRunning, setExpectsRunning] = useState(entry !== undefined && entry.isRunning);
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   // Der letzte Vorschlag bleibt stehen, damit der Dialog beim Schliessen nicht leer wird.
   const [proposal, setProposal] = useState(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const submitButtonRef = useRef(null);
+
+  // React empfiehlt für geänderte Props das Anpassen beim Rendern statt in einem Effekt.
+  // Das Ende wird nur einmal übernommen. Wer es danach leert, öffnet die Zeit bewusst wieder.
+  let newlyStopped = null;
+  if (stoppedEntry !== stoppedBefore) {
+    newlyStopped = stoppedEntry;
+  }
+  const end = knownEnd(entry, newlyStopped);
+  if (expectsRunning && end !== null) {
+    setExpectsRunning(false);
+    setValues((current) => valuesAfterStop(current, end));
+  }
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -74,7 +96,9 @@ function TimeEntryForm({ entry, date, projects, onSubmit, onSaved, onCancel }) {
     const { result, errors: newErrors } = await submitForm({
       values,
       validate: (entered) => validateTimeEntry(entered, incompleteFields),
-      submit: (submitted) => saveOrPropose(() => onSubmit(timeEntryValuesForApi(submitted), confirmedFingerprint)),
+      submit: (submitted) => saveOrPropose(
+        () => onSubmit(timeEntryValuesForApi(submitted, expectsRunning), confirmedFingerprint),
+      ),
       fieldNames: TIME_ENTRY_FIELD_NAMES,
     });
     setIsSubmitting(false);
@@ -156,7 +180,7 @@ function TimeEntryForm({ entry, date, projects, onSubmit, onSaved, onCancel }) {
         />
 
         <div className="flex gap-2">
-          <Button ref={submitButtonRef} type="submit" disabled={isSubmitting}>
+          <Button ref={submitButtonRef} type="submit" disabled={isSubmitting || isLocked}>
             {submitLabel}
           </Button>
           <Button type="button" variant="outline" disabled={isSubmitting} onClick={onCancel}>

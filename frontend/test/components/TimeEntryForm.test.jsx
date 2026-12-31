@@ -96,4 +96,11 @@ describe("Felder des Zeitformulars (#63)", () => {
     expect(html).toContain('aria-describedby="p-error"');
     expect(html).toContain("Bitte ein Projekt auswählen.");
   });
+
+  it("US-15 / A-21: sperrt Speichern, solange die Stoppuhr die Zeit im offenen Formular stoppt", () => {
+    const submitButton = (html) => html.match(/<button[^>]*type="submit"[^>]*>/)[0];
+
+    expect(submitButton(render({ entry: ENTRY, isLocked: true }))).toContain('disabled=""');
+    expect(submitButton(render({ entry: ENTRY }))).not.toContain('disabled=""');
+  });
 });

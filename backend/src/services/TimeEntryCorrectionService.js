@@ -36,16 +36,18 @@ export class TimeEntryCorrectionService {
    * @param {number} userId angemeldeter Benutzer
    * @param {import('../domain/timeEntries/TimeEntry.js').TimeEntry} edited die bearbeitete Zeit, neu oder bestehend
    * @param {string} [confirmedFingerprint] Fingerabdruck des Vorschlags, den der Benutzer bestätigt hat
+   * @param {{ expectsRunning?: boolean }} [options] true: Der Benutzer sah die Zeit als laufend (A-26)
    * @returns {Promise<{ entry: import('../domain/timeEntries/TimeEntry.js').TimeEntry, corrections: string[] }>}
    *   die gespeicherte Zeit und die ausgeführten Korrekturen in Worten
    * @throws {import('../domain/errors/ValidationError.js').ValidationError} bei A-20
    * @throws {CorrectionConfirmationRequiredError} wenn der Benutzer (neu) bestätigen muss
-   * @throws {import('../domain/errors/BusinessRuleError.js').BusinessRuleError} bei FR-16, FR-20, FR-22 oder FR-34
+   * @throws {import('../domain/errors/BusinessRuleError.js').BusinessRuleError} bei FR-16, FR-20, FR-22, FR-34 oder A-26
    */
-  async save(userId, edited, confirmedFingerprint = NOTHING_CONFIRMED) {
+  async save(userId, edited, confirmedFingerprint = NOTHING_CONFIRMED, { expectsRunning = false } = {}) {
     if (edited.userId !== userId) throw new NotFoundError('Zeiteintrag nicht gefunden.');
     let corrections = [];
     const entry = await this.#timeEntryRepository.applyChanges(userId, ({ entries, closedProjectIds }) => {
+      if (expectsRunning) assertNotStoppedMeanwhile(edited, entries);
       const now = this.#clock.now();
       edited.assertOpenEntryHasStarted(now);
       const proposal = CorrectionProposal.create({ edited, others: entries, now, closedProjectIds });
@@ -55,6 +57,13 @@ export class TimeEntryCorrectionService {
     });
     return { entry, corrections };
   }
+}
+
+/** A-26: Nur eine Speicherung ohne Ende kann eine gestoppte Zeit wieder öffnen. */
+function assertNotStoppedMeanwhile(edited, entries) {
+  if (!edited.isOpen()) return;
+  const stored = entries.find((entry) => entry.id === edited.id);
+  if (stored !== undefined) stored.assertStillRunning();
 }
 
 /** FR-32: Korrigiert wird nur, was der Benutzer genau so bestätigt hat. */

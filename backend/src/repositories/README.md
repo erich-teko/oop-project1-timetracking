@@ -118,6 +118,10 @@ Die `TimeEntry`-Repositories verhalten sich beim Start gleich. `add()` liefert `
 
 `previousEntry` ist `null`, wenn keine laufende Zeit betroffen war. Andernfalls enthält es die Aktion (`stopped` oder `discarded`) und den betroffenen Eintrag.
 
+Beim Start einer Zeit lehnt `add()` ab, wenn ein anderer Eintrag erst nach dem Beginn endet (A-24).
+
+`stopOpen(userId, now)` stoppt die laufende Zeit ohne neuen Start (US-15). Es liefert dieselbe Angabe wie `previousEntry` oder `null`, wenn keine Zeit läuft.
+
 Die Budgetübersicht (US-13) verwendet die bestehenden Methoden `projects.list(userId, options)` und `timeEntries.list(userId)`. Beide Umsetzungen liefern nur Daten des angegebenen Benutzers, einschliesslich laufender Zeiten und Zeiten abgeschlossener Projekte.
 
 Der `ProjectOverviewService` gruppiert die geladenen Zeiten nach Projekt. `ProjectBudget` berechnet Minuten und Prozentwerte mit `TimeRange` (FR-17, A-18). Im Repository wird kein Budget berechnet oder gespeichert. Schema und Mapper bleiben unverändert.

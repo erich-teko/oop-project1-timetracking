@@ -1,0 +1,24 @@
+meta {
+  name: Gestern und morgen merken
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/time-entries/day
+  body: none
+  auth: none
+}
+
+script:post-response {
+  bru.setVar("stopwatchYesterday", res.body.previousDate);
+  bru.setVar("stopwatchTomorrow", res.body.nextDate);
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Die Tage kommen aus dem Backend, weil es die Zeitzone kennt (FR-26).
+}

@@ -15,7 +15,7 @@ const at = (value) => new Date(`${value}+01:00`);
 
 /**
  * Integrationstests über die ganze App: Anmeldung per Cookie, Router, Service und Repository im Speicher.
- * Die Einträge entstehen direkt im Repository, weil es noch keine Endpunkte zum Erfassen gibt (US-14, US-16).
+ * Die Einträge entstehen direkt im Repository. Die Endpunkte zum Starten und Erfassen haben eigene Tests (US-14, US-16).
  */
 describe('Zeiten-API (#75)', () => {
   let server;
@@ -88,8 +88,8 @@ describe('Zeiten-API (#75)', () => {
     it('FR-01 / NFR-06: ein anderer Benutzer sieht weder Einträge noch Hinweis', async () => {
       clock.setTo(at('2026-11-23T10:00'));
       const website = await addProject(userId, 'Website', { type: 'company', companyName: 'Muster AG' });
-      await addEntry(website, 'Analyse', '2026-11-23T08:00', '2026-11-23T09:30');
       await addEntry(website, 'Vergessen', '2026-11-22T17:00');
+      await addEntry(website, 'Analyse', '2026-11-23T08:00', '2026-11-23T09:30');
       const other = await register('ben.beispiel');
 
       const day = await (await get('/day?date=2026-11-23', other.cookie)).json();
