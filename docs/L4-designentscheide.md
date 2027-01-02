@@ -17,6 +17,7 @@ Ersetzt ein Entscheid einen früheren, bekommt der frühere den Status "ersetzt 
 | [ADR-03](#adr-03-getrennte-ordner-für-frontend-backend-und-tests) | Getrennte Ordner für Frontend, Backend und Tests | angenommen | Projektstruktur |
 | [ADR-04](#adr-04-einheitliche-struktur-der-fehlerantwort) | Einheitliche Struktur der Fehlerantwort | angenommen | API |
 | [ADR-05](#adr-05-zeitzone-und-kalendertag-nur-im-backend) | Zeitzone und Kalendertag nur im Backend | angenommen | API, Frontend |
+| [ADR-06](#adr-06-schichtenarchitektur-und-entwurfsmuster) | Schichtenarchitektur und Entwurfsmuster | vorgeschlagen | Architektur |
 
 ## Vorlage
 
@@ -292,3 +293,61 @@ Nur das Backend rechnet mit der Zeitzone und mit Kalendertagen.
 - `backend/src/domain/projects/ProjectBudget.js`: vollständige Dauern für US-13, laufende Zeiten gemäss A-18
 - `backend/src/services/ProjectOverviewService.js`: ein Zeitpunkt der injizierten Clock je Übersicht
 - `frontend/src/components/ProjectList.jsx`: formatiert Minuten und übernimmt Prozentwert und Hervorhebung aus der API
+
+---
+
+## ADR-06: Schichtenarchitektur und Entwurfsmuster
+
+**Status:** vorgeschlagen
+
+### Kontext
+
+Die Business-Logik muss objektorientiert und ohne Datenbank testbar sein.  
+Der Datenbankzugriff soll nur an einer Stelle stehen (NFR-12).  
+Die Domäne braucht mindestens 70 % Zeilenabdeckung (NFR-11).  
+Entwurfsmuster sollen ein echtes Problem lösen und nicht nur vorkommen.  
+Das Team hat Schichten und Muster in `AGENTS.md`, Kapitel 3 und 4 festgelegt. Dieser ADR hält die Gründe fest.
+
+### Entscheid
+
+Die Anwendung hat drei Schichten: Frontend, Business-Logik mit Services und Domäne sowie Datenablage.  
+Die REST-API verbindet Frontend und Business-Logik. Die Domäne kennt keine andere Schicht.  
+Die Übersicht mit Diagramm steht in [L3, Kapitel 1](L3-architekturdokument.md#1-schichtenübersicht).
+
+| Muster | Problem | Lösung |
+|---|---|---|
+| Repository | Services sollen die Datenbank nicht kennen | Services laden und speichern über einen Vertrag mit zwei Umsetzungen: Prisma und InMemory |
+| Data Mapper | Tabellen und Domänenklassen sind verschieden aufgebaut | `toDomain()` und `toPersistence()` übersetzen an einer Stelle |
+| Command | Korrekturen müssen sichtbar sein, bevor sie wirken (FR-32) | Jede `CorrectionAction` beschreibt sich und wird erst nach der Bestätigung ausgeführt |
+| Abstrakte Fabrik | Die Datenablage soll als Ganzes austauschbar sein | `Repositories` liefert alle Repositories einer Datenablage |
+| Dependency Injection | Tests brauchen feste Zeiten und eine Datenablage im Speicher | `app.js` verbindet die Objekte, Klassen erhalten sie über den Konstruktor |
+
+Jedes Repository hat eine abstrakte Klasse: `UserRepository`, `CustomerRepository`, `ProjectRepository` und `TimeEntryRepository`.  
+Sie beschreibt den Vertrag an einer Stelle. Beide Umsetzungen erben davon.  
+Gemeinsame Vertragstests prüfen zusätzlich, ob sich beide Umsetzungen gleich verhalten.
+
+### Verworfene Alternativen
+
+| Alternative | Grund |
+|---|---|
+| Prisma direkt in den Services | Fachregeln wären nur mit Datenbank testbar. Das widerspricht NFR-12. |
+| Domänenklassen speichern sich selbst (Active Record) | Jede Klasse hätte zwei Aufgaben: Fachregeln und Speichern. |
+| Korrekturen direkt beim Speichern ausführen | Der Benutzer könnte den Vorschlag nicht zuerst prüfen (FR-32). |
+| Abstrakte Klassen nur für Benutzer und Kunden, für Projekte und Zeiteinträge nur Vertragstests | Weniger Code und technisch genügend (Review von Yaser Daqiq). Gleiche Aufgaben wären aber verschieden gelöst, und der Vertrag stünde nur in den Umsetzungen. Erich Imfeld und Hendrik Ott wollen es einheitlich. |
+
+### Folgen
+
+- Die Tests der Domäne laufen schnell und ohne Datenbank.
+- Eine andere Datenablage braucht neue Repositories und Mapper, aber keine Änderung an Services und Domäne.
+- Jede Änderung an einem Vertrag betrifft die abstrakte Klasse, beide Umsetzungen und den Vertragstest.
+- Fehlt in einer Umsetzung eine Methode, nennt die Fehlermeldung Klasse und Methode. JavaScript meldet das erst beim Aufruf.
+- Es gibt mehr Klassen und Dateien als bei einem direkten Datenbankzugriff.
+
+### Im Code
+
+- `backend/src/app.js`
+- `backend/src/domain/`
+- `backend/src/services/`
+- `backend/src/repositories/`
+- `backend/src/domain/overlaps/CorrectionAction.js`
+- `backend/test/repositories/`

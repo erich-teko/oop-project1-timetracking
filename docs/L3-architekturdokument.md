@@ -8,6 +8,7 @@
 |---|---|---|---|
 | 0.1 | 21.11.2026 | Entwurf | Entitätendiagramm |
 | 0.2 | 28.12.2026 | Entwurf | Schichten, Klassendiagramme nach Code, Datenmodell und API. Enthält die Stoppuhr (#61), die Zeiten (#63) und die Wochenauswertung (#76). |
+| 0.3 | 02.01.2027 | Entwurf | Stoppuhr an den Stand nach dem Review von #61 angepasst: `stoppedEntry`, `expectsRunning` und A-26. Projektauswertung (#77) ergänzt. Abstrakte Klassen `ProjectRepository` und `TimeEntryRepository`. Verweis auf ADR-06. |
 
 > **Bezug zur Bewertung**
 > - D3 UML-Klassendiagramm → [Kapitel 2](#2-klassendiagramme)
@@ -48,9 +49,11 @@ Die Repositories einer Datenablage erzeugt die jeweilige Unterklasse von `Reposi
 
 ### 1.1 Entwurfsmuster
 
+Die Gründe für Schichten und Muster stehen in [ADR-06](L4-designentscheide.md#adr-06-schichtenarchitektur-und-entwurfsmuster).
+
 | Muster | Wo | Gelöstes Problem |
 |---|---|---|
-| Repository | `UserRepository`, `CustomerRepository` und weitere | Services arbeiten ohne Kenntnis der Datenbank |
+| Repository | `UserRepository`, `CustomerRepository`, `ProjectRepository`, `TimeEntryRepository` | Services arbeiten ohne Kenntnis der Datenbank |
 | Data Mapper | `UserMapper`, `CustomerMapper`, `ProjectMapper`, `TimeEntryMapper` | Domänenklassen bleiben frei von Tabellen und Prisma |
 | Command | `CorrectionAction` mit vier Unterklassen | Korrekturen zuerst zeigen, erst nach der Bestätigung ausführen (FR-32) |
 | Abstrakte Fabrik | `Repositories` mit zwei Unterklassen | Die ganze Datenablage an einer Stelle austauschen |
@@ -101,8 +104,12 @@ Die Fehlerklassen stehen in [Kapitel 2.6](#26-fehler).
 ![Klassen für Zeiten und Auswertungen](L3-diagramme/zeiten.drawio.png)
 
 - `start` und `end` in `TimeRange` sowie `monday` und `sunday` in `CalendarWeek` sind Getter.
+- `ReportPeriod` ist der Zeitraum einer Projektauswertung, mit Von- und Bis-Datum (US-25). Beide Tage zählen ganz (A-25).
+- `ProjectReport` zählt nur die Einträge eines Projekts. Den Budgetverbrauch berechnet `ProjectBudget` (AK-25.2).
 - `TimeRange` schneidet Beginn und Ende auf die ganze Minute ab (FR-18) und prüft die Höchstdauer (FR-23).
-- `DayList` und `WeekReport` teilen Einträge über Mitternacht mit `minutesWithin()` auf (FR-24).
+- `DayList`, `WeekReport` und `ProjectReport` teilen Einträge über Mitternacht mit `minutesWithin()` auf (FR-24).
+- `assertStartsAfterAll()` verhindert, dass eine gestartete Zeit in einen im Voraus erfassten Eintrag läuft (A-24).
+- `assertStillRunning()` verhindert, dass ein altes Formular eine gestoppte Zeit wieder öffnet (A-26).
 - Die Zeitzone Europe/Zurich steckt in den Hilfsfunktionen `timeEntryCalendar.js` und `localDateTime.js` (FR-26, ADR-05).
 
 ### 2.5 Überschneidungen
@@ -143,6 +150,7 @@ Services erhalten alle Abhängigkeiten über den Konstruktor. Sie liegen in `bac
 | `StopwatchService` | `running`, `start`, `stop` | TimeEntry, Project | `Clock` |
 | `DayListService` | `dayList` | TimeEntry, Project, Customer | `Clock` |
 | `WeekReportService` | `weekReport` | TimeEntry, Project, Customer | `Clock` |
+| `ProjectReportService` | `projectReport` | TimeEntry, Project, Customer | `Clock` |
 | `OpenEntryReminderService` | `forgottenOpenEntry` | TimeEntry | `Clock` |
 | `TokenService` | `issue`, `verify` | – | `Clock` |
 
@@ -152,8 +160,10 @@ Services erhalten alle Abhängigkeiten über den Konstruktor. Sie liegen in `bac
 
 ![Repository-Klassen](L3-diagramme/repositories.drawio.png)
 
-- Für Projekte und Zeiteinträge gibt es keine abstrakte Repository-Klasse. `ProjectRepository` und `TimeEntryRepository` stehen im Diagramm als Rückgabetyp für den gemeinsamen Vertrag der beiden Umsetzungen.
-- `InMemoryProjectRepository` und `InMemoryTimeEntryRepository` haben dieselben öffentlichen Methoden wie die Prisma-Variante.
+- Jedes Repository hat eine abstrakte Klasse mit dem Vertrag. Die InMemory- und die Prisma-Variante erben davon und setzen alle Methoden um.
+- `ProjectRepository` erweitert `ProjectCounts`. `CustomerService` braucht nur die Projektzahlen und kennt darum nur `ProjectCounts` (Interface Segregation).
+- Ein `Object` als Rückgabe von `add()` enthält `entry` und `previousEntry`. Bei `stopOpen()` enthält es `action` und `entry`.
+- `close()` im `ProjectRepository` liefert `null`, wenn eine offene Zeit den Abschluss verhindert (FR-15).
 - Jeder Mapper hat die Methoden `toDomain()` und `toPersistence()`.
 - Jede Abfrage enthält die ID des Benutzers. Fremde Daten verhalten sich wie nicht vorhanden (FR-01, NFR-06).
 - Vertragstests prüfen beide Umsetzungen mit denselben Tests.
@@ -323,16 +333,18 @@ Eine ungültige Projekt-ID ergibt 400. Bei Kunden und Zeiten ergibt sie 404.
 | GET | `/api/time-entries/day` | ja | `?date=JJJJ-MM-TT`, ohne Angabe heute | Tagesliste | 200, 400, 401 |
 | GET | `/api/time-entries/open-reminder` | ja | – | `reminder` mit `id`, `date`, `startTime` oder `null` | 200, 401 |
 | GET | `/api/time-entries/running` | ja | – | `running` oder `null` | 200, 401 |
-| POST | `/api/time-entries/start` | ja | `projectId`, `description` | `running`, `message` | 201, 400, 401, 404, 409 |
-| POST | `/api/time-entries/stop` | ja | – | `message` | 200, 400, 401, 409 keine Zeit läuft |
+| POST | `/api/time-entries/start` | ja | `projectId`, `description` | `running`, `message`, `stoppedEntry` | 201, 400, 401, 404, 409 |
+| POST | `/api/time-entries/stop` | ja | – | `message`, `stoppedEntry` | 200, 400, 401, 409 keine Zeit läuft |
 | POST | `/api/time-entries` | ja | Zeitdaten | `entry`, `corrections` | 201, 400, 401, 404, 409 |
-| PUT | `/api/time-entries/:id` | ja | Zeitdaten | `entry`, `corrections` | 200, 400, 401, 404, 409 |
+| PUT | `/api/time-entries/:id` | ja | Zeitdaten, `expectsRunning` freiwillig | `entry`, `corrections` | 200, 400, 401, 404, 409 |
 | DELETE | `/api/time-entries/:id` | ja | – | leer | 204, 401, 404, 409 Projekt abgeschlossen |
 
 **Zeitdaten:** `projectId`, `description`, `startDate`, `startTime`, `endDate`, `endTime` und freiwillig `confirmedFingerprint`. Fehlen `endDate` und `endTime`, läuft die Zeit weiter (A-21).  
 **`entry`:** `id`, `projectId`, `description`, `startDate`, `startTime`, `endDate`, `endTime`.  
 **`corrections`:** Texte der ausgeführten Korrekturen.  
 **`running`:** `id`, `projectId`, `projectName`, `description`, `startDate`, `startTime`.  
+**`stoppedEntry`:** `id`, `endDate`, `endTime` der gestoppten Zeit. `null`, wenn keine Zeit lief oder die Zeit unter einer Minute verworfen wurde (FR-19).  
+**`expectsRunning`:** `true`, wenn das Formular die Zeit für laufend hält. Ohne Angabe gilt `false`. Andere Werte als `true` und `false` ergeben 400.  
 **Tagesliste:** `date`, `previousDate`, `nextDate`, `totalMinutes` und `entries`. Jeder Eintrag hat die Felder von `entry` und dazu `isRunning`, `dayMinutes`, `durationMinutes`, `customerName`, `projectName`, `projectClosed`.
 
 **409 beim Starten:** Das Projekt ist abgeschlossen (FR-16), eine Zeit läuft seit einem früheren Tag (FR-21) oder ein anderer Eintrag endet erst später (A-24).  
@@ -341,7 +353,7 @@ Eine ungültige Projekt-ID ergibt 400. Bei Kunden und Zeiten ergibt sie 404.
 **409 beim Speichern** hat zwei Bedeutungen:
 
 - **Mit `details`:** Die Zeit überschneidet sich mit anderen Einträgen. Nichts ist gespeichert (FR-32). Zum Bestätigen geht dieselbe Anfrage nochmals ein, mit `fingerprint` als `confirmedFingerprint`. Hat sich der Stand inzwischen geändert, kommt ein neuer Vorschlag.
-- **Ohne `details`:** Eine Fachregel verbietet das Speichern, zum Beispiel FR-16, FR-22 oder FR-34.
+- **Ohne `details`:** Eine Fachregel verbietet das Speichern, zum Beispiel FR-16, FR-22 oder FR-34. Dazu gehört A-26: Mit `expectsRunning: true` und ohne Ende öffnet PUT eine inzwischen gestoppte Zeit nicht wieder. Die Meldung nennt das Ende.
 
 ```json
 {
@@ -364,7 +376,14 @@ Eine ungültige Projekt-ID ergibt 400. Bei Kunden und Zeiten ergibt sie 404.
 | Methode | Pfad | Login | Eingabe | Ausgabe | Status |
 |---|---|---|---|---|---|
 | GET | `/api/reports/week` | ja | `?date=JJJJ-MM-TT`, beliebiger Tag der Woche, ohne Angabe die aktuelle Woche | Wochenauswertung | 200, 400, 401 |
+| GET | `/api/reports/project` | ja | `?projectId=1&from=JJJJ-MM-TT&to=JJJJ-MM-TT`, alle Pflicht | Projektauswertung | 200, 400, 401, 404 Projekt fehlt |
 
 **Wochenauswertung:** `startDate`, `endDate`, `previousDate`, `nextDate`, `totalMinutes`, `days` und `projects`.  
 **`days`:** sieben Tage mit `date` und `totalMinutes`.  
 **`projects`:** `projectId`, `projectName`, `customerName`, `totalMinutes`.
+
+**Projektauswertung:** `project`, `startDate`, `endDate`, `totalMinutes` und `entries`. `totalMinutes` gilt nur für den Zeitraum (AK-25.1).  
+**`project`:** `id`, `name`, `description`, `customerName`, `targetHours`, `actualMinutes`, `budgetPercent`, `isOverBudget`. Die Werte gelten für das ganze Projekt (AK-25.2).  
+**`entries`:** `id`, `startDate`, `startTime`, `endDate`, `endTime`, `isRunning`, `periodMinutes`, `durationMinutes`, `description`. `periodMinutes` ist der Anteil am Zeitraum (AK-25.4), `durationMinutes` die ganze Dauer.
+
+**400 bei der Projektauswertung:** Ein Wert fehlt oder ist ungültig, oder das Bis-Datum liegt vor dem Von-Datum (AK-25.3). `field` nennt `projectId`, `from` oder `to`.

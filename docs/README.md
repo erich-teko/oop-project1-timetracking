@@ -9,8 +9,8 @@ Die Dateien sind nach den Lieferobjekten (L1–L8) des Projektblatts benannt.
 |---|---|---|---|---|---|
 | L1 | Projektskizze | [Projektantrag (PDF)](L1-OOP%20Projekt%201%20(JS)%20-%20Projektantrag.pdf) | 10.11.2026 | Freigabe (unbewertet) | freigegeben |
 | L2 | Anforderungsdokument | [L2-anforderungsdokument.md](L2-anforderungsdokument.md) | Entwurf 24.11.2026, final 03.01.2027 | D1, D2 | Entwurf 0.1 |
-| L3 | Architektur- und Designdokument | [L3-architekturdokument.md](L3-architekturdokument.md) | Entwurf 24.11.2026, final 03.01.2027 | D3, D4 | Entwurf 0.2 |
-| L4 | Designentscheide (ADR) | [L4-designentscheide.md](L4-designentscheide.md) | 03.01.2027 | Z3 | ADR-01 bis ADR-04 angenommen, wird laufend nachgeführt |
+| L3 | Architektur- und Designdokument | [L3-architekturdokument.md](L3-architekturdokument.md) | Entwurf 24.11.2026, final 03.01.2027 | D3, D4 | Entwurf 0.3 |
+| L4 | Designentscheide (ADR) | [L4-designentscheide.md](L4-designentscheide.md) | 03.01.2027 | Z3 | ADR-01 bis ADR-05 angenommen, ADR-06 vorgeschlagen, wird laufend nachgeführt |
 | L5 | Lauffähige Applikation | Quellcode und README im Repository | 03.01.2027 | U1–U5 | offen |
 | L6 | Tests, Abnahme und Peer-Review | folgt | Zwischenstand 15.12.2026, final 03.01.2027 | Ü1–Ü4 | offen |
 | L7 | Entwicklungsnachweis | [L7-ki-logbuch.md](L7-ki-logbuch.md), Git-Historie, Kanban-Board | laufend | Z2 | laufend |
