@@ -1,11 +1,11 @@
-import { ProjectCounts } from '../../ProjectCounts.js';
+import { ProjectRepository } from '../../ProjectRepository.js';
 import { PROJECT_STATUS } from '../../../domain/projects/Project.js';
 import { NotFoundError } from '../../../domain/errors/NotFoundError.js';
 import { BusinessRuleError } from '../../../domain/errors/BusinessRuleError.js';
 import { CUSTOMER_NOT_FOUND_MESSAGE } from '../../../domain/customer/customerMessages.js';
 import { isForeignKeyConstraintViolation } from '../prismaErrors.js';
 
-export class PrismaProjectRepository extends ProjectCounts {
+export class PrismaProjectRepository extends ProjectRepository {
   #prisma;
   #mapper;
 

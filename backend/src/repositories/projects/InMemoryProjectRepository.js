@@ -1,11 +1,11 @@
-import { ProjectCounts } from '../ProjectCounts.js';
+import { ProjectRepository } from '../ProjectRepository.js';
 import { Project } from '../../domain/projects/Project.js';
 import { BusinessRuleError } from '../../domain/errors/BusinessRuleError.js';
 import { NotFoundError } from '../../domain/errors/NotFoundError.js';
 import { CUSTOMER_NOT_FOUND_MESSAGE } from '../../domain/customer/customerMessages.js';
 import { InMemoryWriteLock } from '../InMemoryWriteLock.js';
 
-export class InMemoryProjectRepository extends ProjectCounts {
+export class InMemoryProjectRepository extends ProjectRepository {
   #rows = new Map();
   #nextId = 1;
   #findCustomer;

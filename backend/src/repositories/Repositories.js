@@ -30,10 +30,12 @@ export class Repositories {
     throw new Error(`${this.constructor.name} muss customers umsetzen.`);
   }
 
+  /** @returns {import('./ProjectRepository.js').ProjectRepository} Ablage der Projekte */
   get projects() {
     throw new Error(`${this.constructor.name} muss projects umsetzen.`);
   }
 
+  /** @returns {import('./TimeEntryRepository.js').TimeEntryRepository} Ablage der Zeiteinträge */
   get timeEntries() {
     throw new Error(`${this.constructor.name} muss timeEntries umsetzen.`);
   }

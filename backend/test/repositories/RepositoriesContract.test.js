@@ -2,7 +2,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Repositories } from '../../src/repositories/Repositories.js';
 import { UserRepository } from '../../src/repositories/UserRepository.js';
 import { CustomerRepository } from '../../src/repositories/CustomerRepository.js';
-import { ProjectCounts } from '../../src/repositories/ProjectCounts.js';
+import { ProjectRepository } from '../../src/repositories/ProjectRepository.js';
+import { TimeEntryRepository } from '../../src/repositories/TimeEntryRepository.js';
 import { InMemoryRepositories } from '../../src/repositories/InMemoryRepositories.js';
 import { PrismaRepositories } from '../../src/repositories/prisma/PrismaRepositories.js';
 import { createPrismaClient } from '../../src/repositories/prisma/createPrismaClient.js';
@@ -64,8 +65,12 @@ describe.each(implementations)('Vertrag von Repositories: $name', ({ setUp }) =>
     expect(context.repositories.customers).toBeInstanceOf(CustomerRepository);
   });
 
-  it('bietet die Projektzahlen als ProjectCounts an', () => {
-    expect(context.repositories.projects).toBeInstanceOf(ProjectCounts);
+  it('bietet die Projekte als ProjectRepository an', () => {
+    expect(context.repositories.projects).toBeInstanceOf(ProjectRepository);
+  });
+
+  it('bietet die Zeiteinträge als TimeEntryRepository an', () => {
+    expect(context.repositories.timeEntries).toBeInstanceOf(TimeEntryRepository);
   });
 
   it('#78 / #82: verknüpft Benutzer-, Kunden-, Projekt- und Zeiteintrags-Repositories', async () => {

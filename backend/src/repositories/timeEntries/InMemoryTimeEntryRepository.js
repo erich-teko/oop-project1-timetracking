@@ -1,14 +1,16 @@
 import { TimeEntry } from '../../domain/timeEntries/TimeEntry.js';
 import { NotFoundError } from '../../domain/errors/NotFoundError.js';
 import { InMemoryWriteLock } from '../InMemoryWriteLock.js';
+import { TimeEntryRepository } from '../TimeEntryRepository.js';
 
-export class InMemoryTimeEntryRepository {
+export class InMemoryTimeEntryRepository extends TimeEntryRepository {
   #rows = new Map();
   #nextId = 1;
   #findProject;
   #writeLock;
 
   constructor({ findProject, writeLock = new InMemoryWriteLock() }) {
+    super();
     this.#findProject = findProject;
     this.#writeLock = writeLock;
   }

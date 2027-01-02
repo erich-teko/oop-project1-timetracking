@@ -1,13 +1,15 @@
 import { NotFoundError } from '../../../domain/errors/NotFoundError.js';
 import { TimeEntry } from '../../../domain/timeEntries/TimeEntry.js';
 import { PROJECT_STATUS } from '../../../domain/projects/Project.js';
+import { TimeEntryRepository } from '../../TimeEntryRepository.js';
 
-export class PrismaTimeEntryRepository {
+export class PrismaTimeEntryRepository extends TimeEntryRepository {
   #prisma;
   #mapper;
   #projectMapper;
 
   constructor({ prisma, mapper, projectMapper }) {
+    super();
     this.#prisma = prisma;
     this.#mapper = mapper;
     this.#projectMapper = projectMapper;

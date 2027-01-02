@@ -13,11 +13,11 @@ ESLint meldet einen Fehler, wenn Prisma ausserhalb dieser Schicht importiert wir
 | `prisma/PrismaRepositories.js` | Datenablage in SQLite über Prisma |
 | `prisma/createPrismaClient.js` | Einzige Stelle, die einen `PrismaClient` erzeugt |
 | `prisma/prismaErrors.js` | Erkennt Prisma-Fehler, zum Beispiel verletzte Unique- und Fremdschlüssel |
-| `UserRepository.js`, `CustomerRepository.js` | Abstrakte Schnittstellen, die die Services kennen |
+| `UserRepository.js`, `CustomerRepository.js`, `ProjectRepository.js`, `TimeEntryRepository.js` | Abstrakte Schnittstellen, die die Services kennen |
 | `InMemoryUserRepository.js`, `InMemoryCustomerRepository.js` | Umsetzungen im Speicher für Tests |
 | `prisma/PrismaUserRepository.js`, `prisma/PrismaCustomerRepository.js` | Umsetzungen in SQLite |
 | `prisma/UserMapper.js`, `prisma/CustomerMapper.js` | Übersetzen zwischen Tabelle und Domänenklasse |
-| `ProjectCounts.js` | Abstrakt: Anzahl Projekte je Kunde für AK-08.1 und FR-10 |
+| `ProjectCounts.js` | Abstrakt: Anzahl Projekte je Kunde für AK-08.1 und FR-10. `ProjectRepository` erweitert sie. |
 | `projects/InMemoryProjectRepository.js`, `prisma/projects/PrismaProjectRepository.js` | Projekte speichern und Projektzahlen je Kunde liefern |
 | `timeEntries/InMemoryTimeEntryRepository.js`, `prisma/timeEntries/PrismaTimeEntryRepository.js` | Zeiteinträge speichern und offene Einträge prüfen |
 | `../../prisma/schema.prisma` | Datenbankschema |
@@ -53,7 +53,7 @@ Am Beispiel der Kunden aus #59. Die genannten Dateien gibt es, sie dienen als Vo
 
 ### 1. Schema und Migration
 
-Modell in `prisma/schema.prisma` ergänzen, gemäss `docs/L3-uml-entitaeten.drawio`.  
+Modell in `prisma/schema.prisma` ergänzen, gemäss `docs/L3-architekturdokument.md`.  
 Jede Tabelle mit Benutzerdaten hat eine Spalte `userId` (FR-01).  
 Danach die Migration erzeugen und einspielen:
 
@@ -137,7 +137,7 @@ const { count } = await this.#prisma.customer.deleteMany({ where: { id: customer
 return count > 0;
 ```
 
-`ProjectRepository.byCustomer(userId)` erfüllt `ProjectCounts`. Der Kundenservice verwendet die Zahlen für AK-08.1 und FR-10.
+`ProjectRepository` erbt `byCustomer(userId)` von `ProjectCounts`. Der Kundenservice verwendet die Zahlen für AK-08.1 und FR-10.
 
 Die InMemory-Löschsperre bildet die `ON DELETE RESTRICT`-Wirkung des Fremdschlüssels nach. Beide Umsetzungen werfen bei einem Kunden mit Projekten denselben `BusinessRuleError`. Zusätzlich schützt der zusammengesetzte Fremdschlüssel das Löschen eines Kunden in SQLite.
 
