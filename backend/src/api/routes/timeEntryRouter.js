@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { calendarDateKey, formatLocalTime } from '../../domain/timeEntries/timeEntryCalendar.js';
 import { dateFrom } from '../dateQuery.js';
+import { toLocalRange } from '../localRange.js';
 
 /**
  * Endpunkte zum Ansehen der eigenen Zeiten (US-19, US-23).
@@ -57,21 +58,10 @@ function toDayListResponse({ day, totalMinutes, rows }) {
  * projectClosed zeigt, dass sich der Eintrag weder ändern noch löschen lässt (FR-16, AK-17.3, AK-18.3).
  */
 function toEntryResponse({ entry, dayMinutes, durationMinutes, projectName, customerName, projectClosed }) {
-  const { start, end } = entry.range;
-  let endDate = null;
-  let endTime = null;
-  if (end !== null) {
-    endDate = calendarDateKey(end);
-    endTime = formatLocalTime(end);
-  }
-
   return {
     id: entry.id,
     projectId: entry.projectId,
-    startDate: calendarDateKey(start),
-    startTime: formatLocalTime(start),
-    endDate,
-    endTime,
+    ...toLocalRange(entry.range),
     isRunning: entry.isOpen(),
     dayMinutes,
     durationMinutes,

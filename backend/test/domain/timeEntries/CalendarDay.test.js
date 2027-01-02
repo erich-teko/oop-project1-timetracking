@@ -59,6 +59,13 @@ describe('CalendarDay (#75)', () => {
     expect(day.endsAt().toISOString()).toBe('2026-10-25T23:00:00.000Z');
   });
 
+  it('FR-26: Gegeben der 31.12.9999 als letzter möglicher Tag, dann endet auch er um 24:00 Ortszeit', () => {
+    const day = new CalendarDay('9999-12-31');
+
+    expect(day.startsAt().toISOString()).toBe('9999-12-30T23:00:00.000Z');
+    expect(day.endsAt().toISOString()).toBe('9999-12-31T23:00:00.000Z');
+  });
+
   it('FR-24: Gegeben 23:30 UTC am 23.11.2026, dann fällt der Zeitpunkt in Zürich auf den 24.11.', () => {
     expect(CalendarDay.containing(new Date('2026-11-23T23:30:00Z')).isoDate).toBe('2026-11-24');
     expect(CalendarDay.containing(new Date('2026-11-23T22:59:00Z')).isoDate).toBe('2026-11-23');

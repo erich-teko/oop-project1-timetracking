@@ -14,7 +14,8 @@ import { GENERAL_ERROR, formErrorsFrom } from "@/lib/formErrors";
 import CustomersPage from "@/pages/CustomersPage";
 import ProjectsPage from "@/pages/ProjectsPage";
 import TimesPage from "@/pages/TimesPage";
-import ReportsPage from "@/pages/ReportsPage";
+import WeekReportPage from "@/pages/WeekReportPage";
+import ProjectReportPage from "@/pages/ProjectReportPage";
 
 const TIMES_PAGE_ID = "zeiten";
 
@@ -23,7 +24,8 @@ const pages = [
   { id: "kunden", label: "Kunden", component: CustomersPage },
   { id: "projekte", label: "Projekte", component: ProjectsPage },
   { id: TIMES_PAGE_ID, label: "Zeiten", component: TimesPage },
-  { id: "auswertungen", label: "Auswertungen", component: ReportsPage },
+  { id: "wochenauswertung", label: "Wochenauswertung", component: WeekReportPage },
+  { id: "projektauswertung", label: "Projektauswertung", component: ProjectReportPage },
 ];
 
 /**

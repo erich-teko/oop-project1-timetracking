@@ -107,7 +107,13 @@ export class DayList {
   }
 }
 
-function byStartThenId(a, b) {
+/**
+ * Reihenfolge von Zeiteinträgen in Listen: nach Beginn, bei gleichem Beginn nach ID.
+ * @param {import('./TimeEntry.js').TimeEntry} a
+ * @param {import('./TimeEntry.js').TimeEntry} b
+ * @returns {number}
+ */
+export function byStartThenId(a, b) {
   const byStart = a.range.start - b.range.start;
   if (byStart !== 0) {
     return byStart;

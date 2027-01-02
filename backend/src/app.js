@@ -30,6 +30,7 @@ import { TimeEntryCorrectionService } from './services/TimeEntryCorrectionServic
 import { TimeEntryService } from './services/TimeEntryService.js';
 import { createTimeEntryEditRouter } from './api/routes/timeEntryEditRouter.js';
 import { WeekReportService } from './services/WeekReportService.js';
+import { ProjectReportService } from './services/ProjectReportService.js';
 import { createReportRouter } from './api/routes/reportRouter.js';
 
 /** Name des Backends auf der Infoseite. */
@@ -49,6 +50,7 @@ const ENDPOINTS = {
   dayList: '/api/time-entries/day',
   openReminder: '/api/time-entries/open-reminder',
   weekReport: '/api/reports/week',
+  projectReport: '/api/reports/project',
   runningEntry: '/api/time-entries/running',
   startEntry: '/api/time-entries/start',
   stopEntry: '/api/time-entries/stop',
@@ -134,6 +136,12 @@ export function createApp({
     customerRepository: repositories.customers,
     clock,
   });
+  const projectReportService = new ProjectReportService({
+    timeEntryRepository: repositories.timeEntries,
+    projectRepository: repositories.projects,
+    customerRepository: repositories.customers,
+    clock,
+  });
 
   const app = express();
   app.disable('x-powered-by');
@@ -153,7 +161,7 @@ export function createApp({
     createStopwatchRouter({ stopwatchService }),
     createTimeEntryEditRouter({ timeEntryService }),
   );
-  app.use('/api/reports', authenticate, createReportRouter({ weekReportService }));
+  app.use('/api/reports', authenticate, createReportRouter({ weekReportService, projectReportService }));
   app.use('/api', createInfoRouter({ name: APP_NAME, version: packageJson.version, endpoints: ENDPOINTS }));
 
   // Geschützte Router immer mit authenticate einhängen (US-04, NFR-06), wie oben /api/customers.

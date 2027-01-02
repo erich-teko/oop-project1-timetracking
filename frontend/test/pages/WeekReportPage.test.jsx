@@ -1,18 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import ReportsPage from "../../src/pages/ReportsPage.jsx";
-import { WeekReportContent } from "../../src/components/WeekReportSection.jsx";
+import WeekReportPage, { WeekReportContent } from "../../src/pages/WeekReportPage.jsx";
 import { ApiError } from "../../src/api/ApiError.js";
 import { WEEK_OF_NOV_23 } from "../support/weekReportFixture.js";
 
 function noop() {}
 
-describe("ReportsPage (#76)", () => {
+describe("WeekReportPage (#76)", () => {
   it("US-24: zeigt die Wochenauswertung mit der Auswahl der Woche", () => {
-    const html = renderToStaticMarkup(<ReportsPage />);
+    const html = renderToStaticMarkup(<WeekReportPage />);
 
-    expect(html).toContain("Auswertungen</h2>");
-    expect(html).toContain("Wochenauswertung</h3>");
+    expect(html).toContain("Wochenauswertung</h2>");
     expect(html).toContain("Vorherige Woche");
     expect(html).toContain("Nächste Woche");
     expect(html).toContain("Diese Woche");

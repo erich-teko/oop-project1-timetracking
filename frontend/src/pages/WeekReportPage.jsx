@@ -7,12 +7,12 @@ import { useWeekReport } from "@/hooks/useWeekReport";
 import { GENERAL_ERROR, formErrorsFrom } from "@/lib/formErrors";
 
 /**
- * Bereich "Wochenauswertung" auf der Seite "Auswertungen" (US-24).
+ * Seite "Wochenauswertung" (US-24).
  *
- * Er beginnt mit der aktuellen Woche. Welche das ist, bestimmt das Backend (A-23, FR-26).
+ * Sie beginnt mit der aktuellen Woche. Welche das ist, bestimmt das Backend (A-23, FR-26).
  * Die Nachbarwochen liefert das Backend mit. Das Frontend rechnet nicht mit Daten.
  */
-function WeekReportSection() {
+function WeekReportPage() {
   // undefined: aktuelle Woche. Sonst ein Tag der gewählten Woche im Format JJJJ-MM-TT.
   const [date, setDate] = useState(undefined);
   const { weekReport, isLoading, error, reload } = useWeekReport(date);
@@ -22,7 +22,7 @@ function WeekReportSection() {
   return (
     <section>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
-        <h3 className="text-xl font-semibold">Wochenauswertung</h3>
+        <h2 className="text-2xl font-semibold">Wochenauswertung</h2>
         <WeekNavigation
           weekReport={weekReport}
           today={todayList?.date}
@@ -67,4 +67,4 @@ export function WeekReportContent({ weekReport, isLoading, loadError, onReload }
   return <WeekReport weekReport={weekReport} />;
 }
 
-export default WeekReportSection;
+export default WeekReportPage;

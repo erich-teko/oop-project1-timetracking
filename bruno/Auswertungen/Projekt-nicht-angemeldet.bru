@@ -1,0 +1,26 @@
+meta {
+  name: NFR-06 Projektauswertung nicht angemeldet
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{baseUrl}}/api/reports/project?projectId=1&from=2026-11-01&to=2026-11-30
+  body: none
+  auth: none
+}
+
+params:query {
+  projectId: 1
+  from: 2026-11-01
+  to: 2026-11-30
+}
+
+script:pre-request {
+  // Der Ordner ist noch angemeldet. Hier braucht es keine Sitzung.
+  await bru.runRequest("Benutzerkonto/Abmelden");
+}
+
+assert {
+  res.status: eq 401
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dateFromIso, isoFromDate, weekdayOf } from "../../src/lib/calendarDate.js";
+import { dateFromIso, isoFromDate, periodFromRange, rangeFromPeriod, weekdayOf } from "../../src/lib/calendarDate.js";
 
 describe("calendarDate (#63)", () => {
   it("AK-23.5: wandelt einen Tag in ein Date des Kalenders um", () => {
@@ -23,5 +23,22 @@ describe("calendarDate (#63)", () => {
 
   it("NFR-08: nennt den Wochentag kurz auf Deutsch", () => {
     expect(weekdayOf("2026-11-23")).toBe("Mo");
+  });
+});
+
+describe("Zeitraum im Kalender (#77)", () => {
+  it.each([
+    ["mehrere Tage", { from: "2026-11-01", to: "2026-11-30" }],
+    ["ein einzelner Tag", { from: "2026-11-23", to: "2026-11-23" }],
+  ])("AK-25.1 / A-25: behält den Zeitraum in beide Richtungen: %s", (_label, period) => {
+    expect(periodFromRange(rangeFromPeriod(period))).toEqual(period);
+  });
+
+  it("A-25: ist ohne Auswahl leer", () => {
+    expect(rangeFromPeriod({ from: "", to: "" })).toBeUndefined();
+  });
+
+  it("A-25: wartet nach dem ersten Klick auf das Ende", () => {
+    expect(periodFromRange({ from: new Date(2026, 10, 1), to: undefined })).toBeNull();
   });
 });

@@ -6,7 +6,7 @@ Das Frontend unserer Zeiterfassungs-App wurde mit React,
 Vite, Tailwind CSS und shadcn/ui erstellt.
 
 Es enthält die Registrierung und Anmeldung, die Verwaltung der Kunden und Projekte
-sowie das Erfassen, Bearbeiten und Löschen von Zeiten. Die Auswertungen folgen noch.
+sowie das Erfassen, Bearbeiten und Löschen von Zeiten. Dazu kommen die Stoppuhr und die Auswertungen.
 
 ## Voraussetzungen
 
@@ -129,24 +129,46 @@ Datum und Uhrzeit gehen als lokale Werte an die API (ADR-05).
 
 ## Auswertungen
 
-Die Seite "Auswertungen" zeigt die Summe pro Wochentag, die Wochensumme und die Summe pro Projekt (US-24).  
+Es gibt zwei Seiten: die Wochenauswertung (US-24) und die Projektauswertung für einen Zeitraum (US-25).  
+Alle Summen und Daten kommen fertig vom Backend (ADR-05, NFR-12).
+
+### Wochenauswertung
+
+Sie zeigt die Summe pro Wochentag, die Wochensumme und die Summe pro Projekt.  
 Sie beginnt mit der aktuellen Woche. Die Pfeile wechseln zur Nachbarwoche. Ein Klick auf die Woche öffnet den Kalender, "Diese Woche" springt zurück (A-23).  
 Die Tage erscheinen als Balken, die Projekte als Ring mit Prozentzahlen und einer Liste daneben.  
-Alle Summen und Daten kommen fertig vom Backend (ADR-05, NFR-12). Das Frontend rechnet nur die Grösse der Balken und die Anteile im Ring.  
+Das Frontend rechnet nur die Grösse der Balken und die Anteile im Ring.  
 Die Diagramme sind eigene Komponenten aus HTML und SVG, ohne Diagramm-Bibliothek.  
 Die Farben des Rings stehen in `src/index.css` als `--series-1` bis `--series-6`, je für helles und dunkles Theme.
 
 | Datei | Aufgabe |
 |---|---|
-| `src/pages/ReportsPage.jsx` | Seite: Titel und ein Bereich pro Auswertung |
-| `src/components/WeekReportSection.jsx` | Woche laden, Ladeanzeige und Fehler |
+| `src/pages/WeekReportPage.jsx` | Seite: Woche laden, Ladeanzeige und Fehler |
 | `src/components/WeekNavigation.jsx` | Woche wählen: Pfeile, Kalender und "Diese Woche" |
 | `src/components/WeekReport.jsx` | Anordnung der Diagramme, mit der Wochensumme |
 | `src/components/WeekdayBars.jsx` | Balken pro Wochentag |
 | `src/components/ProjectRing.jsx` | Ring und Liste pro Projekt |
 | `src/lib/projectRing.js` | Abschnitte, Farben und Anteile des Rings |
 | `src/hooks/useWeekReport.js` | Lädt die Woche mit SWR, mit eigenem Schlüssel je Benutzer und Woche (FR-01) |
-| `src/api/reportApi.js` | Anfragen an `/api/reports` |
+| `src/api/reportApi.js` | Anfragen an `/api/reports`, auch für die Projektauswertung |
+
+### Projektauswertung
+
+Sie dient als Nachweis für den Kunden. Man wählt ein Projekt und einen Zeitraum und klickt auf "Auswerten" (A-25).  
+Der erste Klick im Kalender setzt den Beginn, der zweite das Ende. Für einen einzelnen Tag klickt man ihn zweimal an.  
+Von und Bis lassen sich so nicht vertauschen. AK-25.3 prüft das Backend.  
+Oben stehen Kunde, Projektname und Auftragsbeschreibung, danach das Budget des ganzen Projekts und die Zeiten im Zeitraum mit ihrer Summe.  
+Zählt nur ein Teil einer Zeit, steht die ganze Dauer darunter (AK-25.4).  
+Die Prüfung im Formular ist eine Eingabehilfe. Verbindlich prüft das Backend (NFR-02).
+
+| Datei | Aufgabe |
+|---|---|
+| `src/pages/ProjectReportPage.jsx` | Seite: Projekte laden, Ladeanzeige und Fehler, Formular und Auswertung |
+| `src/components/ProjectReportForm.jsx` | Auswahl von Projekt und Zeitraum, lädt die Auswertung mit `submitForm()` |
+| `src/components/PeriodField.jsx` | Zeitraum mit Kalender, Beschriftung und Fehlermeldung |
+| `src/components/ProjectReport.jsx` | Auswertung mit Kopfdaten, Budget und Zeiten |
+| `src/lib/projectReportFormRules.js` | Eingabeprüfung und Auswahl der Projekte |
+
 ## Stoppuhr
 
 Die Stoppuhr steht auf jeder Seite über der Navigation (US-14, US-15). So braucht Starten und Stoppen wenige Klicks (NFR-07).  
@@ -210,8 +232,9 @@ npm test
 - Tagesliste und Hinweis auf eine offene Zeit (US-19, US-23)
 - Zeiten erfassen, bearbeiten und löschen, mit Korrekturvorschlag bei Überschneidungen (US-16 bis US-18, US-20 bis US-22)
 - Wochenauswertung pro Tag und pro Projekt (US-24)
+- Projektauswertung für einen Zeitraum mit Budget (US-25)
 - Fehler der API erscheinen beim betroffenen Feld oder allgemein über dem Formular
-- Vier React-Seiten mit Navigation, nur mit Anmeldung sichtbar
+- Fünf React-Seiten mit Navigation, nur mit Anmeldung sichtbar
 - Zentraler API-Client
 - Zentrale Fehleranzeige
 - Automatische Anzeige "Online" oder "Offline" für die Verbindung zur API
